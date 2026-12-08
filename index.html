@@ -357,10 +357,6 @@
                     <button onclick="setSemesterFilter('sem1_curr')" id="sem-filter-sem1_curr" title="Перший семестр поточного навчального року" class="sem-pill font-medium text-slate-600 hover:bg-slate-100 transition">І сем.</button>
                 </div>
 
-                <button onclick="openWorkModal()" class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer shrink-0">
-                    <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
-                    <span>Додати наукову роботу</span>
-                </button>
             </div>
 
             <!-- Co-authorship Info Banner -->
@@ -704,10 +700,6 @@
 
 
 
-    <button id="quick-add-work-btn" type="button" onclick="openWorkModal()" title="Додати наукову роботу" aria-label="Додати наукову роботу" class="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-vnau-700 text-white shadow-xl shadow-emerald-900/20 transition hover:scale-105 hover:bg-vnau-800 focus:outline-none focus:ring-4 focus:ring-vnau-200">
-        <i data-lucide="plus" class="h-7 w-7"></i>
-    </button>
-
     <!-- MODAL: ADD / EDIT SCIENTIFIC WORK -->
     <div id="work-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
@@ -814,7 +806,7 @@
                     <div id="citation-items-container" class="space-y-2"></div>
                     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200 pt-3 text-sm">
                         <span id="citation-total-summary" class="font-semibold text-indigo-900">0 посилань × 20 год = 0 год.</span>
-                        <span class="text-xs text-slate-600">Години розподіляються між авторами у відсотках.</span>
+                        <span class="text-xs text-slate-600">Загальну кількість годин потрібно повністю розподілити між авторами.</span>
                     </div>
                 </div>
 
@@ -839,7 +831,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Автори, співавтори (з будь-яких кафедр) та розподіл годин</h4>
-                            <p class="text-[11px] text-slate-500">Вкажіть ПІБ авторів (можна обрати зі списку або вписати вручну) та їхні частки.</p>
+                            <p class="text-[11px] text-slate-500">Вкажіть ПІБ авторів і розподіл годин або часток залежно від виду роботи.</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <span id="work-authors-balance-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Разом: 0 д.а. / 0 год.</span>
@@ -851,9 +843,9 @@
                     </div>
 
                     <div class="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        <div class="col-span-6">Автор</div>
+                        <div class="col-span-6" id="coauthors-name-heading">Автор</div>
                         <div class="col-span-3" id="coauthors-share-heading">Частка / д.а.</div>
-                        <div class="col-span-2">Години</div>
+                        <div class="col-span-2" id="coauthors-hours-heading">Години</div>
                         <div class="col-span-1"></div>
                     </div>
                     <!-- Datalist for quick autocomplete of known authors across departments -->
@@ -2090,8 +2082,6 @@
                 if (kpiSection) kpiSection.classList.toggle('hidden', !showOverview);
                 if (verificationSection) verificationSection.classList.toggle('hidden', !showOverview);
 
-                const quickAddButton = document.getElementById('quick-add-work-btn');
-                if (quickAddButton) quickAddButton.classList.toggle('hidden', tabId !== 'works');
                 if (tabId === 'planning') loadPlanningForm();
                 if (tabId === 'categories') renderCategoriesTab();
                 if (tabId === 'preview') renderOfficialDocPreview();
@@ -2696,7 +2686,6 @@
             const m = calculateReportMetrics();
             const searchQuery = (document.getElementById('search-works-input').value || '').toLowerCase().trim();
             const catFilter = document.getElementById('filter-category-select').value;
-
             const container = document.getElementById('works-list-container');
             container.innerHTML = '';
 
@@ -2704,7 +2693,7 @@
             if (semesterFilter === 'all' || semesterFilter === 'sem2_prev') {
                 semestersToRender.push({
                     key: 'sem2_prev',
-                    title: `ІІ семестр (${m.year - 1}–${m.year} н.р.) — Весняне півріччя`,
+                    title: `ІІ семестр (${m.year - 1}–${m.year} н.р.)`,
                     badgeColor: 'bg-blue-100 text-blue-800',
                     items: m.worksS2,
                     totalHours: m.factS2
@@ -2713,19 +2702,21 @@
             if (semesterFilter === 'all' || semesterFilter === 'sem1_curr') {
                 semestersToRender.push({
                     key: 'sem1_curr',
-                    title: `І семестр (${m.year}–${m.year + 1} н.р.) — Осіннє півріччя`,
+                    title: `І семестр (${m.year}–${m.year + 1} н.р.)`,
                     badgeColor: 'bg-amber-100 text-amber-800',
                     items: m.worksS1,
                     totalHours: m.factS1
                 });
             }
 
+            const categories = getWorkCategories();
             semestersToRender.forEach(sem => {
                 const filtered = sem.items.filter(w => {
                     if (catFilter !== 'all' && w.categoryId !== catFilter) return false;
                     if (!searchQuery) return true;
                     const textBlob = [
                         w.repoId, w.description, w.doi, w.extraNote,
+                        ...(Array.isArray(w.citationItems) ? w.citationItems.map(x => typeof x === 'string' ? x : x.description || '') : []),
                         ...(w.authors || []).map(a => a.name)
                     ].join(' ').toLowerCase();
                     return textBlob.includes(searchQuery);
@@ -2736,16 +2727,16 @@
 
                 let rowsHtml = '';
                 if (filtered.length === 0) {
+                    const hasSemesterWorks = sem.items.length > 0;
                     rowsHtml = `
-                        <div class="p-8 text-center text-slate-400">
-                            <p class="text-sm">Записів за обраними критеріями у цьому семестрі не знайдено.</p>
-                            <button onclick="openWorkModal('${sem.key}')" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-vnau-700 hover:underline">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Додати першу роботу у цей семестр
-                            </button>
-                        </div>
-                    `;
+                        <div class="px-5 py-9 text-center">
+                            <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                                <i data-lucide="book-open" class="h-5 w-5"></i>
+                            </div>
+                            <p class="text-sm font-medium text-slate-600">${hasSemesterWorks ? 'Немає робіт, що відповідають фільтрам' : 'У цьому семестрі ще немає наукових робіт'}</p>
+                            <p class="mt-1 text-xs text-slate-400">Новий запис можна додати кнопкою нижче.</p>
+                        </div>`;
                 } else {
-                    const categories = getWorkCategories();
                     rowsHtml = `<div class="divide-y divide-slate-100">` + filtered.map(work => {
                         const cat = categories.find(c => c.id === work.categoryId) || categories[0];
                         const myHours = getUserHoursInWork(work, m.user);
@@ -2754,42 +2745,33 @@
 
                         const coauthorsBadges = (work.authors || []).map(a => {
                             const isMe = isAuthorMatch(a.name, m.user);
-                            const unitStr = cat.mode === 'sheets' ? `${formatNum(a.share)} д.а.` : (cat.mode === 'citations' && Number(work.citationAllocationVersion || 0) >= 2 ? `${formatNum(a.share)}% · ${formatNum(a.hours)} год.` : `${formatNum(a.hours)} год.`);
-                            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] ${isMe ? 'bg-vnau-100 text-vnau-900 font-semibold border border-vnau-300' : 'bg-slate-100 text-slate-600'}">
-                                ${escapeCategoryHtml(a.name)} (${unitStr})
-                            </span>`;
+                            const unitStr = cat.mode === 'sheets'
+                                ? `${formatNum(a.share)} д.а.`
+                                : `${formatNum(a.hours)} год.`;
+                            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] ${isMe ? 'bg-vnau-100 text-vnau-900 font-semibold border border-vnau-300' : 'bg-slate-100 text-slate-600'}">${escapeCategoryHtml(a.name)} (${unitStr})</span>`;
                         }).join('');
+
                         const descriptionMarkup = cat.mode === 'citations' && Array.isArray(work.citationItems) && work.citationItems.length
                             ? `<ol class="list-decimal pl-5 space-y-1 text-sm text-slate-700">${work.citationItems.map(item => `<li>${escapeCategoryHtml(typeof item === 'string' ? item : item.description || '')}</li>`).join('')}</ol>`
                             : (work.descriptionHtml ? sanitizeRichDescriptionHtml(work.descriptionHtml) : escapeCategoryHtml(work.description || '').replace(/\n/g, '<br>'));
 
                         return `
                             <div class="p-4 sm:p-5 hover:bg-slate-50/80 transition flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                                <div class="space-y-2 flex-1">
+                                <div class="space-y-2 flex-1 min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                            ${cat.shortTitle}
-                                        </span>
-                                        ${work.repoId ? `<span class="px-2 py-0.5 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700">№ ${work.repoId}</span>` : ''}
+                                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">${escapeCategoryHtml(cat.shortTitle || cat.title || '')}</span>
+                                        ${work.repoId ? `<span class="px-2 py-0.5 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700">№ ${escapeCategoryHtml(work.repoId)}</span>` : ''}
                                         ${isShared ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-50 text-purple-700"><i data-lucide="users" class="w-3 h-3"></i> Спільна робота (${work.authors.length})</span>` : ''}
-                                        ${work.extraNote ? `<span class="text-xs text-slate-500 italic">${work.extraNote}</span>` : ''}
+                                        ${work.extraNote ? `<span class="text-xs text-slate-500 italic">${escapeCategoryHtml(work.extraNote)}</span>` : ''}
                                     </div>
-
                                     <div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>
-
                                     ${(work.doi || work.url) ? `
                                         <div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">
-                                            ${work.doi ? `<a href="https://doi.org/${work.doi}" target="_blank" class="hover:underline flex items-center gap-1"><i data-lucide="external-link" class="w-3 h-3"></i> DOI: ${work.doi}</a>` : ''}
-                                            ${work.url ? `<a href="${work.url}" target="_blank" class="hover:underline flex items-center gap-1"><i data-lucide="link" class="w-3 h-3"></i> Посилання на джерело</a>` : ''}
-                                        </div>
-                                    ` : ''}
-
-                                    <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                        ${coauthorsBadges}
-                                    </div>
+                                            ${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1"><i data-lucide="external-link" class="w-3 h-3"></i> DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}
+                                            ${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1"><i data-lucide="link" class="w-3 h-3"></i> Посилання на джерело</a>` : ''}
+                                        </div>` : ''}
+                                    <div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div>
                                 </div>
-
-                                <!-- Right Hours & Actions Box -->
                                 <div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
                                     <div class="text-left lg:text-right">
                                         <span class="block text-[11px] uppercase tracking-wider text-slate-400">Ваші години</span>
@@ -2797,31 +2779,29 @@
                                         ${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}
                                     </div>
                                     <div class="flex items-center gap-1">
-                                        <button onclick="editWork('${work.id}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition cursor-pointer">
-                                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                                        </button>
-                                        <button onclick="deleteWork('${work.id}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer">
-                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                        </button>
+                                        <button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                        <button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                                     </div>
                                 </div>
-                            </div>
-                        `;
+                            </div>`;
                     }).join('') + `</div>`;
                 }
 
+                const addLabel = sem.key === 'sem2_prev' ? 'Додати роботу до ІІ семестру' : 'Додати роботу до І семестру';
                 sectionEl.innerHTML = `
                     <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2.5">
                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${sem.badgeColor}">${sem.key === 'sem2_prev' ? 'ІІ сем.' : 'І сем.'}</span>
                             <h3 class="text-sm sm:text-base font-bold text-slate-800">${sem.title}</h3>
                         </div>
-                        <div class="text-sm font-semibold text-slate-700">
-                            Разом за семестр: <span class="text-vnau-700 font-bold text-base">${formatNum(sem.totalHours)} год.</span>
-                        </div>
+                        <div class="text-sm font-semibold text-slate-700">Разом за семестр: <span class="text-vnau-700 font-bold text-base">${formatNum(sem.totalHours)} год.</span></div>
                     </div>
                     ${rowsHtml}
-                `;
+                    <div class="flex justify-center border-t border-slate-100 bg-white px-4 py-4">
+                        <button type="button" onclick="openWorkModal('${sem.key}')" class="inline-flex items-center justify-center gap-2 rounded-xl border border-vnau-200 bg-vnau-50 px-4 py-2.5 text-sm font-semibold text-vnau-800 transition hover:bg-vnau-100 focus:outline-none focus:ring-2 focus:ring-vnau-500">
+                            <i data-lucide="plus-circle" class="h-4 w-4"></i>${addLabel}
+                        </button>
+                    </div>`;
                 container.appendChild(sectionEl);
             });
 
@@ -3211,7 +3191,10 @@
             const container = document.getElementById('coauthors-rows-container');
             container.innerHTML = '';
             const initialCategory = activeCategories.find(c => c.id === preferredCategory.id) || preferredCategory;
-            addCoauthorRow(user.shortName, initialCategory.mode === 'citations' ? 100 : 1.0, 0);
+            const initialCitationHours = initialCategory.mode === 'citations'
+                ? round2(getCitationCount() * Number(document.getElementById('work-hour-rate').value || initialCategory.defaultRate || 20))
+                : 1.0;
+            addCoauthorRow(user.shortName, initialCategory.mode === 'citations' ? initialCitationHours : 1.0, initialCitationHours);
             document.getElementById('work-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -3249,16 +3232,26 @@
                 }
                 const hasStructuredItems = Array.isArray(work.citationItems) && work.citationItems.length > 0;
                 setCitationItems(items, hasStructuredItems ? items.length : Number(work.totalMetric || items.length));
-                const totalHours = Number(work.totalMetric || 0) * Number(work.hourRate || 20);
-                const version2 = Number(work.citationAllocationVersion || 0) >= 2;
+                const totalHours = round2(Number(work.totalMetric || 0) * Number(work.hourRate || 20));
+                const allocationVersion = Number(work.citationAllocationVersion || 0);
                 const authors = (work.authors || []).map(a => {
-                    const percentage = version2 ? Number(a.share || 0) : (totalHours > 0 ? Number(a.hours || 0) / totalHours * 100 : 0);
-                    return {...a, share: Math.round(percentage * 100) / 100};
+                    let allocatedHours;
+                    if (allocationVersion >= 3) {
+                        allocatedHours = Number(a.hours ?? a.share ?? 0);
+                    } else if (allocationVersion >= 2) {
+                        // Legacy v2 stored percent in share and the actual allocation in hours.
+                        allocatedHours = Number(a.hours || 0);
+                        if (!allocatedHours && Number(a.share || 0) > 0) allocatedHours = totalHours * Number(a.share || 0) / 100;
+                    } else {
+                        allocatedHours = Number(a.hours || 0);
+                    }
+                    allocatedHours = round2(allocatedHours);
+                    return {...a, share: allocatedHours, hours: allocatedHours};
                 });
                 const container = document.getElementById('coauthors-rows-container');
                 container.innerHTML = '';
-                authors.forEach(a => addCoauthorRow(a.name, a.share, a.hours));
-                if (!authors.length) addCoauthorRow(getActiveUser().shortName, 100, 0);
+                authors.forEach(a => addCoauthorRow(a.name, a.hours, a.hours));
+                if (!authors.length) addCoauthorRow(getActiveUser().shortName, totalHours, totalHours);
                 recalculateWorkHours();
             } else {
                 const container = document.getElementById('coauthors-rows-container');
@@ -3296,8 +3289,16 @@
             document.getElementById('citation-items-wrapper').classList.toggle('hidden', !isCitations);
 
             const totalWrapper = document.getElementById('metric-total-wrapper');
+            const nameHeading = document.getElementById('coauthors-name-heading');
             const shareHeading = document.getElementById('coauthors-share-heading');
-            if (shareHeading) shareHeading.textContent = cat.mode === 'citations' ? 'Частка, %' : (cat.mode === 'sheets' ? 'Частка, д.а.' : 'Частка / години');
+            const hoursHeading = document.getElementById('coauthors-hours-heading');
+            const isCitationMode = cat.mode === 'citations';
+            if (nameHeading) nameHeading.className = isCitationMode ? 'col-span-7' : 'col-span-6';
+            if (shareHeading) {
+                shareHeading.textContent = isCitationMode ? 'Розподіл, год.' : (cat.mode === 'sheets' ? 'Частка, д.а.' : 'Частка');
+                shareHeading.className = isCitationMode ? 'col-span-4' : 'col-span-3';
+            }
+            if (hoursHeading) hoursHeading.classList.toggle('hidden', isCitationMode);
             const totalInput = document.getElementById('work-total-sheets');
             const rateInput = document.getElementById('work-hour-rate');
             rateInput.value = overrideRate !== null ? overrideRate : cat.defaultRate;
@@ -3317,11 +3318,10 @@
                 if (!document.querySelector('#citation-items-container .citation-item-card')) addCitationItem('', true);
                 if (previousMode !== 'citations') {
                     const rows = Array.from(document.querySelectorAll('.coauthor-row'));
-                    const currentTotal = rows.reduce((sum, row) => sum + Number(row.querySelector('.co-share')?.value || 0), 0);
+                    const initialTotalHours = round2(getCitationCount() * Number(rateInput.value || cat.defaultRate || 20));
                     rows.forEach((row, idx) => {
                         const input = row.querySelector('.co-share');
-                        const current = Number(input?.value || 0);
-                        if (input) input.value = currentTotal > 0 ? (current / currentTotal * 100).toFixed(2).replace(/\.00$/, '') : (idx === 0 ? '100' : '0');
+                        if (input) input.value = idx === 0 ? initialTotalHours : 0;
                     });
                 }
             } else {
@@ -3332,13 +3332,21 @@
                 document.querySelectorAll('.coauthor-row').forEach(row => {
                     const shareInput = row.querySelector('.co-share');
                     const hourInput = row.querySelector('.co-hours');
-                    if (cat.mode === 'sheets') {
-                        shareInput.value = (Number(shareInput.value || 0) / 100).toFixed(3).replace(/\.000$/, '').replace(/0+$/, '').replace(/\.$/, '');
-                    } else {
-                        shareInput.value = '';
-                        hourInput.value = '';
-                    }
+                    if (shareInput) shareInput.value = '';
+                    if (hourInput) hourInput.value = '';
                 });
+            }
+            // Rebuild author rows when switching between percentage/metric-based
+            // categories and the hour-allocation layout used for citations.
+            if (previousMode !== null && ((previousMode === 'citations') !== (cat.mode === 'citations'))) {
+                const container = document.getElementById('coauthors-rows-container');
+                const authorDrafts = Array.from(container.querySelectorAll('.coauthor-row')).map(row => ({
+                    name: row.querySelector('.co-name')?.value || '',
+                    share: row.querySelector('.co-share')?.value ?? '',
+                    hours: row.querySelector('.co-hours')?.value ?? ''
+                }));
+                container.innerHTML = '';
+                authorDrafts.forEach(author => addCoauthorRow(author.name, author.share, author.hours));
             }
             workFormCategoryMode = cat.mode;
             recalculateWorkHours();
@@ -3348,37 +3356,28 @@
             const categories = getWorkCategories();
             const catId = document.getElementById('work-category').value;
             const cat = categories.find(c => c.id === catId) || categories[0];
-            const sharePlaceholder = cat.mode === 'sheets' ? 'Частка д.а. (напр. 0.5)' :
-                                     cat.mode === 'citations' ? 'Частка, %' : 'Коеф. / Частка';
-            const shareLabel = cat.mode === 'citations' ? '%' : (cat.mode === 'sheets' ? 'д.а.' : 'частка');
-            if (cat.mode === 'citations' && !name && share === '') {
-                const existingRows = Array.from(document.querySelectorAll('.coauthor-row'));
-                const newCount = existingRows.length + 1;
-                const evenShare = Math.floor((100 / newCount) * 100) / 100;
-                let assigned = 0;
-                existingRows.forEach((existingRow, idx) => {
-                    const value = idx === existingRows.length - 1 ? round2(100 - assigned - evenShare) : evenShare;
-                    existingRow.querySelector('.co-share').value = value;
-                    assigned += value;
-                });
-                share = round2(100 - assigned);
-            }
+            const isCitationMode = cat.mode === 'citations';
+            const sharePlaceholder = cat.mode === 'sheets' ? 'Частка д.а.' : (isCitationMode ? 'Години' : 'Коефіцієнт');
+            const shareLabel = isCitationMode ? 'год.' : (cat.mode === 'sheets' ? 'д.а.' : 'частка');
+            const initialValue = isCitationMode ? (share === '' ? Number(hours || 0) : Number(share || 0)) : share;
+            const initialHours = isCitationMode ? initialValue : hours;
+
             const row = document.createElement('div');
             row.className = 'coauthor-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
             row.innerHTML = `
-                <div class="col-span-6 sm:col-span-6">
+                <div class="${isCitationMode ? 'col-span-7' : 'col-span-6 sm:col-span-6'}">
                     <input type="text" list="known-authors-datalist" value="${escapeCategoryHtml(name)}" placeholder="П.І.Б. автора" class="co-name w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
                 </div>
-                <div class="col-span-3 sm:col-span-3">
-                    <input type="number" min="0" step="${cat.mode === 'citations' ? '0.01' : '0.001'}" value="${share}" oninput="recalculateWorkHours()" placeholder="${sharePlaceholder}" class="co-share w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center">
+                <div class="${isCitationMode ? 'col-span-4' : 'col-span-3 sm:col-span-3'}">
+                    <input type="number" min="0" step="${isCitationMode ? '0.01' : '0.001'}" value="${initialValue === '' ? '' : initialValue}" oninput="recalculateWorkHours()" placeholder="${sharePlaceholder}" class="co-share w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center">
                 </div>
-                <div class="col-span-2 sm:col-span-2">
-                    <input type="number" step="0.1" value="${hours}" placeholder="Год." readonly class="co-hours w-full px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center">
-                </div>
+                ${isCitationMode
+                    ? `<input type="hidden" value="${initialHours || 0}" class="co-hours">`
+                    : `<div class="col-span-2 sm:col-span-2"><input type="number" step="0.1" value="${hours}" placeholder="Год." readonly class="co-hours w-full px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center"></div>`}
                 <div class="col-span-1 flex justify-end">
                     <button type="button" onclick="removeCoauthorRow(this)" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg" title="Прибрати автора"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
                 </div>
-                <div class="col-span-12 -mt-1 px-1 text-[10px] text-slate-400">Частка ${shareLabel} · автоматично нараховано годин</div>`;
+                ${isCitationMode ? `<div class="col-span-11 -mt-1 px-1 text-[10px] text-slate-400">Кількість годин, яку отримує цей автор</div>` : `<div class="col-span-12 -mt-1 px-1 text-[10px] text-slate-400">Частка ${shareLabel} · автоматично нараховано годин</div>`}`;
             document.getElementById('coauthors-rows-container').appendChild(row);
             if (window.lucide) lucide.createIcons();
             recalculateWorkHours();
@@ -3387,23 +3386,8 @@
         function removeCoauthorRow(button) {
             const row = button?.closest('.coauthor-row');
             if (row) row.remove();
-            const category = getWorkCategories().find(c => c.id === document.getElementById('work-category').value);
-            if (category?.mode === 'citations') {
-                const remaining = Array.from(document.querySelectorAll('.coauthor-row'));
-                const total = remaining.reduce((sum, item) => sum + Number(item.querySelector('.co-share')?.value || 0), 0);
-                if (remaining.length) {
-                    let allocated = 0;
-                    remaining.forEach((item, idx) => {
-                        const input = item.querySelector('.co-share');
-                        const oldShare = Number(input.value || 0);
-                        const nextShare = idx === remaining.length - 1
-                            ? round2(100 - allocated)
-                            : (total > 0 ? round2(oldShare / total * 100) : round2(100 / remaining.length));
-                        input.value = nextShare;
-                        allocated += nextShare;
-                    });
-                }
-            }
+            // In citation mode the remaining hour allocations are intentionally not
+            // redistributed automatically: the user controls the exact hour split.
             recalculateWorkHours();
         }
 
@@ -3416,34 +3400,44 @@
             let sumShares = 0;
             let sumHours = 0;
             let totalMetric = Number(document.getElementById('work-total-sheets').value || 0);
+
             if (cat.mode === 'citations') {
                 totalMetric = getCitationCount();
                 document.getElementById('work-total-sheets').value = totalMetric;
             }
             const totalHours = cat.mode === 'citations' ? round2(totalMetric * rate) : 0;
+            // With a single author, allocate the full citation workload automatically.
+            // Once a second author is added, all allocations remain explicitly editable.
+            if (cat.mode === 'citations' && rows.length > 0 && totalHours > 0) {
+                const alreadyAllocated = Array.from(rows).reduce((sum, row) => sum + Number(row.querySelector('.co-share')?.value || 0), 0);
+                if (alreadyAllocated <= 0) {
+                    const firstAllocation = rows[0].querySelector('.co-share');
+                    if (firstAllocation) firstAllocation.value = totalHours;
+                }
+            }
 
             rows.forEach(row => {
                 const shareInput = row.querySelector('.co-share');
-                const shareVal = Number(shareInput.value || 0);
+                const shareVal = Number(shareInput?.value || 0);
                 const hoursInput = row.querySelector('.co-hours');
                 if (cat.mode === 'sheets') {
                     sumShares += shareVal;
-                    const h = round2(shareVal * rate);
-                    hoursInput.value = h;
-                    sumHours += h;
+                    const allocated = round2(shareVal * rate);
+                    if (hoursInput) hoursInput.value = allocated;
+                    sumHours += allocated;
                 } else if (cat.mode === 'citations') {
+                    // For citations, the editable field itself is the number of hours.
                     sumShares += shareVal;
-                    const h = round2(totalHours * shareVal / 100);
-                    hoursInput.value = h;
-                    sumHours += h;
+                    if (hoursInput) hoursInput.value = round2(shareVal);
+                    sumHours += round2(shareVal);
                 } else if (cat.mode === 'fixed_share') {
                     const mult = shareVal || 1;
-                    const h = round2(mult * rate);
-                    hoursInput.value = h;
-                    sumHours += h;
+                    const allocated = round2(mult * rate);
+                    if (hoursInput) hoursInput.value = allocated;
+                    sumHours += allocated;
                 } else if (cat.mode === 'direct_hours') {
-                    if (shareVal > 0) hoursInput.value = shareVal;
-                    sumHours += Number(hoursInput.value || 0);
+                    if (shareVal > 0 && hoursInput) hoursInput.value = shareVal;
+                    sumHours += Number(hoursInput?.value || 0);
                 }
             });
 
@@ -3455,12 +3449,19 @@
             if (balanceBadge) {
                 if (cat.mode === 'sheets') {
                     balanceBadge.textContent = `Сума часток: ${formatNum(roundedShares)} д.а. / ${formatNum(roundedHours)} год.`;
+                    balanceBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700';
                 } else if (cat.mode === 'citations') {
-                    balanceBadge.textContent = `Розподілено: ${formatNum(roundedShares)}% / ${formatNum(roundedHours)} із ${formatNum(totalHours)} год.`;
+                    const difference = round2(totalHours - roundedHours);
+                    const stateText = Math.abs(difference) <= 0.01
+                        ? 'Усе розподілено'
+                        : (difference > 0 ? `Залишок ${formatNum(difference)} год.` : `Перевищення ${formatNum(Math.abs(difference))} год.`);
+                    balanceBadge.textContent = `Розподілено ${formatNum(roundedHours)} із ${formatNum(totalHours)} год. · ${stateText}`;
+                    balanceBadge.className = `text-[11px] font-semibold px-2.5 py-1 rounded-lg ${Math.abs(difference) <= 0.01 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
                     const summary = document.getElementById('citation-total-summary');
                     if (summary) summary.textContent = `${totalMetric} ${totalMetric === 1 ? 'посилання' : 'посилань'} × ${formatNum(rate)} год = ${formatNum(totalHours)} год.`;
                 } else {
                     balanceBadge.textContent = `Разом по авторах: ${formatNum(roundedHours)} год.`;
+                    balanceBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700';
                 }
             }
         }
@@ -3554,9 +3555,12 @@
             const authors = [];
             document.querySelectorAll('.coauthor-row').forEach(row => {
                 const name = row.querySelector('.co-name').value.trim();
-                const share = Number(row.querySelector('.co-share').value || 0);
+                const enteredValue = Number(row.querySelector('.co-share').value || 0);
                 const hours = Number(row.querySelector('.co-hours').value || 0);
-                if (name) authors.push({ name, share, hours });
+                if (name) {
+                    if (category.mode === 'citations') authors.push({ name, share: round2(enteredValue), hours: round2(enteredValue) });
+                    else authors.push({ name, share: enteredValue, hours });
+                }
             });
             if (authors.length === 0) {
                 showToast('Додайте хоча б одного автора.', 'error');
@@ -3564,13 +3568,14 @@
             }
 
             if (category.mode === 'citations') {
-                const shareTotal = authors.reduce((sum, a) => sum + Number(a.share || 0), 0);
-                if (Math.abs(shareTotal - 100) > 0.05) {
-                    showToast(`Частки авторів мають становити 100%. Зараз: ${formatNum(shareTotal)}%.`, 'error');
+                const requiredHours = round2(totalMetric * hourRate);
+                const allocatedHours = round2(authors.reduce((sum, author) => sum + Number(author.hours || 0), 0));
+                if (authors.some(author => Number(author.hours || 0) <= 0 || Number(author.hours || 0) > requiredHours)) {
+                    showToast('Для кожного автора вкажіть додатну кількість годин, не більшу за загальний обсяг.', 'error');
                     return;
                 }
-                if (authors.some(a => a.share <= 0 || a.share > 100)) {
-                    showToast('Частка кожного автора має бути більшою за 0% і не перевищувати 100%.', 'error');
+                if (Math.abs(allocatedHours - requiredHours) > 0.01) {
+                    showToast(`Потрібно розподілити всі ${formatNum(requiredHours)} год. Зараз розподілено ${formatNum(allocatedHours)} год.`, 'error');
                     return;
                 }
             }
@@ -3584,7 +3589,7 @@
                 description,
                 descriptionHtml,
                 citationItems,
-                citationAllocationVersion: category.mode === 'citations' ? 2 : undefined,
+                citationAllocationVersion: category.mode === 'citations' ? 3 : undefined,
                 doi,
                 url,
                 totalMetric,
@@ -4837,7 +4842,7 @@
                                 const isMe = isAuthorMatch(a.name, m.user);
                                 const prefix = idx === 0 ? '(' : '';
                                 const suffix = idx === (w.authors.length - 1) ? ')' : ',';
-                                const shareText = Number(w.citationAllocationVersion || 0) >= 2 ? `, ${formatNum(a.share)}%` : '';
+                                const shareText = '';
                                 sheetsParas.push(new Paragraph({
                                     alignment: AlignmentType.CENTER,
                                     spacing: { before: 0, after: 0 },
