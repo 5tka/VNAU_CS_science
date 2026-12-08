@@ -92,7 +92,7 @@
             </form>
 
             <div class="pt-2 border-t border-slate-100 text-center">
-                <p class="text-[11px] text-slate-400">Пароль за замовчуванням: <code class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">vnau2026</code> (змінюється у налаштуваннях)</p>
+                <p class="text-[11px] text-slate-400">Спільний пароль надає адміністратор кафедри. Він зберігається у властивості SECRET_TOKEN Google Apps Script.</p>
             </div>
         </div>
     </div>
@@ -690,7 +690,7 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Секретний пароль доступу кафедри (має збігатися з Apps Script)</label>
                             <div class="flex flex-col sm:flex-row gap-2">
-                                <input type="text" id="dept-access-password-input" placeholder="vnau2026" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-vnau-600 focus:outline-none">
+                                <input type="password" id="dept-access-password-input" placeholder="Пароль доступу кафедри" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-vnau-600 focus:outline-none">
                                 <button type="button" onclick="saveDeptAccessPassword()" class="inline-flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer shrink-0">
                                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                                     <span>Оновити пароль</span>
@@ -718,7 +718,7 @@
                                 <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
                                 <span>Оновити дані з Google Таблиці</span>
                             </button>
-                            <button type="button" onclick="pushToGoogleSheets(true)" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
+                            <button type="button" onclick="forcePushToGoogleSheets()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
                                 <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
                                 <span>Примусово вивантажити в Google</span>
                             </button>
@@ -830,42 +830,10 @@
                     </div>
                 </div>
 
-                <!-- Row 3: Bibliographic Description / Title with Rich Formatting Toolbar -->
+                <!-- Row 3: Bibliographic Description / Title -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" id="label-description">Бібліографічний опис / Назва роботи *</label>
-                    <div class="border border-slate-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-vnau-600 bg-white">
-                        <!-- Formatting Toolbar -->
-                        <div class="flex flex-wrap items-center gap-1 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200 text-xs">
-                            <select id="desc-font-family" onchange="formatDescFont(this.value)" title="Шрифт" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
-                                <option value="Times New Roman">Times New Roman</option>
-                                <option value="Arial">Arial</option>
-                                <option value="Inter">Inter</option>
-                                <option value="Courier New">Courier New</option>
-                            </select>
-                            <select id="desc-font-size" onchange="formatDescSize(this.value)" title="Кегель (розмір шрифту)" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
-                                <option value="9">9 pt</option>
-                                <option value="10" selected>10 pt</option>
-                                <option value="11">11 pt</option>
-                                <option value="12">12 pt</option>
-                                <option value="14">14 pt</option>
-                            </select>
-                            <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
-                            <button type="button" onmousedown="event.preventDefault(); formatDescCmd('bold')" title="Жирний (Ctrl+B)" class="px-2 py-1 rounded-lg font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer">B</button>
-                            <button type="button" onmousedown="event.preventDefault(); formatDescCmd('italic')" title="Курсив (Ctrl+I)" class="px-2 py-1 rounded-lg italic font-serif text-slate-700 hover:bg-slate-200 transition cursor-pointer">I</button>
-                            <button type="button" onmousedown="event.preventDefault(); formatDescCmd('underline')" title="Підкреслений (Ctrl+U)" class="px-2 py-1 rounded-lg underline text-slate-700 hover:bg-slate-200 transition cursor-pointer">U</button>
-                            <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
-                            <select id="desc-case-select" onchange="changeDescCase(this.value); this.value='';" title="Змінити регістр виділеного або всього тексту" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
-                                <option value="">Регістр Aa…</option>
-                                <option value="upper">УСІ ВЕЛИКІ (АА)</option>
-                                <option value="lower">усі малі (аа)</option>
-                                <option value="sentence">Як у реченні (Аа)</option>
-                                <option value="title">Кожне Слово З Великої</option>
-                            </select>
-                            <button type="button" onmousedown="event.preventDefault(); clearDescFormatting()" title="Очистити форматування" class="ml-auto px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">Очистити формат</button>
-                        </div>
-                        <!-- Editable Area -->
-                        <div id="work-description" contenteditable="true" data-placeholder="Введіть повний бібліографічний опис публікації, назву свідоцтва, вебінару або список процитованих джерел..." class="w-full min-h-[88px] max-h-[220px] overflow-y-auto px-3 py-2 text-sm focus:outline-none leading-relaxed empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400" style="font-family: 'Times New Roman', Times, serif; font-size: 13.33px;"></div>
-                    </div>
+                    <textarea id="work-description" rows="3" placeholder="Введіть повний бібліографічний опис публікації, назву свідоцтва, вебінару або список процитованих джерел..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-vnau-600 focus:outline-none"></textarea>
                 </div>
 
                 <!-- Dynamic Metrics Row (Sheets / Citations Count / H-index / Rate) -->
@@ -1358,14 +1326,37 @@
         // =========================================================================
         const STORAGE_KEY = 'vnau_scientific_report_db_v2';
         const GSHEETS_URL_KEY = 'vnau_gsheets_webapp_url_v1';
+        const DEFAULT_GSHEETS_URL = 'https://script.google.com/macros/s/AKfycbyv_5LThrdIFxkU9WqjVoTK50TmlGkTplhgokC6qbaLXUQWUaehyNfaXt4D6sOhLh28Iw/exec';
         const ACCESS_PASS_KEY = 'vnau_dept_access_pass_v1';
-        const AUTH_SESSION_KEY = 'vnau_dept_auth_ok_v1';
-        const DEFAULT_ACCESS_PASS = 'vnau2026';
+        const AUTH_SESSION_KEY = 'vnau_dept_auth_ok_v2';
+        const SYNC_PENDING_KEY = 'vnau_gsheets_sync_pending_v1';
+        const GSHEETS_REVISION_KEY = 'vnau_gsheets_revision_v1';
+        const SYNC_CONFLICT_KEY = 'vnau_gsheets_conflict_v1';
+        const SYNC_BASE_KEY = 'vnau_gsheets_last_synced_v1';
+        const DEFAULT_ACCESS_PASS = '';
+        const SYNC_DEBOUNCE_MS = 900;
+        const SYNC_TIMEOUT_MS = 25000;
 
         let appState = loadDatabase();
         let activeTab = 'works';
         let semesterFilter = 'all';
         let isSyncingWithGoogle = false;
+        let googleSyncQueue = Promise.resolve();
+        let googleSyncDebounceTimer = null;
+        let localEditVersion = 0;
+        let googleRevision = 0;
+        let lastSyncedSnapshot = null;
+        let hasLocalPendingChanges = false;
+        let hasSyncConflict = false;
+        try {
+            hasLocalPendingChanges = localStorage.getItem(SYNC_PENDING_KEY) === '1';
+            hasSyncConflict = localStorage.getItem(SYNC_CONFLICT_KEY) === '1';
+            googleRevision = Math.max(0, Number(localStorage.getItem(GSHEETS_REVISION_KEY) || 0) || 0);
+            const savedBase = localStorage.getItem(SYNC_BASE_KEY);
+            if (savedBase) lastSyncedSnapshot = JSON.parse(savedBase);
+        } catch (e) {
+            console.warn('Unable to read sync state from localStorage:', e);
+        }
 
         function safeStorageGet(key, fallback = '') {
             try {
@@ -1396,6 +1387,11 @@
         function checkAuthSession() {
             const overlay = document.getElementById('auth-lock-overlay');
             if (!overlay) return true;
+            // Without a cloud endpoint the application is in local-only mode.
+            if (!getGoogleSheetsUrl()) {
+                overlay.classList.add('hidden');
+                return true;
+            }
             const savedToken = safeStorageGet(AUTH_SESSION_KEY, '');
             if (savedToken && savedToken === getDeptAccessPassword()) {
                 overlay.classList.add('hidden');
@@ -1405,38 +1401,73 @@
             return false;
         }
 
+        async function verifyDepartmentPassword(password) {
+            const url = getGoogleSheetsUrl();
+            if (!url) return { ok: false, message: 'Не налаштовано адресу Google Apps Script.' };
+            try {
+                const resp = await fetchGoogleWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'auth', token: String(password || '').trim() })
+                });
+                if (!resp.ok) return { ok: false, message: `HTTP ${resp.status}` };
+                const result = await resp.json();
+                if (result && result.status === 'authorized') return { ok: true };
+                if (result && result.status === 'not_configured') {
+                    return { ok: false, message: 'Адміністратор ще не задав SECRET_TOKEN у властивостях Google Apps Script.' };
+                }
+                return { ok: false, message: 'Неправильний пароль або немає дозволу на доступ.' };
+            } catch (err) {
+                console.error('Department password verification failed:', err);
+                return { ok: false, message: 'Не вдалося зв’язатися з Google Apps Script. Перевірте підключення до інтернету.' };
+            }
+        }
+
         async function submitAuthPassword(event) {
             if (event) event.preventDefault();
             const input = document.getElementById('auth-password-input');
             const errEl = document.getElementById('auth-error-msg');
             const entered = (input.value || '').trim();
-            const expected = getDeptAccessPassword();
 
-            if (entered === expected) {
+            if (!entered) {
+                errEl.textContent = 'Введіть пароль доступу кафедри.';
+                errEl.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+
+            const verification = await verifyDepartmentPassword(entered);
+            if (verification.ok) {
+                safeStorageSet(ACCESS_PASS_KEY, entered);
                 safeStorageSet(AUTH_SESSION_KEY, entered);
                 errEl.classList.add('hidden');
                 input.value = '';
                 document.getElementById('auth-lock-overlay').classList.add('hidden');
                 showToast('Доступ дозволено!', 'success');
-                if (getGoogleSheetsUrl()) {
-                    await pullFromGoogleSheets(false, true);
-                }
+                await pullFromGoogleSheets(false, true);
+                if (hasLocalPendingChanges && !hasSyncConflict) scheduleGoogleSheetsPush();
             } else {
+                errEl.textContent = verification.message || 'Невірний пароль доступу. Спробуйте ще раз.';
                 errEl.classList.remove('hidden');
                 input.focus();
                 input.select();
             }
         }
 
-        function saveDeptAccessPassword() {
+        async function saveDeptAccessPassword() {
             const newPass = (document.getElementById('dept-access-password-input').value || '').trim();
-            if (!newPass || newPass.length < 4) {
-                showToast('Пароль має містити щонайменше 4 символи', 'error');
+            if (!newPass || newPass.length < 12) {
+                showToast('Для спільного пароля використовуйте щонайменше 12 символів.', 'error');
+                return;
+            }
+            const verification = await verifyDepartmentPassword(newPass);
+            if (!verification.ok) {
+                showToast('Пароль не підтверджено сервером. Спочатку оновіть SECRET_TOKEN у властивостях Apps Script.', 'error');
                 return;
             }
             safeStorageSet(ACCESS_PASS_KEY, newPass);
             safeStorageSet(AUTH_SESSION_KEY, newPass);
-            showToast('Пароль доступу оновлено! Не забудьте вказати його у коді Google Apps Script.', 'success');
+            showToast('Пароль доступу оновлено в цьому браузері. Для інших користувачів потрібно повідомити новий пароль.', 'success');
         }
 
         function lockSystemSession() {
@@ -1445,7 +1476,12 @@
         }
 
         function getGoogleSheetsUrl() {
-            return (safeStorageGet(GSHEETS_URL_KEY, 'https://script.google.com/macros/s/AKfycbyv_5LThrdIFxkU9WqjVoTK50TmlGkTplhgokC6qbaLXUQWUaehyNfaXt4D6sOhLh28Iw/exec')).trim();
+            try {
+                const savedUrl = localStorage.getItem(GSHEETS_URL_KEY);
+                return savedUrl === null ? DEFAULT_GSHEETS_URL : String(savedUrl).trim();
+            } catch (e) {
+                return DEFAULT_GSHEETS_URL;
+            }
         }
 
         function updateDbStatusBadge(status = 'local', customText = '') {
@@ -1469,6 +1505,32 @@
                 if (badge) {
                     badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 cursor-pointer';
                     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping"></span><span>Синхронізація з Google...</span>`;
+                }
+            } else if (status === 'pending') {
+                if (badge) {
+                    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 cursor-pointer';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Очікує синхронізації</span>`;
+                }
+                if (pill) {
+                    pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shrink-0';
+                    pill.textContent = 'Є незбережені зміни';
+                }
+                const syncNote = document.getElementById('gsheets-last-sync');
+                if (syncNote) {
+                    syncNote.innerHTML = '<strong>Синхронізація:</strong> локальні зміни очікують відправлення до Google Таблиці.';
+                }
+            } else if (status === 'conflict') {
+                if (badge) {
+                    badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 cursor-pointer';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-600"></span><span>Конфлікт версій — потрібне рішення</span>`;
+                }
+                if (pill) {
+                    pill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 shrink-0';
+                    pill.textContent = 'Конфлікт синхронізації';
+                }
+                const syncNote = document.getElementById('gsheets-last-sync');
+                if (syncNote) {
+                    syncNote.innerHTML = '<strong>Увага:</strong> спільну базу вже змінив інший користувач. Автоматичний запис зупинено, щоб не перезаписати його дані. Оберіть оновлення з Google або примусове вивантаження.';
                 }
             } else if (status === 'error') {
                 if (badge) {
@@ -1496,117 +1558,518 @@
             }
         }
 
+        // All requests from this browser tab use one queue. Server-side revision
+        // checks also protect against edits made from other browsers/computers.
+        function enqueueGoogleSync(task) {
+            const queuedTask = googleSyncQueue.then(task, task);
+            googleSyncQueue = queuedTask.catch(err => {
+                console.error('Google sync queue error:', err);
+            });
+            return queuedTask;
+        }
+
+        function setGoogleRevision(revision) {
+            const parsed = Number(revision);
+            if (!Number.isFinite(parsed) || parsed < 0) return;
+            googleRevision = Math.floor(parsed);
+            safeStorageSet(GSHEETS_REVISION_KEY, String(googleRevision));
+        }
+
+        function cloneSyncValue(value) {
+            return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+        }
+
+        function syncValuesEqual(a, b) {
+            if (a === undefined || b === undefined) return a === b;
+            return JSON.stringify(a) === JSON.stringify(b);
+        }
+
+        function isPlainSyncObject(value) {
+            return value !== null && typeof value === 'object' && !Array.isArray(value);
+        }
+
+        function createCloudPayload(data) {
+            const payload = cloneSyncValue(data) || {};
+            // The active profile is a per-browser view preference, not shared data.
+            delete payload.activeUserId;
+            return payload;
+        }
+
+        function rememberLastSyncedData(data) {
+            const sharedData = createCloudPayload(data);
+            lastSyncedSnapshot = cloneSyncValue(sharedData);
+            try {
+                localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(sharedData));
+            } catch (e) {
+                console.warn('Unable to store last synchronized snapshot:', e);
+            }
+        }
+
+        // Three-way merge combines changes to different records/fields. If both
+        // sides changed the same field, it is reported for an explicit decision.
+        function mergeSyncValue(base, local, remote, path, conflicts) {
+            if (syncValuesEqual(local, remote)) return cloneSyncValue(local);
+            if (syncValuesEqual(local, base)) return cloneSyncValue(remote);
+            if (syncValuesEqual(remote, base)) return cloneSyncValue(local);
+
+            const allArrays = Array.isArray(local) && Array.isArray(remote) &&
+                (base === undefined || Array.isArray(base));
+            const arraysHaveIds = allArrays && [base || [], local, remote].every(arr =>
+                arr.every(item => isPlainSyncObject(item) && item.id !== undefined && item.id !== null)
+            );
+
+            if (arraysHaveIds) {
+                const toMap = arr => new Map(arr.map(item => [String(item.id), item]));
+                const baseMap = toMap(base || []);
+                const localMap = toMap(local);
+                const remoteMap = toMap(remote);
+                const order = [];
+                [remote, local, base || []].forEach(arr => arr.forEach(item => {
+                    const id = String(item.id);
+                    if (!order.includes(id)) order.push(id);
+                }));
+                const merged = [];
+                order.forEach(id => {
+                    const value = mergeSyncValue(
+                        baseMap.has(id) ? baseMap.get(id) : undefined,
+                        localMap.has(id) ? localMap.get(id) : undefined,
+                        remoteMap.has(id) ? remoteMap.get(id) : undefined,
+                        `${path}[id=${id}]`, conflicts
+                    );
+                    if (value !== undefined) merged.push(value);
+                });
+                return merged;
+            }
+
+            if (isPlainSyncObject(local) && isPlainSyncObject(remote) &&
+                (base === undefined || isPlainSyncObject(base))) {
+                const baseObject = base || {};
+                const keys = new Set([
+                    ...Object.keys(baseObject), ...Object.keys(local), ...Object.keys(remote)
+                ]);
+                const merged = {};
+                keys.forEach(key => {
+                    const value = mergeSyncValue(
+                        Object.prototype.hasOwnProperty.call(baseObject, key) ? baseObject[key] : undefined,
+                        Object.prototype.hasOwnProperty.call(local, key) ? local[key] : undefined,
+                        Object.prototype.hasOwnProperty.call(remote, key) ? remote[key] : undefined,
+                        path ? `${path}.${key}` : key, conflicts
+                    );
+                    if (value !== undefined) merged[key] = value;
+                });
+                return merged;
+            }
+
+            conflicts.push(path || '(кореневий об’єкт)');
+            return cloneSyncValue(local);
+        }
+
+        function reconcileCloudConflict(remoteData, remoteRevision) {
+            if (!remoteData || !Array.isArray(remoteData.users) || !Array.isArray(remoteData.works)) {
+                setGoogleRevision(remoteRevision);
+                markSyncConflict();
+                return { status: 'no-remote-data', conflicts: [] };
+            }
+
+            if (!lastSyncedSnapshot) {
+                setGoogleRevision(remoteRevision);
+                rememberLastSyncedData(remoteData);
+                markSyncConflict();
+                return { status: 'no-base', conflicts: [] };
+            }
+
+            const localActiveUser = appState.activeUserId;
+            const localSelectedYear = appState.selectedYear;
+            const baseForMerge = cloneSyncValue(lastSyncedSnapshot);
+            const localForMerge = cloneSyncValue(appState);
+            const remoteForMerge = cloneSyncValue(remoteData);
+
+            // Active profile and selected year are local view preferences.
+            baseForMerge.activeUserId = localForMerge.activeUserId;
+            remoteForMerge.activeUserId = localForMerge.activeUserId;
+            baseForMerge.selectedYear = localForMerge.selectedYear;
+            remoteForMerge.selectedYear = localForMerge.selectedYear;
+
+            const conflicts = [];
+            const merged = mergeSyncValue(baseForMerge, localForMerge, remoteForMerge, '', conflicts);
+            if (localActiveUser && Array.isArray(merged.users) && merged.users.some(u => u.id === localActiveUser)) {
+                merged.activeUserId = localActiveUser;
+            }
+            if (Array.isArray(merged.availableYears) && merged.availableYears.includes(Number(localSelectedYear))) {
+                merged.selectedYear = Number(localSelectedYear);
+            }
+
+            appState = merged;
+            setGoogleRevision(remoteRevision);
+            rememberLastSyncedData(remoteData);
+            localEditVersion += 1;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
+            catch (e) { console.warn('Unable to store merged database locally:', e); }
+            refreshAllViews();
+
+            if (conflicts.length > 0) {
+                markSyncConflict();
+                return { status: 'field-conflicts', conflicts };
+            }
+            if (syncValuesEqual(createCloudPayload(appState), createCloudPayload(remoteData))) {
+                clearLocalChangesPending();
+                updateDbStatusBadge('ok', '(конфлікт усунуто; версія ' + googleRevision + ')');
+                return { status: 'identical', conflicts: [] };
+            }
+
+            hasSyncConflict = false;
+            safeStorageRemove(SYNC_CONFLICT_KEY);
+            markLocalChangesPending();
+            scheduleGoogleSheetsPush();
+            return { status: 'merged', conflicts: [] };
+        }
+
+        function markLocalChangesPending() {
+            hasLocalPendingChanges = true;
+            safeStorageSet(SYNC_PENDING_KEY, '1');
+            if (getGoogleSheetsUrl()) updateDbStatusBadge(hasSyncConflict ? 'conflict' : 'pending');
+        }
+
+        function markSyncConflict() {
+            hasSyncConflict = true;
+            hasLocalPendingChanges = true;
+            safeStorageSet(SYNC_CONFLICT_KEY, '1');
+            safeStorageSet(SYNC_PENDING_KEY, '1');
+            updateDbStatusBadge('conflict');
+        }
+
+        function clearLocalChangesPending() {
+            hasLocalPendingChanges = false;
+            hasSyncConflict = false;
+            safeStorageRemove(SYNC_PENDING_KEY);
+            safeStorageRemove(SYNC_CONFLICT_KEY);
+        }
+
+        function fetchGoogleWithTimeout(url, options = {}) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
+            return fetch(url, { ...options, signal: controller.signal })
+                .finally(() => clearTimeout(timeoutId));
+        }
+
+        function scheduleGoogleSheetsPush() {
+            if (!getGoogleSheetsUrl() || hasSyncConflict) return;
+            if (googleSyncDebounceTimer) clearTimeout(googleSyncDebounceTimer);
+            updateDbStatusBadge('pending');
+            googleSyncDebounceTimer = setTimeout(() => {
+                googleSyncDebounceTimer = null;
+                pushToGoogleSheets(false);
+            }, SYNC_DEBOUNCE_MS);
+        }
+
         async function saveGoogleSheetsUrl() {
             const url = (document.getElementById('gsheets-url-input').value || '').trim();
-            if (!url || !url.startsWith('https://script.google.com/')) {
-                showToast('Вставте коректне посилання, що починається з https://script.google.com/...', 'error');
+            if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(url)) {
+                showToast('Вставте коректне посилання Google Apps Script Web App, яке завершується на /exec.', 'error');
                 return;
             }
+            const previousUrl = getGoogleSheetsUrl();
+            if (previousUrl !== url) {
+                // A different spreadsheet has its own independent revision.
+                // Keep unsynchronized local data pending; the pull flow will ask
+                // before replacing it, while a push will be version-checked.
+                setGoogleRevision(0);
+                hasSyncConflict = false;
+                safeStorageRemove(SYNC_CONFLICT_KEY);
+            }
             safeStorageSet(GSHEETS_URL_KEY, url);
+            localEditVersion += 1;
             loadSettingsForm();
             await pullFromGoogleSheets(true, true);
         }
 
         function disconnectGoogleSheets() {
-            safeStorageRemove(GSHEETS_URL_KEY);
+            if (googleSyncDebounceTimer) {
+                clearTimeout(googleSyncDebounceTimer);
+                googleSyncDebounceTimer = null;
+            }
+            // Empty value is an explicit disconnect. Removing the key would
+            // reactivate the built-in default URL on the next page load.
+            safeStorageSet(GSHEETS_URL_KEY, '');
             loadSettingsForm();
             updateDbStatusBadge('local');
-            showToast('Підключення до Google Таблиці вимкнено', 'info');
+            showToast('Підключення до Google Таблиці вимкнено. Локальні дані залишилися у браузері.', 'info');
         }
 
-        async function pullFromGoogleSheets(notify = false, pushIfEmpty = false) {
+        async function performGoogleSheetsPush(notify = false, force = false) {
             const url = getGoogleSheetsUrl();
-            if (!url || isSyncingWithGoogle) return;
+            if (!url) return false;
+            if (hasSyncConflict && !force) {
+                updateDbStatusBadge('conflict');
+                if (notify) showToast('Є конфлікт версій. Спочатку оберіть: завантажити спільну базу або примусово замінити її локальною.', 'warning');
+                return false;
+            }
+
+            // Freeze the exact snapshot and its local edit counter.
+            const versionAtStart = localEditVersion;
+            const snapshot = JSON.stringify(createCloudPayload(appState));
+            const baseRevision = googleRevision;
             isSyncingWithGoogle = true;
             updateDbStatusBadge('syncing');
 
             try {
-                const token = encodeURIComponent(getDeptAccessPassword());
-                const resp = await fetch(`${url}?action=get&token=${token}&t=${Date.now()}`);
+                const resp = await fetchGoogleWithTimeout(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'save',
+                        token: getDeptAccessPassword(),
+                        baseRevision,
+                        force: !!force,
+                        payload: JSON.parse(snapshot)
+                    })
+                });
+
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const res = await resp.json();
 
                 if (res && res.status === 'unauthorized') {
                     updateDbStatusBadge('error');
-                    if (notify) showToast('Невірний пароль доступу для Google Таблиці (перевірте SECRET_TOKEN у скрипті).', 'error');
-                    return;
+                    if (notify) showToast('Відмовлено у записі: пароль не збігається із SECRET_TOKEN у Google Apps Script.', 'error');
+                    return false;
                 }
 
-                if (res && res.status === 'ok' && res.data && res.data.users && res.data.works) {
-                    const currentLocalUser = appState.activeUserId;
-                    const currentLocalYear = appState.selectedYear;
-                    const fallbackSignatories = JSON.parse(JSON.stringify(DEFAULT_DB.signatories));
-                    appState = {
-                        ...JSON.parse(JSON.stringify(DEFAULT_DB)),
-                        ...res.data,
-                        signatories: {
-                            ...fallbackSignatories,
-                            ...(res.data.signatories || {})
-                        },
-                        categories: (Array.isArray(res.data.categories) && res.data.categories.length > 0)
-                            ? res.data.categories
-                            : JSON.parse(JSON.stringify(DEFAULT_WORK_CATEGORIES)),
-                        availableYears: (Array.isArray(res.data.availableYears) && res.data.availableYears.length > 0)
-                            ? res.data.availableYears
-                            : [2025, 2026, 2027, 2028]
-                    };
-                    if (appState.users.some(u => u.id === currentLocalUser)) {
-                        appState.activeUserId = currentLocalUser;
+                if (res && res.status === 'conflict') {
+                    // A timeout can happen after Google committed the exact same
+                    // snapshot. Treat that special case as a successful save.
+                    if (res.data && JSON.stringify(res.data) === snapshot) {
+                        setGoogleRevision(res.revision);
+                        rememberLastSyncedData(res.data);
+                        if (localEditVersion === versionAtStart) clearLocalChangesPending();
+                        else markLocalChangesPending();
+                        updateDbStatusBadge(hasLocalPendingChanges ? 'pending' : 'ok', '(зміни вже були записані в хмару)');
+                        if (notify) showToast('Ця версія даних уже є у Google Таблиці. Синхронізацію підтверджено.', 'success');
+                        return true;
                     }
-                    if (appState.availableYears.includes(currentLocalYear)) {
-                        appState.selectedYear = currentLocalYear;
+
+                    const reconciliation = reconcileCloudConflict(res.data, res.revision);
+                    if (reconciliation.status === 'merged') {
+                        if (notify) showToast('Виявлено паралельні зміни. Незалежні записи й поля автоматично об’єднано; об’єднану версію буде надіслано до Google.', 'success');
+                    } else if (reconciliation.status === 'identical') {
+                        if (notify) showToast('Зміни іншого користувача вже враховано. Локальну копію синхронізовано.', 'success');
+                    } else if (reconciliation.status === 'field-conflicts') {
+                        const details = reconciliation.conflicts.slice(0, 3).join(', ');
+                        if (notify) showToast('Є одночасні зміни тих самих полів: ' + details + (reconciliation.conflicts.length > 3 ? ' та інші' : '') + '. Автоматичний запис зупинено. Перевірте дані перед примусовим вивантаженням.', 'warning');
+                    } else {
+                        if (notify) showToast('Виявлено конфлікт версій, але немає попередньої синхронізованої копії для автоматичного об’єднання. Оберіть оновлення з Google або примусове вивантаження.', 'warning');
                     }
-                    safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
-                    refreshAllViews();
-                    updateDbStatusBadge('ok', '(завантажено з хмари)');
-                    if (notify) showToast('Дані успішно завантажено зі спільної Google Таблиці!', 'success');
-                } else if (res && res.status === 'empty' && pushIfEmpty) {
-                    isSyncingWithGoogle = false;
-                    await pushToGoogleSheets(true);
-                    return;
-                } else {
-                    updateDbStatusBadge('ok');
+                    return false;
                 }
+
+                if (res && res.status === 'version_required') {
+                    updateDbStatusBadge('error');
+                    if (notify) showToast('Потрібна оновлена версія index.html із підтримкою контролю версій. Замініть файл на сайті та оновіть сторінку.', 'error');
+                    return false;
+                }
+
+                if (res && res.status === 'busy') {
+                    updateDbStatusBadge('pending');
+                    if (notify) showToast('Google Таблиця зараз оновлюється іншим запитом. Спробуйте синхронізацію ще раз.', 'warning');
+                    return false;
+                }
+
+                if (!res || res.status !== 'ok') {
+                    throw new Error((res && res.message) || 'Google Apps Script повернув неочікувану відповідь.');
+                }
+
+                setGoogleRevision(res.revision);
+                rememberLastSyncedData(JSON.parse(snapshot));
+                if (localEditVersion === versionAtStart) {
+                    clearLocalChangesPending();
+                    updateDbStatusBadge('ok', '(зміни збережено в хмару; версія ' + googleRevision + ')');
+                    if (notify) showToast('Дані успішно збережено у спільну Google Таблицю!', 'success');
+                } else {
+                    // New edits appeared during the request; send them against
+                    // the revision returned by this successful commit.
+                    markLocalChangesPending();
+                    scheduleGoogleSheetsPush();
+                }
+                return true;
             } catch (err) {
-                console.error('Google Sheets pull error:', err);
+                console.error('Google Sheets push error:', err);
                 updateDbStatusBadge('error');
-                if (notify) showToast('Не вдалося отримати дані з Google Таблиці. Перевірте права доступу «Усі (Anyone)» у Apps Script.', 'error');
+                if (notify) {
+                    const message = err && err.name === 'AbortError'
+                        ? 'Час очікування відповіді Google Таблиці вичерпано. Локальні зміни збережені; повторна перевірка версії потрібна перед наступним записом.'
+                        : 'Помилка запису в Google Таблицю. Перевірте URL, доступ до Web App та код Apps Script. Локальні зміни збережені.';
+                    showToast(message, 'error');
+                }
+                return false;
             } finally {
                 isSyncingWithGoogle = false;
             }
         }
 
         async function pushToGoogleSheets(notify = false) {
-            const url = getGoogleSheetsUrl();
-            if (!url) return;
-            updateDbStatusBadge('syncing');
-
-            try {
-                const resp = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'save',
-                        token: getDeptAccessPassword(),
-                        payload: appState
-                    })
-                });
-                const res = await resp.json();
-                if (res && res.status === 'unauthorized') {
-                    updateDbStatusBadge('error');
-                    if (notify) showToast('Відмовлено у записі: невірний пароль доступу для Google Таблиці.', 'error');
-                    return;
-                }
-                if (res && res.status === 'ok') {
-                    updateDbStatusBadge('ok', '(збережено в хмару)');
-                    if (notify) showToast('Усі зміни збережено у спільну Google Таблицю!', 'success');
-                } else {
-                    throw new Error(res.message || 'Unknown error');
-                }
-            } catch (err) {
-                console.error('Google Sheets push error:', err);
-                updateDbStatusBadge('error');
-                if (notify) showToast('Помилка запису в Google Таблицю. Перевірте налаштування розгортання скрипту.', 'error');
+            if (googleSyncDebounceTimer) {
+                clearTimeout(googleSyncDebounceTimer);
+                googleSyncDebounceTimer = null;
             }
+            if (!getGoogleSheetsUrl()) {
+                if (notify) showToast('Спочатку підключіть Google Таблицю.', 'error');
+                return false;
+            }
+            return enqueueGoogleSync(() => performGoogleSheetsPush(notify, false));
+        }
+
+        // This button is intentionally explicit: it can replace a newer cloud
+        // database after the user confirms the destructive overwrite.
+        async function forcePushToGoogleSheets() {
+            if (!getGoogleSheetsUrl()) {
+                showToast('Спочатку підключіть Google Таблицю.', 'error');
+                return false;
+            }
+            const confirmed = window.confirm(
+                'УВАГА! Буде завантажена вся поточна локальна база замість спільної бази Google. ' +
+                'Зміни інших викладачів, яких немає у вашій локальній копії, можуть бути втрачені.\n\n' +
+                'Продовжити примусове перезаписування?'
+            );
+            if (!confirmed) return false;
+            if (googleSyncDebounceTimer) {
+                clearTimeout(googleSyncDebounceTimer);
+                googleSyncDebounceTimer = null;
+            }
+            return enqueueGoogleSync(() => performGoogleSheetsPush(true, true));
+        }
+
+        async function pullFromGoogleSheets(notify = false, pushIfEmpty = false) {
+            const configuredUrl = getGoogleSheetsUrl();
+            if (!configuredUrl) return false;
+
+            return enqueueGoogleSync(async () => {
+                const url = getGoogleSheetsUrl();
+                if (!url) return false;
+
+                let userApprovedCloudOverwrite = false;
+                if (hasLocalPendingChanges) {
+                    if (!notify) {
+                        updateDbStatusBadge(hasSyncConflict ? 'conflict' : 'pending');
+                        return false;
+                    }
+
+                    if (hasSyncConflict) {
+                        const downloadCloud = window.confirm(
+                            'Виявлено конфлікт версій.\n\n' +
+                            'OK — завантажити актуальну спільну базу Google та замінити нею локальні незбережені дані.\n' +
+                            'Скасувати — залишити локальні дані. Для їх примусового запису використайте окрему кнопку «Примусово вивантажити».'
+                        );
+                        if (!downloadCloud) return false;
+                        userApprovedCloudOverwrite = true;
+                    } else {
+                        const pushLocal = window.confirm(
+                            'У браузері є локальні зміни, які ще не підтверджені Google Таблицею.\n\n' +
+                            'OK — спробувати відправити локальну базу в Google.\n' +
+                            'Скасувати — завантажити спільну базу з Google і замінити локальну копію.'
+                        );
+                        if (pushLocal) return await performGoogleSheetsPush(true, false);
+                        userApprovedCloudOverwrite = true;
+                    }
+                }
+
+                const versionAtStart = localEditVersion;
+                isSyncingWithGoogle = true;
+                updateDbStatusBadge('syncing');
+
+                try {
+                    // Send credentials in the POST body rather than in the URL.
+                    const resp = await fetchGoogleWithTimeout(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        cache: 'no-store',
+                        body: JSON.stringify({ action: 'get', token: getDeptAccessPassword() })
+                    });
+
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const res = await resp.json();
+
+                    if (res && res.status === 'unauthorized') {
+                        updateDbStatusBadge('error');
+                        if (notify) showToast('Невірний пароль доступу до Google Таблиці. Перевірте SECRET_TOKEN у скрипті.', 'error');
+                        return false;
+                    }
+
+                    if (res && res.status === 'ok' && res.data &&
+                        Array.isArray(res.data.users) && Array.isArray(res.data.works)) {
+
+                        if (localEditVersion !== versionAtStart || (hasLocalPendingChanges && !userApprovedCloudOverwrite)) {
+                            markLocalChangesPending();
+                            if (notify) showToast('Під час завантаження були внесені локальні зміни. Їх залишено без змін.', 'warning');
+                            return false;
+                        }
+
+                        const currentLocalUser = appState.activeUserId;
+                        const currentLocalYear = appState.selectedYear;
+                        const fallbackSignatories = JSON.parse(JSON.stringify(DEFAULT_DB.signatories));
+                        const remoteData = res.data;
+
+                        appState = {
+                            ...JSON.parse(JSON.stringify(DEFAULT_DB)),
+                            ...remoteData,
+                            signatories: {
+                                ...fallbackSignatories,
+                                ...(remoteData.signatories || {})
+                            },
+                            categories: (Array.isArray(remoteData.categories) && remoteData.categories.length > 0)
+                                ? remoteData.categories
+                                : JSON.parse(JSON.stringify(DEFAULT_WORK_CATEGORIES)),
+                            availableYears: (Array.isArray(remoteData.availableYears) && remoteData.availableYears.length > 0)
+                                ? remoteData.availableYears.map(Number)
+                                : [2025, 2026, 2027, 2028]
+                        };
+
+                        if (appState.users.some(u => u.id === currentLocalUser)) {
+                            appState.activeUserId = currentLocalUser;
+                        }
+                        if (appState.availableYears.includes(Number(currentLocalYear))) {
+                            appState.selectedYear = Number(currentLocalYear);
+                        }
+
+                        try {
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        } catch (storageError) {
+                            console.warn('Unable to cache downloaded Google data locally:', storageError);
+                        }
+
+                        setGoogleRevision(res.revision || 0);
+                        rememberLastSyncedData(remoteData);
+                        clearLocalChangesPending();
+                        refreshAllViews();
+                        updateDbStatusBadge('ok', '(завантажено зі спільної бази; версія ' + googleRevision + ')');
+                        if (notify) showToast('Дані успішно завантажено зі спільної Google Таблиці!', 'success');
+                        return true;
+                    }
+
+                    if (res && res.status === 'empty' && pushIfEmpty) {
+                        setGoogleRevision(res.revision || 0);
+                        return await performGoogleSheetsPush(notify, false);
+                    }
+
+                    if (res && res.status === 'busy') {
+                        updateDbStatusBadge('pending');
+                        if (notify) showToast('Google Таблиця зараз виконує запис. Повторіть оновлення трохи пізніше.', 'warning');
+                        return false;
+                    }
+
+                    throw new Error((res && res.message) || 'Google Apps Script повернув некоректні дані.');
+                } catch (err) {
+                    console.error('Google Sheets pull error:', err);
+                    updateDbStatusBadge('error');
+                    if (notify) {
+                        const message = err && err.name === 'AbortError'
+                            ? 'Час очікування відповіді Google Таблиці вичерпано. Локальні дані не змінено.'
+                            : 'Не вдалося отримати дані з Google Таблиці. Перевірте URL, права доступу Web App та відповідь Apps Script.';
+                        showToast(message, 'error');
+                    }
+                    return false;
+                } finally {
+                    isSyncingWithGoogle = false;
+                }
+            });
         }
 
         function loadDatabase() {
@@ -1643,8 +2106,14 @@
             } catch (e) {
                 console.warn('localStorage save warning:', e);
             }
-            if (syncCloud && getGoogleSheetsUrl()) {
-                pushToGoogleSheets(false);
+
+            // Increment for every local state save so a cloud download cannot
+            // overwrite a profile/year change made while the request is running.
+            localEditVersion += 1;
+
+            if (syncCloud) {
+                markLocalChangesPending();
+                scheduleGoogleSheetsPush();
             }
         }
 
@@ -2468,7 +2937,7 @@
                                         ${work.extraNote ? `<span class="text-xs text-slate-500 italic">${work.extraNote}</span>` : ''}
                                     </div>
 
-                                    <div class="text-sm text-slate-800 leading-relaxed">${sanitizeDescHtml(work.descriptionHtml || work.description)}</div>
+                                    <p class="text-sm text-slate-800 leading-relaxed">${work.description}</p>
 
                                     ${(work.doi || work.url) ? `
                                         <div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">
@@ -2490,9 +2959,6 @@
                                         ${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}
                                     </div>
                                     <div class="flex items-center gap-1">
-                                        <button onclick="openWorkModal('${sem.key}')" title="Додати нову роботу в цей семестр" class="p-2 text-slate-500 hover:text-vnau-700 hover:bg-vnau-50 rounded-xl transition cursor-pointer">
-                                            <i data-lucide="plus" class="w-4 h-4"></i>
-                                        </button>
                                         <button onclick="editWork('${work.id}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition cursor-pointer">
                                             <i data-lucide="pencil" class="w-4 h-4"></i>
                                         </button>
@@ -2512,14 +2978,8 @@
                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${sem.badgeColor}">${sem.key === 'sem2_prev' ? 'ІІ сем.' : 'І сем.'}</span>
                             <h3 class="text-sm sm:text-base font-bold text-slate-800">${sem.title}</h3>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <div class="text-sm font-semibold text-slate-700">
-                                Разом за семестр: <span class="text-vnau-700 font-bold text-base">${formatNum(sem.totalHours)} год.</span>
-                            </div>
-                            <button onclick="openWorkModal('${sem.key}')" title="Додати роботу в цей семестр" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-vnau-700 hover:bg-vnau-800 text-white text-xs font-medium shadow-xs transition cursor-pointer">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                <span>Додати</span>
-                            </button>
+                        <div class="text-sm font-semibold text-slate-700">
+                            Разом за семестр: <span class="text-vnau-700 font-bold text-base">${formatNum(sem.totalHours)} год.</span>
                         </div>
                     </div>
                     ${rowsHtml}
@@ -2533,116 +2993,6 @@
         // =========================================================================
         // 8. ADD / EDIT SCIENTIFIC WORK MODAL LOGIC
         // =========================================================================
-
-        function sanitizeDescHtml(raw) {
-            if (!raw) return '';
-            const div = document.createElement('div');
-            div.innerHTML = raw;
-            div.querySelectorAll('script, iframe, object, embed').forEach(el => el.remove());
-            return div.innerHTML;
-        }
-
-        function setWorkDescriptionContent(plainText, htmlContent = '') {
-            const editor = document.getElementById('work-description');
-            if (!editor) return;
-            if (htmlContent) {
-                editor.innerHTML = sanitizeDescHtml(htmlContent);
-            } else {
-                editor.textContent = plainText || '';
-            }
-        }
-
-        function getWorkDescriptionData() {
-            const editor = document.getElementById('work-description');
-            if (!editor) return { text: '', html: '' };
-            const text = (editor.innerText || editor.textContent || '').trim();
-            const html = text ? sanitizeDescHtml(editor.innerHTML) : '';
-            return { text, html };
-        }
-
-        function formatDescCmd(cmd) {
-            const editor = document.getElementById('work-description');
-            if (!editor) return;
-            editor.focus();
-            document.execCommand(cmd, false, null);
-        }
-
-        function formatDescFont(fontName) {
-            const editor = document.getElementById('work-description');
-            if (!editor) return;
-            editor.focus();
-            const sel = window.getSelection();
-            if (sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
-                document.execCommand('fontName', false, fontName);
-            } else {
-                editor.style.fontFamily = `'${fontName}', serif`;
-            }
-        }
-
-        function formatDescSize(ptSize) {
-            const editor = document.getElementById('work-description');
-            if (!editor) return;
-            editor.focus();
-            const sel = window.getSelection();
-            if (sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
-                const range = sel.getRangeAt(0);
-                const span = document.createElement('span');
-                span.style.fontSize = `${ptSize}pt`;
-                try {
-                    range.surroundContents(span);
-                } catch (e) {
-                    const frag = range.extractContents();
-                    span.appendChild(frag);
-                    range.insertNode(span);
-                }
-            } else {
-                editor.style.fontSize = `${ptSize}pt`;
-            }
-        }
-
-        function transformCaseString(str, mode) {
-            if (mode === 'upper') return str.toUpperCase();
-            if (mode === 'lower') return str.toLowerCase();
-            if (mode === 'sentence') {
-                const lower = str.toLowerCase();
-                return lower.replace(/(^\s*[а-яіїєґa-z])|([.!?]\s+[а-яіїєґa-z])/g, m => m.toUpperCase());
-            }
-            if (mode === 'title') {
-                return str.toLowerCase().replace(/(^|[\s«"(])([а-яіїєґa-z])/g, (m, p1, p2) => p1 + p2.toUpperCase());
-            }
-            return str;
-        }
-
-        function changeDescCase(mode) {
-            if (!mode) return;
-            const editor = document.getElementById('work-description');
-            if (!editor) return;
-            editor.focus();
-            const sel = window.getSelection();
-            if (sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
-                const selectedText = sel.toString();
-                const transformed = transformCaseString(selectedText, mode);
-                document.execCommand('insertText', false, transformed);
-            } else {
-                const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
-                const nodes = [];
-                let n;
-                while ((n = walker.nextNode())) nodes.push(n);
-                nodes.forEach(node => {
-                    node.nodeValue = transformCaseString(node.nodeValue, mode);
-                });
-            }
-        }
-
-        function clearDescFormatting() {
-            const editor = document.getElementById('work-description');
-            if (!editor) return;
-            const plain = (editor.innerText || editor.textContent || '').trim();
-            editor.style.fontFamily = "'Times New Roman', Times, serif";
-            editor.style.fontSize = '10pt';
-            editor.textContent = plain;
-        }
-
         function openWorkModal(defaultSemester = null) {
             document.getElementById('work-edit-id').value = '';
             document.getElementById('work-modal-title').textContent = 'Додати наукову роботу';
@@ -2651,7 +3001,7 @@
             document.getElementById('work-doi').value = '';
             document.getElementById('work-repo-id').value = '';
             document.getElementById('work-url').value = '';
-            setWorkDescriptionContent('', '');
+            document.getElementById('work-description').value = '';
             document.getElementById('work-total-sheets').value = '';
             document.getElementById('work-extra-note').value = '';
 
@@ -2677,7 +3027,7 @@
             document.getElementById('work-doi').value = work.doi || '';
             document.getElementById('work-repo-id').value = work.repoId || '';
             document.getElementById('work-url').value = work.url || '';
-            setWorkDescriptionContent(work.description || '', work.descriptionHtml || '');
+            document.getElementById('work-description').value = work.description || '';
             document.getElementById('work-total-sheets').value = work.totalMetric || '';
             document.getElementById('work-extra-note').value = work.extraNote || '';
 
@@ -2848,7 +3198,7 @@
                 const page = msg.page ? `P. ${msg.page}.` : '';
 
                 const biblio = `${authorsList.join(', ')} ${title}. ${journal}. ${year}. ${vol} ${issue}. ${page}`.replace(/\s+/g, ' ').trim();
-                setWorkDescriptionContent(biblio, '');
+                document.getElementById('work-description').value = biblio;
                 document.getElementById('work-url').value = `https://doi.org/${doi}`;
 
                 if (authorsList.length > 0) {
@@ -2874,9 +3224,7 @@
             const doi = document.getElementById('work-doi').value.trim();
             const repoId = document.getElementById('work-repo-id').value.trim();
             const url = document.getElementById('work-url').value.trim();
-            const descData = getWorkDescriptionData();
-            const description = descData.text;
-            const descriptionHtml = descData.html;
+            const description = document.getElementById('work-description').value.trim();
             const totalMetric = Number(document.getElementById('work-total-sheets').value || 1);
             const hourRate = Number(document.getElementById('work-hour-rate').value || 0);
             const extraNote = document.getElementById('work-extra-note').value.trim();
@@ -2908,7 +3256,6 @@
                 categoryId,
                 repoId,
                 description,
-                descriptionHtml,
                 doi,
                 url,
                 totalMetric,
@@ -3625,7 +3972,7 @@
                     if (gUrl) controls.classList.remove('hidden');
                     else controls.classList.add('hidden');
                 }
-                updateDbStatusBadge(gUrl ? 'ok' : 'local');
+                updateDbStatusBadge(!gUrl ? 'local' : (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')));
 
                 const statUsers = document.getElementById('db-stat-users');
                 const statWorks = document.getElementById('db-stat-works');
@@ -3691,7 +4038,7 @@
 
                     html += `
                         <tr>
-                            <td>${repoPrefix}${sanitizeDescHtml(w.descriptionHtml || w.description)}${doiPart}${urlPart}</td>
+                            <td>${repoPrefix}${w.description}${doiPart}${urlPart}</td>
                             <td>${coauthors}</td>
                             <td>${sheetsText}</td>
                             <td style="text-align:center; font-weight:bold;">${formatNum(myHours)}</td>
@@ -4172,62 +4519,13 @@
                         }
 
                         const repoPrefix = (w.repoId && cat.mode === 'sheets') ? `${w.repoId}. ` : '';
-                        const htmlToDocxRuns = (htmlStr, fallbackText) => {
-                            if (!htmlStr) return [new TextRun({ text: fallbackText || '', size: 20, font: 'Times New Roman' })];
-                            const tmp = document.createElement('div');
-                            tmp.innerHTML = sanitizeDescHtml(htmlStr);
-                            const runs = [];
-                            const walk = (node, style) => {
-                                if (node.nodeType === Node.TEXT_NODE) {
-                                    if (node.nodeValue) {
-                                        runs.push(new TextRun({
-                                            text: node.nodeValue,
-                                            bold: !!style.bold,
-                                            italics: !!style.italics,
-                                            underline: style.underline ? {} : undefined,
-                                            size: style.size || 20,
-                                            font: style.font || 'Times New Roman'
-                                        }));
-                                    }
-                                    return;
-                                }
-                                if (node.nodeType !== Node.ELEMENT_NODE) return;
-                                const tag = node.tagName.toLowerCase();
-                                if (tag === 'br') {
-                                    runs.push(new TextRun({ break: 1 }));
-                                    return;
-                                }
-                                const nextStyle = { ...style };
-                                if (tag === 'b' || tag === 'strong') nextStyle.bold = true;
-                                if (tag === 'i' || tag === 'em') nextStyle.italics = true;
-                                if (tag === 'u') nextStyle.underline = true;
-                                if (tag === 'font' && node.getAttribute('face')) nextStyle.font = node.getAttribute('face');
-                                if (node.style) {
-                                    if (node.style.fontWeight === 'bold' || Number(node.style.fontWeight) >= 600) nextStyle.bold = true;
-                                    if (node.style.fontStyle === 'italic') nextStyle.italics = true;
-                                    if ((node.style.textDecoration || '').includes('underline')) nextStyle.underline = true;
-                                    if (node.style.fontFamily) nextStyle.font = node.style.fontFamily.replace(/['"]/g, '').split(',')[0].trim();
-                                    if (node.style.fontSize && node.style.fontSize.endsWith('pt')) {
-                                        const pt = parseFloat(node.style.fontSize);
-                                        if (!isNaN(pt)) nextStyle.size = Math.round(pt * 2);
-                                    }
-                                }
-                                Array.from(node.childNodes).forEach(ch => walk(ch, nextStyle));
-                                if ((tag === 'div' || tag === 'p') && node.nextSibling) {
-                                    runs.push(new TextRun({ break: 1 }));
-                                }
-                            };
-                            walk(tmp, { bold: false, italics: false, underline: false, size: 20, font: 'Times New Roman' });
-                            return runs.length > 0 ? runs : [new TextRun({ text: fallbackText || '', size: 20, font: 'Times New Roman' })];
-                        };
-
                         const descParas = [
                             new Paragraph({
                                 alignment: AlignmentType.LEFT,
                                 spacing: { before: 0, after: 0 },
                                 children: [
                                     ...(repoPrefix ? [new TextRun({ text: repoPrefix, bold: true, size: 20, font: 'Times New Roman' })] : []),
-                                    ...htmlToDocxRuns(w.descriptionHtml, w.description)
+                                    new TextRun({ text: w.description || '', size: 20, font: 'Times New Roman' })
                                 ]
                             })
                         ];
@@ -4422,9 +4720,16 @@
         window.onload = async function() {
             refreshAllViews();
             const isUnlocked = checkAuthSession();
-            updateDbStatusBadge(getGoogleSheetsUrl() ? 'ok' : 'local');
+            updateDbStatusBadge(getGoogleSheetsUrl() ? (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')) : 'local');
             if (isUnlocked && getGoogleSheetsUrl()) {
+                const verification = await verifyDepartmentPassword(getDeptAccessPassword());
+                if (!verification.ok) {
+                    lockSystemSession();
+                    showToast('Сесію завершено: пароль більше не підтверджується сервером. Увійдіть повторно.', 'warning');
+                    return;
+                }
                 await pullFromGoogleSheets(false, true);
+                if (hasLocalPendingChanges && !hasSyncConflict) scheduleGoogleSheetsPush();
             }
         };
     </script>
