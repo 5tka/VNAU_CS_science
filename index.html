@@ -830,10 +830,42 @@
                     </div>
                 </div>
 
-                <!-- Row 3: Bibliographic Description / Title -->
+                <!-- Row 3: Bibliographic Description / Title with Rich Formatting Toolbar -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" id="label-description">Бібліографічний опис / Назва роботи *</label>
-                    <textarea id="work-description" rows="3" placeholder="Введіть повний бібліографічний опис публікації, назву свідоцтва, вебінару або список процитованих джерел..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-vnau-600 focus:outline-none"></textarea>
+                    <div class="border border-slate-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-vnau-600 bg-white">
+                        <!-- Formatting Toolbar -->
+                        <div class="flex flex-wrap items-center gap-1 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200 text-xs">
+                            <select id="desc-font-family" onchange="formatDescFont(this.value)" title="Шрифт" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
+                                <option value="Times New Roman">Times New Roman</option>
+                                <option value="Arial">Arial</option>
+                                <option value="Inter">Inter</option>
+                                <option value="Courier New">Courier New</option>
+                            </select>
+                            <select id="desc-font-size" onchange="formatDescSize(this.value)" title="Кегель (розмір шрифту)" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
+                                <option value="9">9 pt</option>
+                                <option value="10" selected>10 pt</option>
+                                <option value="11">11 pt</option>
+                                <option value="12">12 pt</option>
+                                <option value="14">14 pt</option>
+                            </select>
+                            <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
+                            <button type="button" onmousedown="event.preventDefault(); formatDescCmd('bold')" title="Жирний (Ctrl+B)" class="px-2 py-1 rounded-lg font-bold text-slate-700 hover:bg-slate-200 transition cursor-pointer">B</button>
+                            <button type="button" onmousedown="event.preventDefault(); formatDescCmd('italic')" title="Курсив (Ctrl+I)" class="px-2 py-1 rounded-lg italic font-serif text-slate-700 hover:bg-slate-200 transition cursor-pointer">I</button>
+                            <button type="button" onmousedown="event.preventDefault(); formatDescCmd('underline')" title="Підкреслений (Ctrl+U)" class="px-2 py-1 rounded-lg underline text-slate-700 hover:bg-slate-200 transition cursor-pointer">U</button>
+                            <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
+                            <select id="desc-case-select" onchange="changeDescCase(this.value); this.value='';" title="Змінити регістр виділеного або всього тексту" class="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
+                                <option value="">Регістр Aa…</option>
+                                <option value="upper">УСІ ВЕЛИКІ (АА)</option>
+                                <option value="lower">усі малі (аа)</option>
+                                <option value="sentence">Як у реченні (Аа)</option>
+                                <option value="title">Кожне Слово З Великої</option>
+                            </select>
+                            <button type="button" onmousedown="event.preventDefault(); clearDescFormatting()" title="Очистити форматування" class="ml-auto px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">Очистити формат</button>
+                        </div>
+                        <!-- Editable Area -->
+                        <div id="work-description" contenteditable="true" data-placeholder="Введіть повний бібліографічний опис публікації, назву свідоцтва, вебінару або список процитованих джерел..." class="w-full min-h-[88px] max-h-[220px] overflow-y-auto px-3 py-2 text-sm focus:outline-none leading-relaxed empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400" style="font-family: 'Times New Roman', Times, serif; font-size: 13.33px;"></div>
+                    </div>
                 </div>
 
                 <!-- Dynamic Metrics Row (Sheets / Citations Count / H-index / Rate) -->
@@ -2436,7 +2468,7 @@
                                         ${work.extraNote ? `<span class="text-xs text-slate-500 italic">${work.extraNote}</span>` : ''}
                                     </div>
 
-                                    <p class="text-sm text-slate-800 leading-relaxed">${work.description}</p>
+                                    <div class="text-sm text-slate-800 leading-relaxed">${sanitizeDescHtml(work.descriptionHtml || work.description)}</div>
 
                                     ${(work.doi || work.url) ? `
                                         <div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">
@@ -2458,6 +2490,9 @@
                                         ${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}
                                     </div>
                                     <div class="flex items-center gap-1">
+                                        <button onclick="openWorkModal('${sem.key}')" title="Додати нову роботу в цей семестр" class="p-2 text-slate-500 hover:text-vnau-700 hover:bg-vnau-50 rounded-xl transition cursor-pointer">
+                                            <i data-lucide="plus" class="w-4 h-4"></i>
+                                        </button>
                                         <button onclick="editWork('${work.id}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition cursor-pointer">
                                             <i data-lucide="pencil" class="w-4 h-4"></i>
                                         </button>
@@ -2477,8 +2512,14 @@
                             <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${sem.badgeColor}">${sem.key === 'sem2_prev' ? 'ІІ сем.' : 'І сем.'}</span>
                             <h3 class="text-sm sm:text-base font-bold text-slate-800">${sem.title}</h3>
                         </div>
-                        <div class="text-sm font-semibold text-slate-700">
-                            Разом за семестр: <span class="text-vnau-700 font-bold text-base">${formatNum(sem.totalHours)} год.</span>
+                        <div class="flex items-center gap-3">
+                            <div class="text-sm font-semibold text-slate-700">
+                                Разом за семестр: <span class="text-vnau-700 font-bold text-base">${formatNum(sem.totalHours)} год.</span>
+                            </div>
+                            <button onclick="openWorkModal('${sem.key}')" title="Додати роботу в цей семестр" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-vnau-700 hover:bg-vnau-800 text-white text-xs font-medium shadow-xs transition cursor-pointer">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Додати</span>
+                            </button>
                         </div>
                     </div>
                     ${rowsHtml}
@@ -2492,6 +2533,116 @@
         // =========================================================================
         // 8. ADD / EDIT SCIENTIFIC WORK MODAL LOGIC
         // =========================================================================
+
+        function sanitizeDescHtml(raw) {
+            if (!raw) return '';
+            const div = document.createElement('div');
+            div.innerHTML = raw;
+            div.querySelectorAll('script, iframe, object, embed').forEach(el => el.remove());
+            return div.innerHTML;
+        }
+
+        function setWorkDescriptionContent(plainText, htmlContent = '') {
+            const editor = document.getElementById('work-description');
+            if (!editor) return;
+            if (htmlContent) {
+                editor.innerHTML = sanitizeDescHtml(htmlContent);
+            } else {
+                editor.textContent = plainText || '';
+            }
+        }
+
+        function getWorkDescriptionData() {
+            const editor = document.getElementById('work-description');
+            if (!editor) return { text: '', html: '' };
+            const text = (editor.innerText || editor.textContent || '').trim();
+            const html = text ? sanitizeDescHtml(editor.innerHTML) : '';
+            return { text, html };
+        }
+
+        function formatDescCmd(cmd) {
+            const editor = document.getElementById('work-description');
+            if (!editor) return;
+            editor.focus();
+            document.execCommand(cmd, false, null);
+        }
+
+        function formatDescFont(fontName) {
+            const editor = document.getElementById('work-description');
+            if (!editor) return;
+            editor.focus();
+            const sel = window.getSelection();
+            if (sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
+                document.execCommand('fontName', false, fontName);
+            } else {
+                editor.style.fontFamily = `'${fontName}', serif`;
+            }
+        }
+
+        function formatDescSize(ptSize) {
+            const editor = document.getElementById('work-description');
+            if (!editor) return;
+            editor.focus();
+            const sel = window.getSelection();
+            if (sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
+                const range = sel.getRangeAt(0);
+                const span = document.createElement('span');
+                span.style.fontSize = `${ptSize}pt`;
+                try {
+                    range.surroundContents(span);
+                } catch (e) {
+                    const frag = range.extractContents();
+                    span.appendChild(frag);
+                    range.insertNode(span);
+                }
+            } else {
+                editor.style.fontSize = `${ptSize}pt`;
+            }
+        }
+
+        function transformCaseString(str, mode) {
+            if (mode === 'upper') return str.toUpperCase();
+            if (mode === 'lower') return str.toLowerCase();
+            if (mode === 'sentence') {
+                const lower = str.toLowerCase();
+                return lower.replace(/(^\s*[а-яіїєґa-z])|([.!?]\s+[а-яіїєґa-z])/g, m => m.toUpperCase());
+            }
+            if (mode === 'title') {
+                return str.toLowerCase().replace(/(^|[\s«"(])([а-яіїєґa-z])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+            }
+            return str;
+        }
+
+        function changeDescCase(mode) {
+            if (!mode) return;
+            const editor = document.getElementById('work-description');
+            if (!editor) return;
+            editor.focus();
+            const sel = window.getSelection();
+            if (sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
+                const selectedText = sel.toString();
+                const transformed = transformCaseString(selectedText, mode);
+                document.execCommand('insertText', false, transformed);
+            } else {
+                const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
+                const nodes = [];
+                let n;
+                while ((n = walker.nextNode())) nodes.push(n);
+                nodes.forEach(node => {
+                    node.nodeValue = transformCaseString(node.nodeValue, mode);
+                });
+            }
+        }
+
+        function clearDescFormatting() {
+            const editor = document.getElementById('work-description');
+            if (!editor) return;
+            const plain = (editor.innerText || editor.textContent || '').trim();
+            editor.style.fontFamily = "'Times New Roman', Times, serif";
+            editor.style.fontSize = '10pt';
+            editor.textContent = plain;
+        }
+
         function openWorkModal(defaultSemester = null) {
             document.getElementById('work-edit-id').value = '';
             document.getElementById('work-modal-title').textContent = 'Додати наукову роботу';
@@ -2500,7 +2651,7 @@
             document.getElementById('work-doi').value = '';
             document.getElementById('work-repo-id').value = '';
             document.getElementById('work-url').value = '';
-            document.getElementById('work-description').value = '';
+            setWorkDescriptionContent('', '');
             document.getElementById('work-total-sheets').value = '';
             document.getElementById('work-extra-note').value = '';
 
@@ -2526,7 +2677,7 @@
             document.getElementById('work-doi').value = work.doi || '';
             document.getElementById('work-repo-id').value = work.repoId || '';
             document.getElementById('work-url').value = work.url || '';
-            document.getElementById('work-description').value = work.description || '';
+            setWorkDescriptionContent(work.description || '', work.descriptionHtml || '');
             document.getElementById('work-total-sheets').value = work.totalMetric || '';
             document.getElementById('work-extra-note').value = work.extraNote || '';
 
@@ -2697,7 +2848,7 @@
                 const page = msg.page ? `P. ${msg.page}.` : '';
 
                 const biblio = `${authorsList.join(', ')} ${title}. ${journal}. ${year}. ${vol} ${issue}. ${page}`.replace(/\s+/g, ' ').trim();
-                document.getElementById('work-description').value = biblio;
+                setWorkDescriptionContent(biblio, '');
                 document.getElementById('work-url').value = `https://doi.org/${doi}`;
 
                 if (authorsList.length > 0) {
@@ -2723,7 +2874,9 @@
             const doi = document.getElementById('work-doi').value.trim();
             const repoId = document.getElementById('work-repo-id').value.trim();
             const url = document.getElementById('work-url').value.trim();
-            const description = document.getElementById('work-description').value.trim();
+            const descData = getWorkDescriptionData();
+            const description = descData.text;
+            const descriptionHtml = descData.html;
             const totalMetric = Number(document.getElementById('work-total-sheets').value || 1);
             const hourRate = Number(document.getElementById('work-hour-rate').value || 0);
             const extraNote = document.getElementById('work-extra-note').value.trim();
@@ -2755,6 +2908,7 @@
                 categoryId,
                 repoId,
                 description,
+                descriptionHtml,
                 doi,
                 url,
                 totalMetric,
@@ -3537,7 +3691,7 @@
 
                     html += `
                         <tr>
-                            <td>${repoPrefix}${w.description}${doiPart}${urlPart}</td>
+                            <td>${repoPrefix}${sanitizeDescHtml(w.descriptionHtml || w.description)}${doiPart}${urlPart}</td>
                             <td>${coauthors}</td>
                             <td>${sheetsText}</td>
                             <td style="text-align:center; font-weight:bold;">${formatNum(myHours)}</td>
@@ -4018,13 +4172,62 @@
                         }
 
                         const repoPrefix = (w.repoId && cat.mode === 'sheets') ? `${w.repoId}. ` : '';
+                        const htmlToDocxRuns = (htmlStr, fallbackText) => {
+                            if (!htmlStr) return [new TextRun({ text: fallbackText || '', size: 20, font: 'Times New Roman' })];
+                            const tmp = document.createElement('div');
+                            tmp.innerHTML = sanitizeDescHtml(htmlStr);
+                            const runs = [];
+                            const walk = (node, style) => {
+                                if (node.nodeType === Node.TEXT_NODE) {
+                                    if (node.nodeValue) {
+                                        runs.push(new TextRun({
+                                            text: node.nodeValue,
+                                            bold: !!style.bold,
+                                            italics: !!style.italics,
+                                            underline: style.underline ? {} : undefined,
+                                            size: style.size || 20,
+                                            font: style.font || 'Times New Roman'
+                                        }));
+                                    }
+                                    return;
+                                }
+                                if (node.nodeType !== Node.ELEMENT_NODE) return;
+                                const tag = node.tagName.toLowerCase();
+                                if (tag === 'br') {
+                                    runs.push(new TextRun({ break: 1 }));
+                                    return;
+                                }
+                                const nextStyle = { ...style };
+                                if (tag === 'b' || tag === 'strong') nextStyle.bold = true;
+                                if (tag === 'i' || tag === 'em') nextStyle.italics = true;
+                                if (tag === 'u') nextStyle.underline = true;
+                                if (tag === 'font' && node.getAttribute('face')) nextStyle.font = node.getAttribute('face');
+                                if (node.style) {
+                                    if (node.style.fontWeight === 'bold' || Number(node.style.fontWeight) >= 600) nextStyle.bold = true;
+                                    if (node.style.fontStyle === 'italic') nextStyle.italics = true;
+                                    if ((node.style.textDecoration || '').includes('underline')) nextStyle.underline = true;
+                                    if (node.style.fontFamily) nextStyle.font = node.style.fontFamily.replace(/['"]/g, '').split(',')[0].trim();
+                                    if (node.style.fontSize && node.style.fontSize.endsWith('pt')) {
+                                        const pt = parseFloat(node.style.fontSize);
+                                        if (!isNaN(pt)) nextStyle.size = Math.round(pt * 2);
+                                    }
+                                }
+                                Array.from(node.childNodes).forEach(ch => walk(ch, nextStyle));
+                                if ((tag === 'div' || tag === 'p') && node.nextSibling) {
+                                    runs.push(new TextRun({ break: 1 }));
+                                }
+                            };
+                            walk(tmp, { bold: false, italics: false, underline: false, size: 20, font: 'Times New Roman' });
+                            return runs.length > 0 ? runs : [new TextRun({ text: fallbackText || '', size: 20, font: 'Times New Roman' })];
+                        };
+
                         const descParas = [
                             new Paragraph({
                                 alignment: AlignmentType.LEFT,
                                 spacing: { before: 0, after: 0 },
                                 children: [
                                     ...(repoPrefix ? [new TextRun({ text: repoPrefix, bold: true, size: 20, font: 'Times New Roman' })] : []),
-                                    new TextRun({ text: w.description || '', size: 20, font: 'Times New Roman' })
+                                    ...htmlToDocxRuns(w.descriptionHtml, w.description)
                                 ]
                             })
                         ];
