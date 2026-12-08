@@ -63,9 +63,61 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Application shell */
+        body { background: #f5f7f8; }
+        #app-shell { display: flex; min-height: 100vh; width: 100%; }
+        .app-sidebar { width: 276px; flex: 0 0 276px; height: 100vh; position: sticky; top: 0; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; background: #fff; border-right: 1px solid #e2e8f0; padding: 20px 15px 16px; }
+        .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 2px 5px 15px; border-bottom: 1px solid #eef2f5; }
+        .sidebar-brand-mark { width: 42px; height: 42px; flex: 0 0 42px; display: flex; align-items: center; justify-content: center; border-radius: 13px; color: #fff; background: #15803d; }
+        .sidebar-section-label { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 9px; color: #94a3b8; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .profile-stack { display: flex; flex-direction: column; gap: 7px; max-height: 34vh; overflow-y: auto; padding: 1px 2px 3px; }
+        .profile-card { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px; text-align: left; border: 1px solid #e8edf0; border-radius: 12px; background: #fff; transition: .16s ease; cursor: pointer; }
+        .profile-card:hover { border-color: #86c99c; background: #f8fcf9; }
+        .profile-card.is-active { border-color: #78bc8e; background: #eff8f1; box-shadow: inset 3px 0 #15803d; }
+        .profile-avatar { width: 34px; height: 34px; flex: 0 0 34px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #edf3ef; color: #166534; font-size: 11px; font-weight: 800; }
+        .profile-card.is-active .profile-avatar { background: #15803d; color: #fff; }
+        .profile-card-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1e293b; font-size: 12px; font-weight: 700; }
+        .profile-card-role { display: block; margin-top: 2px; color: #94a3b8; font-size: 10px; }
+        .profile-add-card { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 1px dashed #9bc9a8; border-radius: 12px; color: #166534; background: #f7fbf8; font-size: 12px; font-weight: 700; transition: .16s ease; cursor: pointer; }
+        .profile-add-card:hover { background: #edf8f0; border-color: #15803d; }
+        .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
+        .sidebar-nav-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 0; border-radius: 10px; background: transparent; color: #64748b; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; transition: .16s ease; }
+        .sidebar-nav-btn:hover { background: #f5f8f6; color: #166534; }
+        .sidebar-nav-btn.is-active { color: #166534; background: #edf7ef; }
+        .sidebar-nav-btn .nav-count { margin-left: auto; border-radius: 999px; padding: 2px 7px; color: #166534; background: #dff0e3; font-size: 10px; }
+        .sidebar-bottom { margin-top: auto; padding-top: 14px; border-top: 1px solid #eef2f5; display: flex; flex-direction: column; gap: 9px; }
+        .app-main { flex: 1; min-width: 0; }
+        .content-topbar { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 28px; background: rgba(255,255,255,.92); border-bottom: 1px solid #e7ecef; }
+        .content-topbar h1 { margin: 0; color: #17212b; font-size: 19px; font-weight: 750; letter-spacing: -.025em; }
+        .content-topbar p { margin: 4px 0 0; color: #94a3b8; font-size: 11px; }
+        .active-profile-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; padding: 7px 11px; border: 1px solid #e5ebe7; border-radius: 999px; background: #fff; color: #475569; font-size: 11px; font-weight: 650; }
+        .active-profile-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+        .main-content { max-width: none; width: 100%; margin: 0; padding: 22px 28px 36px; }
+        .period-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-left: 13px; border-left: 1px solid #e8edf0; }
+        .period-filter-label { color: #94a3b8; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-right: 3px; }
+        .sem-pill { border-radius: 8px; padding: 7px 10px; font-size: 11px; }
+        .plan-draft-status { display: inline-flex; align-items: center; gap: 6px; color: #a16207; font-size: 11px; font-weight: 600; }
+        .plan-draft-status.is-saved { color: #15803d; }
+        @media (max-width: 980px) {
+            #app-shell { display: block; }
+            .app-sidebar { width: 100%; height: auto; position: relative; padding: 12px 14px; gap: 11px; border-right: 0; border-bottom: 1px solid #e2e8f0; }
+            .sidebar-brand { padding-bottom: 10px; }
+            .profile-stack { flex-direction: row; max-height: none; overflow-x: auto; }
+            .profile-card { width: 190px; min-width: 190px; }
+            .sidebar-nav { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+            .sidebar-nav-btn { width: auto; flex: 0 0 auto; white-space: nowrap; }
+            .sidebar-bottom { margin-top: 0; padding-top: 10px; flex-direction: row; flex-wrap: wrap; align-items: center; }
+            .content-topbar { padding: 13px 16px; }
+            .main-content { padding: 16px; }
+        }
+        @media (max-width: 560px) {
+            .content-topbar { align-items: flex-start; flex-direction: column; }
+            .active-profile-chip { max-width: 100%; }
+            .period-filter { padding-left: 0; border-left: 0; }
+        }
     </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="text-slate-800 antialiased min-h-screen">
 
     <!-- DEPARTMENT ACCESS LOCK OVERLAY -->
     <div id="auth-lock-overlay" class="fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4">
@@ -100,107 +152,70 @@
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Top Navigation Bar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-wrap items-center justify-between py-3 gap-3">
-                <!-- Brand -->
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-vnau-700 text-white flex items-center justify-center shadow-sm">
-                        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">ВНАУ • Науковий звіт НПП</h1>
-                            <span id="db-mode-badge" onclick="window.location.href='admin.html'" title="Відкрити адміністративну панель бази даних" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 cursor-pointer hover:opacity-80 transition">
-                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                <span>Локальна БД (Налаштувати Google)</span>
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-500">Автоматизація обліку навантаження та міжкафедрального співавторства</p>
-                    </div>
-                </div>
-
-                <!-- Active User Switcher & Year Selector -->
-                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <!-- User Switcher -->
-                    <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
-                        <span class="text-xs text-slate-500 px-2 hidden md:inline flex items-center gap-1">
-                            <i data-lucide="user-check" class="w-3.5 h-3.5 text-vnau-700"></i> Профіль:
-                        </span>
-                        <select id="active-user-select" onchange="switchUser(this.value)" class="bg-white text-sm font-semibold text-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-vnau-600 cursor-pointer">
-                            <!-- Populated via JS -->
-                        </select>
-                        <button onclick="openUserModal()" title="Додати викладача" class="ml-1 p-1.5 text-slate-600 hover:text-vnau-700 hover:bg-white rounded-lg transition cursor-pointer">
-                            <i data-lucide="user-plus" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="openEditUserModal(appState.activeUserId)" title="Редагувати поточного викладача" class="p-1.5 text-slate-600 hover:text-indigo-700 hover:bg-white rounded-lg transition cursor-pointer">
-                            <i data-lucide="user-cog" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-
-                    <!-- Year Selector -->
-                    <div class="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
-                        <span class="text-xs text-slate-500 px-2 hidden sm:inline">Звітний рік:</span>
-                        <select id="report-year-select" onchange="changeYear(this.value)" class="bg-white text-sm font-semibold text-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-vnau-600 cursor-pointer">
-                            <!-- Populated dynamically via JS -->
-                        </select>
-                        <button onclick="openPeriodsModal()" title="Керування звітними роками та періодами (додати, редагувати, видалити)" class="ml-1 inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-slate-700 hover:text-vnau-700 hover:bg-white rounded-lg transition cursor-pointer">
-                            <i data-lucide="calendar-cog" class="w-4 h-4"></i>
-                            <span class="hidden md:inline">Періоди</span>
-                        </button>
-                    </div>
-
-                    <!-- Primary Export Button -->
-                    <button onclick="exportToDocx()" class="inline-flex items-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-medium px-4 py-2 rounded-xl shadow-sm transition cursor-pointer">
-                        <i data-lucide="file-down" class="w-4 h-4"></i>
-                        <span>Завантажити .DOCX</span>
-                    </button>
+    <div id="app-shell">
+        <aside id="app-sidebar" class="app-sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-mark"><i data-lucide="graduation-cap" class="w-6 h-6"></i></div>
+                <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-slate-900 leading-tight">ВНАУ • Наука</div>
+                    <div class="text-[10px] text-slate-400 mt-1">Облік наукової роботи НПП</div>
                 </div>
             </div>
 
-            <!-- Navigation Tabs -->
-            <div class="flex items-center justify-between border-t border-slate-100 overflow-x-auto">
-                <nav class="flex space-x-1 sm:space-x-2" aria-label="Tabs">
-                    <button onclick="switchTab('works')" id="tab-btn-works" class="tab-btn border-b-2 border-vnau-700 text-vnau-700 py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-1.5 transition">
-                        <i data-lucide="book-open-check" class="w-4 h-4"></i>
-                        <span>Наукові роботи та публікації</span>
-                        <span id="badge-works-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-vnau-100 text-vnau-800">0</span>
-                    </button>
-                    <button onclick="switchTab('planning')" id="tab-btn-planning" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-3 px-3 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 transition">
-                        <i data-lucide="calculator" class="w-4 h-4"></i>
-                        <span>План навантаження та табель</span>
-                    </button>
-                    <button onclick="switchTab('categories')" id="tab-btn-categories" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-3 px-3 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 transition">
-                        <i data-lucide="list-plus" class="w-4 h-4"></i>
-                        <span>Довідник видів робіт</span>
-                    </button>
-                    <button onclick="switchTab('preview')" id="tab-btn-preview" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-3 px-3 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 transition">
-                        <i data-lucide="file-text" class="w-4 h-4"></i>
-                        <span>Попередній перегляд звіту</span>
-                    </button>
-                    <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-3 px-3 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 transition">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
-                        <span>Підписанти</span>
-                    </button>
-                </nav>
+            <section aria-label="Профілі викладачів">
+                <div class="sidebar-section-label"><span>Профілі</span><span id="sidebar-user-count">0</span></div>
+                <div id="sidebar-profiles" class="profile-stack"></div>
+                <button type="button" onclick="openUserModal()" class="profile-add-card mt-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i><span>Додати профіль</span>
+                </button>
+            </section>
 
-                <!-- Quick Semester Filter Pill -->
-                <div class="hidden lg:flex items-center gap-1.5 py-1.5 text-xs">
-                    <span class="text-slate-400">Фільтр:</span>
-                    <button onclick="setSemesterFilter('all')" id="sem-filter-all" class="sem-pill px-2.5 py-1 rounded-lg font-medium bg-slate-800 text-white transition">Увесь рік</button>
-                    <button onclick="setSemesterFilter('sem2_prev')" id="sem-filter-sem2_prev" class="sem-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">ІІ сем. (весна)</button>
-                    <button onclick="setSemesterFilter('sem1_curr')" id="sem-filter-sem1_curr" class="sem-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:bg-slate-100 transition">І сем. (осінь)</button>
+            <nav class="sidebar-nav" aria-label="Основна навігація">
+                <button onclick="switchTab('works')" id="tab-btn-works" class="sidebar-nav-btn is-active">
+                    <i data-lucide="book-open-check" class="w-4 h-4"></i><span>Наукові роботи</span>
+                    <span id="badge-works-count" class="nav-count">0</span>
+                </button>
+                <button onclick="switchTab('planning')" id="tab-btn-planning" class="sidebar-nav-btn">
+                    <i data-lucide="calculator" class="w-4 h-4"></i><span>План і табель</span>
+                </button>
+                <button onclick="switchTab('categories')" id="tab-btn-categories" class="sidebar-nav-btn">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i><span>Види робіт</span>
+                </button>
+                <button onclick="switchTab('preview')" id="tab-btn-preview" class="sidebar-nav-btn">
+                    <i data-lucide="file-text" class="w-4 h-4"></i><span>Перегляд звіту</span>
+                </button>
+                <button onclick="switchTab('settings')" id="tab-btn-settings" class="sidebar-nav-btn">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i><span>Підписанти</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <label for="report-year-select" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Звітний рік</label>
+                <div class="flex gap-2">
+                    <select id="report-year-select" onchange="changeYear(this.value)" class="min-w-0 flex-1 bg-slate-50 text-sm font-semibold text-slate-800 rounded-lg px-2.5 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-vnau-600 cursor-pointer"></select>
+                    <button onclick="openPeriodsModal()" title="Керування звітними роками" class="px-3 py-2 text-slate-600 hover:text-vnau-700 hover:bg-vnau-50 rounded-lg border border-slate-200"><i data-lucide="calendar-cog" class="w-4 h-4"></i></button>
                 </div>
+                <button onclick="exportToDocx()" class="w-full inline-flex items-center justify-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                    <i data-lucide="file-down" class="w-4 h-4"></i><span>Завантажити DOCX</span>
+                </button>
+                <a id="db-mode-badge" href="admin.html" title="Відкрити адміністративну панель" class="inline-flex items-center gap-2 px-2.5 py-2 rounded-lg text-[10px] font-medium bg-slate-50 text-slate-500 border border-slate-100 hover:bg-slate-100 transition">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Стан бази даних</span>
+                </a>
             </div>
-        </div>
-    </header>
+        </aside>
 
-    <!-- Main Content Wrapper -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div class="app-main">
+            <div class="content-topbar">
+                <div class="min-w-0">
+                    <h1 id="page-title">Наукові роботи</h1>
+                    <p id="page-subtitle">Оберіть профіль у боковій панелі</p>
+                </div>
+                <div class="active-profile-chip"><span class="active-profile-dot"></span><span id="active-profile-name">Профіль не обрано</span></div>
+            </div>
+    <main class="main-content space-y-6">
 
         <!-- KPI SUMMARY CARDS (Always visible for instant deviation tracking) -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section id="overview-kpi-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- Card 1: Sem 2 -->
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
                 <div class="flex items-center justify-between">
@@ -327,6 +342,13 @@
                     </select>
                 </div>
 
+                <div class="period-filter" aria-label="Фільтр періоду">
+                    <span class="period-filter-label">Період</span>
+                    <button onclick="setSemesterFilter('all')" id="sem-filter-all" class="sem-pill font-semibold bg-slate-800 text-white transition">Рік</button>
+                    <button onclick="setSemesterFilter('sem2_prev')" id="sem-filter-sem2_prev" title="Другий семестр попереднього навчального року" class="sem-pill font-medium text-slate-600 hover:bg-slate-100 transition">ІІ сем.</button>
+                    <button onclick="setSemesterFilter('sem1_curr')" id="sem-filter-sem1_curr" title="Перший семестр поточного навчального року" class="sem-pill font-medium text-slate-600 hover:bg-slate-100 transition">І сем.</button>
+                </div>
+
                 <button onclick="openWorkModal()" class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer shrink-0">
                     <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
                     <span>Додати наукову роботу</span>
@@ -337,8 +359,7 @@
             <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 flex items-start gap-3 text-xs sm:text-sm text-emerald-900">
                 <i data-lucide="users" class="w-5 h-5 text-vnau-700 shrink-0 mt-0.5"></i>
                 <div>
-                    <span class="font-semibold">Міжкафедральна синхронізація:</span>
-                    <span id="coauthor-notice-text">Усі спільні статті, монографії та патенти, де ви вказані співавтором, автоматично відображаються у вашому звіті з вашою часткою годин.</span>
+                    <span id="coauthor-notice-text">Спільні наукові роботи враховуються відповідно до частки годин кожного автора.</span>
                 </div>
             </div>
 
@@ -353,17 +374,18 @@
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">Посада, планове навантаження та конструктор півріч (місяців табелю)</h2>
-                        <p class="text-sm text-slate-500">Оберіть посаду та ставку, а також самостійно відмітьте потрібні місяці для кожного півріччя.</p>
+                        <h2 class="text-lg font-bold text-slate-900">План навантаження і табель</h2>
+                        <p class="text-sm text-slate-500">Зміни зберігаються як локальна чернетка. Для синхронізації натисніть «Зберегти».</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="copyPlanFromPreviousYear()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-xl transition cursor-pointer">
                             <i data-lucide="copy" class="w-4 h-4"></i>
                             <span>Скопіювати з минулого року</span>
                         </button>
+                        <span id="plan-draft-status" class="plan-draft-status hidden"><i data-lucide="save" class="w-3.5 h-3.5"></i><span>Чернетку збережено локально</span></span>
                         <button onclick="savePlanningData()" class="inline-flex items-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
                             <i data-lucide="save" class="w-4 h-4"></i>
-                            <span>Зберегти параметри</span>
+                            <span>Зберегти зміни</span>
                         </button>
                     </div>
                 </div>
@@ -669,6 +691,10 @@
             </div>
         </section>
     </main>
+        </div>
+    </div>
+
+
 
     <!-- MODAL: ADD / EDIT SCIENTIFIC WORK -->
     <div id="work-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -1092,6 +1118,7 @@
         const GSHEETS_REVISION_KEY = 'vnau_gsheets_revision_v1';
         const SYNC_CONFLICT_KEY = 'vnau_gsheets_conflict_v1';
         const SYNC_BASE_KEY = 'vnau_gsheets_last_synced_v1';
+        const PLAN_DRAFTS_KEY = 'vnau_plan_drafts_v1';
         const DEFAULT_ACCESS_PASS = '';
         const SYNC_DEBOUNCE_MS = 900;
         const SYNC_TIMEOUT_MS = 25000;
@@ -1108,6 +1135,8 @@
         let lastSyncedSnapshot = null;
         let hasLocalPendingChanges = false;
         let hasSyncConflict = false;
+        let planDraftSaveTimer = null;
+        let planningFormReady = false;
         try {
             hasLocalPendingChanges = localStorage.getItem(SYNC_PENDING_KEY) === '1';
             hasSyncConflict = localStorage.getItem(SYNC_CONFLICT_KEY) === '1';
@@ -1966,22 +1995,37 @@
         // =========================================================================
         // 5. NAVIGATION & UI REFRESH
         // =========================================================================
+        const TAB_TITLES = {
+            works: ['Наукові роботи', 'Реєстр публікацій та інших наукових результатів'],
+            planning: ['План і табель', 'Планові показники та фактичне навантаження'],
+            categories: ['Види наукових робіт', 'Довідник нормативів і способів розрахунку'],
+            preview: ['Попередній перегляд', 'Форма звіту для експорту у Word'],
+            settings: ['Підписанти', 'Реквізити кафедри та підписи']
+        };
+
         function switchTab(tabId) {
             try {
+                if (activeTab === 'planning' && tabId !== 'planning') flushPlanningDraft();
                 activeTab = tabId;
                 document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
                 const targetTab = document.getElementById(`tab-${tabId}`);
                 if (targetTab) targetTab.classList.remove('hidden');
 
-                document.querySelectorAll('.tab-btn').forEach(btn => {
-                    btn.classList.remove('border-vnau-700', 'text-vnau-700');
-                    btn.classList.add('border-transparent', 'text-slate-500');
-                });
+                document.querySelectorAll('.sidebar-nav-btn').forEach(btn => btn.classList.remove('is-active'));
                 const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-                if (activeBtn) {
-                    activeBtn.classList.remove('border-transparent', 'text-slate-500');
-                    activeBtn.classList.add('border-vnau-700', 'text-vnau-700');
-                }
+                if (activeBtn) activeBtn.classList.add('is-active');
+
+                const title = TAB_TITLES[tabId] || ['Науковий звіт', ''];
+                const titleEl = document.getElementById('page-title');
+                const subEl = document.getElementById('page-subtitle');
+                if (titleEl) titleEl.textContent = title[0];
+                if (subEl) subEl.textContent = `${title[1]} · ${appState.selectedYear} р.`;
+
+                const showOverview = ['works', 'planning'].includes(tabId);
+                const kpiSection = document.getElementById('overview-kpi-section');
+                const verificationSection = document.getElementById('verification-panel');
+                if (kpiSection) kpiSection.classList.toggle('hidden', !showOverview);
+                if (verificationSection) verificationSection.classList.toggle('hidden', !showOverview);
 
                 if (tabId === 'planning') loadPlanningForm();
                 if (tabId === 'categories') renderCategoriesTab();
@@ -1990,24 +2034,55 @@
                 if (window.lucide) lucide.createIcons();
             } catch (err) {
                 console.error('Error switching tab:', tabId, err);
-                showToast('Помилка відкриття вкладки. Перевірте консоль браузера.', 'error');
+                showToast('Не вдалося відкрити розділ.', 'error');
             }
+        }
+
+        function renderSidebarProfiles() {
+            const container = document.getElementById('sidebar-profiles');
+            const count = document.getElementById('sidebar-user-count');
+            const activeName = document.getElementById('active-profile-name');
+            if (!container) return;
+            const users = Array.isArray(appState.users) ? appState.users : [];
+            if (count) count.textContent = users.length;
+            const active = users.find(u => u.id === appState.activeUserId) || users[0];
+            if (activeName) activeName.textContent = active ? (active.shortName || active.fullName) : 'Профіль не обрано';
+            if (!users.length) {
+                container.innerHTML = '<div class="px-3 py-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Профілів поки немає</div>';
+                return;
+            }
+            container.innerHTML = users.map(u => {
+                const selected = u.id === appState.activeUserId;
+                const short = String(u.shortName || u.fullName || 'НПП');
+                const initials = short.split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
+                return `<button type="button" class="profile-card ${selected ? 'is-active' : ''}" onclick="switchUser('${escapeCategoryHtml(u.id)}')" aria-pressed="${selected}">
+                    <span class="profile-avatar">${escapeCategoryHtml(initials)}</span>
+                    <span class="min-w-0 flex-1"><span class="profile-card-name">${escapeCategoryHtml(u.shortName || u.fullName)}</span><span class="profile-card-role">${escapeCategoryHtml(u.position || 'НПП')}</span></span>
+                    ${selected ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-vnau-700"></i>' : ''}
+                </button>`;
+            }).join('');
+            if (window.lucide) lucide.createIcons();
         }
 
         function switchUser(userId) {
             if (!userId || !(appState.users || []).some(u => u.id === userId)) return;
+            if (activeTab === 'planning') flushPlanningDraft();
             appState.activeUserId = userId;
             saveDatabase(false);
             refreshAllViews();
             const u = getActiveUser();
-            showToast(`Активовано профіль: ${u.fullName}`, 'info');
+            const subEl = document.getElementById('page-subtitle');
+            if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${appState.selectedYear} р.`;
+            showToast(`Профіль: ${u.shortName || u.fullName}`, 'info');
         }
 
         function changeYear(yearVal) {
+            if (activeTab === 'planning') flushPlanningDraft();
             appState.selectedYear = Number(yearVal);
             saveDatabase(false);
             refreshAllViews();
-            showToast(`Обрано звітний ${appState.selectedYear} рік`, 'info');
+            const subEl = document.getElementById('page-subtitle');
+            if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${appState.selectedYear} р.`;
         }
 
         function getYearPeriodLabels(year) {
@@ -2275,27 +2350,20 @@
             const activeCategories = categories.filter(c => c.isActive !== false);
             const years = [...(appState.availableYears || DEFAULT_DB.availableYears)].map(Number).sort((a, b) => a - b);
 
-            const userSelect = document.getElementById('active-user-select');
-            if (userSelect) {
-                const users = Array.isArray(appState.users) ? appState.users : [];
-                userSelect.innerHTML = users.length
-                    ? users.map(u => `<option value="${u.id}" ${u.id === appState.activeUserId ? 'selected' : ''}>${u.shortName} (${u.position})</option>`).join('')
-                    : '<option value="">Спочатку додайте профіль НПП</option>';
-                userSelect.disabled = users.length === 0;
-            }
+            renderSidebarProfiles();
 
             const yearSelect = document.getElementById('report-year-select');
             yearSelect.innerHTML = years.map(y => {
                 const labels = getYearPeriodLabels(y);
-                return `<option value="${y}" ${Number(y) === Number(appState.selectedYear) ? 'selected' : ''}>${y} рік (ІІ сем. ${labels.s2Label} + І сем. ${labels.s1Label})</option>`;
+                return `<option value="${y}" title="ІІ сем. ${labels.s2Label}; І сем. ${labels.s1Label}" ${Number(y) === Number(appState.selectedYear) ? 'selected' : ''}>${y} рік</option>`;
             }).join('');
 
             const yr = Number(appState.selectedYear);
             const activeLabels = getYearPeriodLabels(yr);
             const btnS2 = document.getElementById('sem-filter-sem2_prev');
             const btnS1 = document.getElementById('sem-filter-sem1_curr');
-            if (btnS2) btnS2.textContent = `ІІ сем. (${activeLabels.s2Label})`;
-            if (btnS1) btnS1.textContent = `І сем. (${activeLabels.s1Label})`;
+            if (btnS2) { btnS2.textContent = 'ІІ сем.'; btnS2.title = `ІІ семестр ${activeLabels.s2Label}`; }
+            if (btnS1) { btnS1.textContent = 'І сем.'; btnS1.title = `І семестр ${activeLabels.s1Label}`; }
 
             const modalSemSelect = document.getElementById('work-semester');
             if (modalSemSelect && modalSemSelect.options.length >= 2) {
@@ -2402,9 +2470,9 @@
             const m = calculateReportMetrics();
 
             document.getElementById('badge-works-count').textContent = m.userWorks.length;
-            document.getElementById('coauthor-notice-text').innerHTML = appState.users.length
-                ? `Активний профіль: <strong>${m.user.fullName}</strong> (${m.plan.position || m.user.position}, кафедра ${m.user.dept || '—'}). Спільні роботи колег автоматично відображатимуться у звіті за ${m.year} рік.`
-                : 'У спільній базі ще немає профілів НПП. Натисніть кнопку «Додати викладача», щоб створити перший профіль і розпочати роботу.';
+            document.getElementById('coauthor-notice-text').textContent = appState.users.length
+                ? `У звіті ${m.year} року враховано спільні роботи та частки годин профілю ${m.user.shortName || m.user.fullName}.`
+                : 'Додайте перший профіль, щоб розпочати роботу.';
             document.getElementById('kpi-sem2-label').textContent = `ІІ сем. ${m.labels.s2Label}`;
             document.getElementById('kpi-sem2-fact').textContent = formatNum(m.factS2);
             document.getElementById('kpi-sem2-plan').textContent = formatNum(m.plan.s2.sciSem);
@@ -3057,11 +3125,13 @@
             else tempActiveMonthsS1 = list;
 
             renderMonthSelectors(semKey);
+            schedulePlanningDraftSave();
         }
 
         function onTabelMonthInput(semKey, monthKey, val) {
             tempTabelValues[`${semKey}_${monthKey}`] = Number(val || 0);
             updateTabelSumsPreview();
+            schedulePlanningDraftSave();
         }
 
         function updateTabelSumsPreview() {
@@ -3147,7 +3217,7 @@
                     box2.className = 'px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs flex flex-wrap items-center justify-between gap-2';
                     box2.innerHTML = `
                         <span>⚠ Наук. план ІІ сем. (<strong>${formatNum(sciS2)}</strong>) не збігається з розрахунковим за часткою (<strong>${formatNum(expectedS2)} год.</strong>, різниця: <strong>${formatDiff(diff2)}</strong>)</span>
-                        <button type="button" onclick="document.getElementById('plan-s2-sci-sem').value=${expectedS2}; updateLivePlanningVerification();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
+                        <button type="button" onclick="document.getElementById('plan-s2-sci-sem').value=${expectedS2}; updateLivePlanningVerification(); schedulePlanningDraftSave();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
                             Вирівняти (${formatNum(expectedS2)} год.)
                         </button>
                     `;
@@ -3164,7 +3234,7 @@
                     box1.className = 'px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs flex flex-wrap items-center justify-between gap-2';
                     box1.innerHTML = `
                         <span>⚠ Наук. план І сем. (<strong>${formatNum(sciS1)}</strong>) не збігається з розрахунковим за часткою (<strong>${formatNum(expectedS1)} год.</strong>, різниця: <strong>${formatDiff(diff1)}</strong>)</span>
-                        <button type="button" onclick="document.getElementById('plan-s1-sci-sem').value=${expectedS1}; updateLivePlanningVerification();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
+                        <button type="button" onclick="document.getElementById('plan-s1-sci-sem').value=${expectedS1}; updateLivePlanningVerification(); schedulePlanningDraftSave();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
                             Вирівняти (${formatNum(expectedS1)} год.)
                         </button>
                     `;
@@ -3200,6 +3270,7 @@
             const s2Val = Number(document.getElementById(`plan-${semPrefix}-teach-s2`).value || 0);
             document.getElementById(`plan-${semPrefix}-teach-year`).value = Math.round((s1Val + s2Val) * 100) / 100;
             recalcPlanningPreview(false);
+            schedulePlanningDraftSave();
         }
 
         function loadPlanningForm() {
@@ -3242,9 +3313,11 @@
                 tempTabelValues[`s1_${m.key}`] = Number((plan.s1.tabel || {})[m.key] || 0);
             });
 
+            planningFormReady = true;
             recalcPlanningPreview(false);
             renderMonthSelectors('s2');
             renderMonthSelectors('s1');
+            setPlanDraftStatus(false);
         }
 
         function recalcPlanningPreview(updateNormFromPosition = false, keepManualSciYear = false) {
@@ -3283,36 +3356,16 @@
             updateLivePlanningVerification();
         }
 
-        function savePlanningData() {
-            if (!appState.users || appState.users.length === 0) {
-                showToast('Спочатку створіть профіль викладача.', 'warning');
-                return;
-            }
+        function readPlanningFormIntoState() {
+            if (!appState.users || appState.users.length === 0) return null;
             const user = getActiveUser();
-            const year = appState.selectedYear;
+            const year = Number(appState.selectedYear);
             const plan = getOrCreatePlan(user.id, year);
-
-            const t2Y = Number(document.getElementById('plan-s2-teach-year').value || 0);
-            const t2S1 = Number(document.getElementById('plan-s2-teach-s1').value || 0);
-            const t2S2 = Number(document.getElementById('plan-s2-teach-s2').value || 0);
-
-            const t1Y = Number(document.getElementById('plan-s1-teach-year').value || 0);
-            const t1S1 = Number(document.getElementById('plan-s1-teach-s1').value || 0);
-            const t1S2 = Number(document.getElementById('plan-s1-teach-s2').value || 0);
-
-            if (Math.abs((t2S1 + t2S2) - t2Y) > 0.01) {
-                showToast(`Помилка у першому півріччі: сума навчальних годин (${formatNum(t2S1)} + ${formatNum(t2S2)} = ${formatNum(t2S1 + t2S2)}) не дорівнює річному (${formatNum(t2Y)})!`, 'error');
-                return;
-            }
-            if (Math.abs((t1S1 + t1S2) - t1Y) > 0.01) {
-                showToast(`Помилка у другому півріччі: сума навчальних годин (${formatNum(t1S1)} + ${formatNum(t1S2)} = ${formatNum(t1S1 + t1S2)}) не дорівнює річному (${formatNum(t1Y)})!`, 'error');
-                return;
-            }
 
             plan.position = document.getElementById('plan-position').value;
             user.position = plan.position;
-            plan.rate = Number(document.getElementById('plan-rate').value || 1.0);
-            plan.totalHours = Number(document.getElementById('plan-total-hours').value || 1548);
+            plan.rate = Number(document.getElementById('plan-rate').value || 1);
+            plan.totalHours = Number(document.getElementById('plan-total-hours').value || 0);
 
             plan.s2.teachYear = Number(document.getElementById('plan-s2-teach-year').value || 0);
             plan.s2.teachS1 = Number(document.getElementById('plan-s2-teach-s1').value || 0);
@@ -3322,9 +3375,7 @@
             plan.s2.activeMonths = [...tempActiveMonthsS2];
             plan.s2.monthNotes = { ...tempMonthNotes.s2 };
             plan.s2.tabel = {};
-            ALL_MONTHS.forEach(m => {
-                plan.s2.tabel[m.key] = Number(tempTabelValues[`s2_${m.key}`] || 0);
-            });
+            ALL_MONTHS.forEach(m => { plan.s2.tabel[m.key] = Number(tempTabelValues[`s2_${m.key}`] || 0); });
 
             plan.s1.teachYear = Number(document.getElementById('plan-s1-teach-year').value || 0);
             plan.s1.teachS1 = Number(document.getElementById('plan-s1-teach-s1').value || 0);
@@ -3334,13 +3385,101 @@
             plan.s1.activeMonths = [...tempActiveMonthsS1];
             plan.s1.monthNotes = { ...tempMonthNotes.s1 };
             plan.s1.tabel = {};
-            ALL_MONTHS.forEach(m => {
-                plan.s1.tabel[m.key] = Number(tempTabelValues[`s1_${m.key}`] || 0);
-            });
+            ALL_MONTHS.forEach(m => { plan.s1.tabel[m.key] = Number(tempTabelValues[`s1_${m.key}`] || 0); });
 
-            saveDatabase();
+            appState.plans[`${user.id}_${year}`] = plan;
+            return { user, year, plan };
+        }
+
+        function getPlanDrafts() {
+            try { return JSON.parse(localStorage.getItem(PLAN_DRAFTS_KEY) || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+
+        function setPlanDraftStatus(isDraft) {
+            const el = document.getElementById('plan-draft-status');
+            if (!el) return;
+            const user = getActiveUser();
+            const key = `${user.id}_${Number(appState.selectedYear)}`;
+            const drafts = getPlanDrafts();
+            const exists = !!drafts[key];
+            el.classList.toggle('hidden', !(isDraft || exists));
+            el.classList.toggle('is-saved', !(isDraft || exists));
+            const text = el.querySelector('span');
+            if (text) text.textContent = 'Чернетка збережена на цьому пристрої · не синхронізована';
+        }
+
+        function persistPlanningDraftNow() {
+            if (activeTab !== 'planning' || !planningFormReady) return;
+            const snapshot = readPlanningFormIntoState();
+            if (!snapshot) return;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                const drafts = getPlanDrafts();
+                drafts[`${snapshot.user.id}_${snapshot.year}`] = { updatedAt: new Date().toISOString() };
+                localStorage.setItem(PLAN_DRAFTS_KEY, JSON.stringify(drafts));
+                setPlanDraftStatus(true);
+            } catch (e) {
+                console.warn('Unable to persist plan draft:', e);
+                showToast('Не вдалося зберегти чернетку на цьому пристрої.', 'error');
+            }
+        }
+
+        function schedulePlanningDraftSave() {
+            if (activeTab !== 'planning' || !planningFormReady) return;
+            // Update in-memory state immediately so tab/profile/year switches cannot discard edits.
+            readPlanningFormIntoState();
+            clearTimeout(planDraftSaveTimer);
+            planDraftSaveTimer = setTimeout(persistPlanningDraftNow, 250);
+            setPlanDraftStatus(true);
+        }
+
+        function flushPlanningDraft() {
+            if (activeTab !== 'planning' || !planningFormReady) return;
+            clearTimeout(planDraftSaveTimer);
+            persistPlanningDraftNow();
+        }
+
+        function clearPlanningDraftStatus(userId, year) {
+            try {
+                const drafts = getPlanDrafts();
+                delete drafts[`${userId}_${Number(year)}`];
+                localStorage.setItem(PLAN_DRAFTS_KEY, JSON.stringify(drafts));
+            } catch (e) {}
+            setPlanDraftStatus(false);
+        }
+
+        function savePlanningData() {
+            if (!appState.users || appState.users.length === 0) {
+                showToast('Спочатку створіть профіль викладача.', 'warning');
+                return;
+            }
+            const snapshot = readPlanningFormIntoState();
+            if (!snapshot) return;
+            const { user, year, plan } = snapshot;
+
+            const t2Y = Number(plan.s2.teachYear || 0);
+            const t2S1 = Number(plan.s2.teachS1 || 0);
+            const t2S2 = Number(plan.s2.teachS2 || 0);
+            const t1Y = Number(plan.s1.teachYear || 0);
+            const t1S1 = Number(plan.s1.teachS1 || 0);
+            const t1S2 = Number(plan.s1.teachS2 || 0);
+
+            // Even an invalid draft is retained locally; only cloud sync is blocked.
+            persistPlanningDraftNow();
+            if (Math.abs((t2S1 + t2S2) - t2Y) > 0.01) {
+                showToast(`ІІ семестр: сума навчальних годин (${formatNum(t2S1)} + ${formatNum(t2S2)}) не дорівнює річному значенню (${formatNum(t2Y)}). Чернетку збережено локально.`, 'error');
+                return;
+            }
+            if (Math.abs((t1S1 + t1S2) - t1Y) > 0.01) {
+                showToast(`І семестр: сума навчальних годин (${formatNum(t1S1)} + ${formatNum(t1S2)}) не дорівнює річному значенню (${formatNum(t1Y)}). Чернетку збережено локально.`, 'error');
+                return;
+            }
+
+            saveDatabase(true);
+            clearPlanningDraftStatus(user.id, year);
             refreshAllViews();
-            showToast('Параметри навантаження та місяці табелю збережено!', 'success');
+            showToast('План синхронізується зі спільною базою.', 'success');
         }
 
         // =========================================================================
@@ -4366,9 +4505,25 @@
             showToast('Файл .DOCX успішно сформовано та завантажено!', 'success');
         }
 
+        // Keep planning edits in the local database while the form is being edited.
+        document.addEventListener('input', function(event) {
+            if (event.target && event.target.closest && event.target.closest('#tab-planning')) schedulePlanningDraftSave();
+        });
+        document.addEventListener('change', function(event) {
+            if (event.target && event.target.closest && event.target.closest('#tab-planning')) schedulePlanningDraftSave();
+        });
+        window.addEventListener('beforeunload', function() {
+            if (activeTab === 'planning' && planningFormReady) flushPlanningDraft();
+        });
+
         // Initialize on window load
         window.onload = async function() {
             refreshAllViews();
+            const title = TAB_TITLES[activeTab] || ['Наукові роботи', ''];
+            const pageTitleEl = document.getElementById('page-title');
+            const pageSubEl = document.getElementById('page-subtitle');
+            if (pageTitleEl) pageTitleEl.textContent = title[0];
+            if (pageSubEl) pageSubEl.textContent = `${title[1]} · ${appState.selectedYear} р.`;
             const isUnlocked = checkAuthSession();
             updateDbStatusBadge(getGoogleSheetsUrl() ? (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')) : 'local');
             if (isUnlocked && getGoogleSheetsUrl()) {
