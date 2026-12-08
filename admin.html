@@ -53,8 +53,16 @@
       </div>
       <form id="connect-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">URL Google Apps Script Web App</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">URL основного API (розгортання «Execute as: Me»)</label>
           <input id="api-url" class="field font-mono" type="url" required placeholder="https://script.google.com/macros/s/.../exec">
+          <p class="text-[11px] text-slate-500 mt-1">Цей URL використовує основний застосунок усіх викладачів. Не змінюйте його на адміністративний URL.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Окремий URL адміністративного API (розгортання «Execute as: User accessing»)</label>
+          <input id="admin-api-url" class="field font-mono" type="url" required placeholder="https://script.google.com/macros/s/.../exec">
+          <p class="text-[11px] text-slate-500 mt-1">Це друге розгортання того самого Apps Script. Воно потрібне, щоб Google передав email адміністратора.</p>
+          <a id="admin-auth-link" href="#" target="_blank" rel="noopener" class="btn btn-light mt-2" aria-disabled="true"><i data-lucide="external-link" class="w-4 h-4"></i> Авторизувати Google-акаунт</a>
+          <p class="text-[11px] text-slate-500 mt-1">Спочатку відкрийте це посилання, увійдіть у Google та надайте дозвіл Apps Script. У новій вкладці має з’явитися повідомлення про успішну перевірку адміністратора.</p>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Спільний пароль API (SECRET_TOKEN)</label>
@@ -65,8 +73,8 @@
       </form>
       <div id="connect-message" class="hidden mt-4 rounded-xl p-3 text-sm"></div>
       <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
-        <p>Для перевірки адміністратора Apps Script має отримати адресу поточного Google-користувача. Якщо Google приховує її, панель не надасть доступ.</p>
-        <p>URL і пароль зберігаються лише у сховищі цього браузера та використовуються основним застосунком на цьому самому домені.</p>
+        <p>Основний API працює від імені власника таблиці. Адміністративний API має бути окремим розгортанням «Execute as: User accessing»; лише відповідальний адміністратор повинен мати право редактора Google Таблиці.</p>
+        <p>Адреси обох розгортань і ключ API зберігаються у сховищі цього браузера. Основний URL передається основному застосунку, адміністративний використовується лише цією панеллю.</p>
       </div>
     </section>
 
@@ -198,6 +206,7 @@
 
 <script>
 const GSHEETS_URL_KEY = 'vnau_gsheets_webapp_url_v1';
+const ADMIN_GSHEETS_URL_KEY = 'vnau_admin_gsheets_webapp_url_v1';
 const ACCESS_PASS_KEY = 'vnau_dept_access_pass_v1';
 const AUTH_SESSION_KEY = 'vnau_dept_auth_ok_v2';
 const DEFAULT_GSHEETS_URL = 'https://script.google.com/macros/s/AKfycbyv_5LThrdIFxkU9WqjVoTK50TmlGkTplhgokC6qbaLXUQWUaehyNfaXt4D6sOhLh28Iw/exec';
@@ -232,17 +241,36 @@ function showMessage(target, message, type='info') {
   el.classList.remove('hidden');
 }
 function hideMessage(target) { $(target)?.classList.add('hidden'); }
+function isValidAppsScriptUrl(url) {
+  return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(String(url || '').trim());
+}
+function updateAdminAuthorizationLink() {
+  const url = $('admin-api-url').value.trim();
+  const link = $('admin-auth-link');
+  if (isValidAppsScriptUrl(url)) {
+    link.href = url + '?adminAuth=1';
+    link.classList.remove('opacity-50', 'pointer-events-none');
+    link.setAttribute('aria-disabled', 'false');
+  } else {
+    link.href = '#';
+    link.classList.add('opacity-50', 'pointer-events-none');
+    link.setAttribute('aria-disabled', 'true');
+  }
+}
 function saveBrowserSettings() {
-  const url = $('api-url').value.trim();
+  const mainUrl = $('api-url').value.trim();
+  const adminUrl = $('admin-api-url').value.trim();
   const token = $('api-token').value.trim();
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) throw new Error('Вкажіть коректний URL Google Apps Script, що закінчується на /exec.');
+  if (!isValidAppsScriptUrl(mainUrl)) throw new Error('Вкажіть коректний URL основного API, що закінчується на /exec.');
+  if (!isValidAppsScriptUrl(adminUrl)) throw new Error('Вкажіть коректний URL окремого адміністративного API, що закінчується на /exec.');
   if (!token) throw new Error('Введіть SECRET_TOKEN.');
-  localStorage.setItem(GSHEETS_URL_KEY, url);
+  localStorage.setItem(GSHEETS_URL_KEY, mainUrl);
+  localStorage.setItem(ADMIN_GSHEETS_URL_KEY, adminUrl);
   localStorage.setItem(ACCESS_PASS_KEY, token);
   localStorage.setItem(AUTH_SESSION_KEY, token);
 }
 async function callAdmin(action, extra={}) {
-  const url = $('api-url').value.trim();
+  const url = $('admin-api-url').value.trim();
   const token = $('api-token').value.trim();
   const response = await fetch(url, {
     method: 'POST',
@@ -257,7 +285,7 @@ async function callAdmin(action, extra={}) {
       unauthorized: 'Неправильний SECRET_TOKEN. Звірте пароль із Script Properties у Google Apps Script.',
       forbidden: 'Цей Google-акаунт не має прав адміністратора. Перевірте CATEGORY_ADMIN_EMAIL.',
       admin_not_configured: 'У Script Properties не задано CATEGORY_ADMIN_EMAIL.',
-      identity_unavailable: 'Google не передав Apps Script адресу вашого акаунта. Перевірте налаштування розгортання; для перевірки email власник скрипту й адміністратор зазвичай мають бути в одному Google Workspace домені.',
+      identity_unavailable: 'Google не передав email. Перевірте, що запит іде через окреме адміністративне розгортання «Execute as: User accessing», відкрийте посилання «Авторизувати Google-акаунт» і надайте дозвіл Apps Script.',
       not_configured: 'У Script Properties не задано SECRET_TOKEN.',
       busy: 'База даних зараз зайнята іншим запитом. Повторіть дію.'
     };
@@ -298,7 +326,7 @@ function renderStatus(data) {
   $('stat-categories').textContent = data.categoriesCount ?? (data.categories || []).length;
   $('stat-revision').textContent = data.revision ?? 0;
   $('db-updated').textContent = data.updatedAt || (data.databaseInitialized ? 'Ще не оновлювалася' : 'БД ще не ініціалізована');
-  $('db-url-label').textContent = data.webAppUrl || $('api-url').value.trim();
+  $('db-url-label').textContent = $('api-url').value.trim() + ' (основний API)';
   const spreadsheetLink = $('spreadsheet-link');
   const categoryLink = $('category-sheet-link');
   if (data.spreadsheetUrl) { spreadsheetLink.href = data.spreadsheetUrl; spreadsheetLink.classList.remove('hidden'); }
@@ -452,6 +480,9 @@ function logoutAdmin() {
 }
 
 $('api-url').value = localStorage.getItem(GSHEETS_URL_KEY) || DEFAULT_GSHEETS_URL;
+$('admin-api-url').value = localStorage.getItem(ADMIN_GSHEETS_URL_KEY) || '';
+$('admin-api-url').addEventListener('input', updateAdminAuthorizationLink);
+updateAdminAuthorizationLink();
 $('api-token').value = localStorage.getItem(ACCESS_PASS_KEY) || '';
 $('connect-form').addEventListener('submit', connectAdmin);
 $('category-form').addEventListener('submit', saveCategory);
