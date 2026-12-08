@@ -131,8 +131,11 @@
                         <select id="active-user-select" onchange="switchUser(this.value)" class="bg-white text-sm font-semibold text-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-vnau-600 cursor-pointer">
                             <!-- Populated via JS -->
                         </select>
-                        <button onclick="openUserModal()" title="Додати або редагувати викладача" class="ml-1 p-1.5 text-slate-600 hover:text-vnau-700 hover:bg-white rounded-lg transition">
+                        <button onclick="openUserModal()" title="Додати викладача" class="ml-1 p-1.5 text-slate-600 hover:text-vnau-700 hover:bg-white rounded-lg transition cursor-pointer">
                             <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="openEditUserModal(appState.activeUserId)" title="Редагувати поточного викладача" class="p-1.5 text-slate-600 hover:text-indigo-700 hover:bg-white rounded-lg transition cursor-pointer">
+                            <i data-lucide="user-cog" class="w-4 h-4"></i>
                         </button>
                     </div>
 
@@ -748,6 +751,23 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Registered Colleagues Management -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Зареєстровані викладачі (НПП) у системі (<span id="users-list-count">0</span>)</h2>
+                        <p class="text-xs text-slate-500">Редагуйте П.І.Б., варіанти написання для Scopus/WoS, посаду або кафедру будь-якого колеги</p>
+                    </div>
+                    <button type="button" onclick="openUserModal()" class="inline-flex items-center gap-1.5 bg-vnau-700 hover:bg-vnau-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Додати викладача</span>
+                    </button>
+                </div>
+                <div id="users-management-list" class="divide-y divide-slate-100">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
         </section>
     </main>
 
@@ -877,12 +897,13 @@
     <div id="user-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                <h3 class="text-base font-bold text-slate-900">Додати профіль викладача (НПП)</h3>
-                <button onclick="closeUserModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                <h3 id="user-modal-title" class="text-base font-bold text-slate-900">Додати профіль викладача (НПП)</h3>
+                <button onclick="closeUserModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <div class="p-6 space-y-3">
+                <input type="hidden" id="edit-user-id" value="">
                 <div>
                     <label class="block text-xs font-medium text-slate-700 mb-1">Прізвище та ініціали (як у статтях) *</label>
                     <input type="text" id="new-user-short" placeholder="Напр.: Вовк В.Ю." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
@@ -910,8 +931,8 @@
                 </div>
             </div>
             <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
-                <button onclick="closeUserModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200/60 rounded-xl">Скасувати</button>
-                <button onclick="createNewUser()" class="bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-medium px-4 py-2 rounded-xl">Створити профіль</button>
+                <button onclick="closeUserModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200/60 rounded-xl cursor-pointer">Скасувати</button>
+                <button id="user-modal-submit-btn" onclick="saveUserProfile()" class="bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-medium px-4 py-2 rounded-xl cursor-pointer">Створити профіль</button>
             </div>
         </div>
     </div>
@@ -1314,14 +1335,36 @@
         let semesterFilter = 'all';
         let isSyncingWithGoogle = false;
 
+        function safeStorageGet(key, fallback = '') {
+            try {
+                return localStorage.getItem(key) || fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function safeStorageSet(key, val) {
+            try {
+                localStorage.setItem(key, val);
+            } catch (e) {
+                console.warn('localStorage write unavailable:', e);
+            }
+        }
+
+        function safeStorageRemove(key) {
+            try {
+                localStorage.removeItem(key);
+            } catch (e) {}
+        }
+
         function getDeptAccessPassword() {
-            return (localStorage.getItem(ACCESS_PASS_KEY) || DEFAULT_ACCESS_PASS).trim();
+            return (safeStorageGet(ACCESS_PASS_KEY, DEFAULT_ACCESS_PASS)).trim();
         }
 
         function checkAuthSession() {
             const overlay = document.getElementById('auth-lock-overlay');
             if (!overlay) return true;
-            const savedToken = localStorage.getItem(AUTH_SESSION_KEY);
+            const savedToken = safeStorageGet(AUTH_SESSION_KEY, '');
             if (savedToken && savedToken === getDeptAccessPassword()) {
                 overlay.classList.add('hidden');
                 return true;
@@ -1338,7 +1381,7 @@
             const expected = getDeptAccessPassword();
 
             if (entered === expected) {
-                localStorage.setItem(AUTH_SESSION_KEY, entered);
+                safeStorageSet(AUTH_SESSION_KEY, entered);
                 errEl.classList.add('hidden');
                 input.value = '';
                 document.getElementById('auth-lock-overlay').classList.add('hidden');
@@ -1359,18 +1402,18 @@
                 showToast('Пароль має містити щонайменше 4 символи', 'error');
                 return;
             }
-            localStorage.setItem(ACCESS_PASS_KEY, newPass);
-            localStorage.setItem(AUTH_SESSION_KEY, newPass);
+            safeStorageSet(ACCESS_PASS_KEY, newPass);
+            safeStorageSet(AUTH_SESSION_KEY, newPass);
             showToast('Пароль доступу оновлено! Не забудьте вказати його у коді Google Apps Script.', 'success');
         }
 
         function lockSystemSession() {
-            localStorage.removeItem(AUTH_SESSION_KEY);
+            safeStorageRemove(AUTH_SESSION_KEY);
             checkAuthSession();
         }
 
         function getGoogleSheetsUrl() {
-            return (localStorage.getItem(GSHEETS_URL_KEY) || 'https://script.google.com/macros/s/AKfycbyv_5LThrdIFxkU9WqjVoTK50TmlGkTplhgokC6qbaLXUQWUaehyNfaXt4D6sOhLh28Iw/exec').trim();
+            return (safeStorageGet(GSHEETS_URL_KEY, 'https://script.google.com/macros/s/AKfycbyv_5LThrdIFxkU9WqjVoTK50TmlGkTplhgokC6qbaLXUQWUaehyNfaXt4D6sOhLh28Iw/exec')).trim();
         }
 
         function updateDbStatusBadge(status = 'local', customText = '') {
@@ -1427,13 +1470,13 @@
                 showToast('Вставте коректне посилання, що починається з https://script.google.com/...', 'error');
                 return;
             }
-            localStorage.setItem(GSHEETS_URL_KEY, url);
+            safeStorageSet(GSHEETS_URL_KEY, url);
             loadSettingsForm();
             await pullFromGoogleSheets(true, true);
         }
 
         function disconnectGoogleSheets() {
-            localStorage.removeItem(GSHEETS_URL_KEY);
+            safeStorageRemove(GSHEETS_URL_KEY);
             loadSettingsForm();
             updateDbStatusBadge('local');
             showToast('Підключення до Google Таблиці вимкнено', 'info');
@@ -1480,7 +1523,7 @@
                     if (appState.availableYears.includes(currentLocalYear)) {
                         appState.selectedYear = currentLocalYear;
                     }
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                    safeStorageSet(STORAGE_KEY, JSON.stringify(appState));
                     refreshAllViews();
                     updateDbStatusBadge('ok', '(завантажено з хмари)');
                     if (notify) showToast('Дані успішно завантажено зі спільної Google Таблиці!', 'success');
@@ -1506,7 +1549,6 @@
             updateDbStatusBadge('syncing');
 
             try {
-                // Using text/plain avoids CORS preflight OPTIONS issues with Google Apps Script
                 const resp = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1566,11 +1608,11 @@
         function saveDatabase(syncCloud = true) {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                if (syncCloud && getGoogleSheetsUrl()) {
-                    pushToGoogleSheets(false);
-                }
             } catch (e) {
-                showToast('Помилка збереження у пам’ять браузера', 'error');
+                console.warn('localStorage save warning:', e);
+            }
+            if (syncCloud && getGoogleSheetsUrl()) {
+                pushToGoogleSheets(false);
             }
         }
 
@@ -1885,11 +1927,9 @@
                     return;
                 }
 
-                // Update year in availableYears
                 appState.availableYears = appState.availableYears.map(y => Number(y) === origYear ? newYear : Number(y));
                 appState.availableYears.sort((a, b) => a - b);
 
-                // Migrate plans & works if calendar year changed
                 if (origYear !== newYear) {
                     const newPlans = {};
                     Object.keys(appState.plans || {}).forEach(k => {
@@ -1910,7 +1950,6 @@
                     });
                     delete appState.yearMeta[origYear];
                 } else {
-                    // Update labels inside existing plans for this year
                     Object.keys(appState.plans || {}).forEach(k => {
                         if (k.endsWith(`_${newYear}`)) {
                             appState.plans[k].s2.acadYearLabel = s2Label;
@@ -1969,7 +2008,6 @@
                 return;
             }
 
-            // Remove year from list, plans, yearMeta and works of that year
             appState.availableYears = years.filter(item => Number(item) !== y);
             if (appState.yearMeta) delete appState.yearMeta[y];
 
@@ -2037,7 +2075,6 @@
             const categories = getWorkCategories();
             const years = [...(appState.availableYears || [2025, 2026, 2027, 2028])].map(Number).sort((a, b) => a - b);
 
-            // Active user dropdown
             const userSelect = document.getElementById('active-user-select');
             if (userSelect) {
                 userSelect.innerHTML = appState.users.map(u =>
@@ -2045,14 +2082,12 @@
                 ).join('');
             }
 
-            // Year dropdown with academic semesters hint
             const yearSelect = document.getElementById('report-year-select');
             yearSelect.innerHTML = years.map(y => {
                 const labels = getYearPeriodLabels(y);
                 return `<option value="${y}" ${Number(y) === Number(appState.selectedYear) ? 'selected' : ''}>${y} рік (ІІ сем. ${labels.s2Label} + І сем. ${labels.s1Label})</option>`;
             }).join('');
 
-            // Update semester filter buttons with exact academic year labels
             const yr = Number(appState.selectedYear);
             const activeLabels = getYearPeriodLabels(yr);
             const btnS2 = document.getElementById('sem-filter-sem2_prev');
@@ -2060,23 +2095,19 @@
             if (btnS2) btnS2.textContent = `ІІ сем. (${activeLabels.s2Label})`;
             if (btnS1) btnS1.textContent = `І сем. (${activeLabels.s1Label})`;
 
-            // Update modal semester dropdown labels too
             const modalSemSelect = document.getElementById('work-semester');
             if (modalSemSelect && modalSemSelect.options.length >= 2) {
                 modalSemSelect.options[0].text = `ІІ сем. (${activeLabels.s2Label} — перше півріччя)`;
                 modalSemSelect.options[1].text = `І сем. (${activeLabels.s1Label} — друге півріччя)`;
             }
 
-            // Filter category dropdown
             const filterCat = document.getElementById('filter-category-select');
             filterCat.innerHTML = `<option value="all">Усі види наукових робіт</option>` +
                 categories.map(c => `<option value="${c.id}">${c.shortTitle}</option>`).join('');
 
-            // Modal category dropdown
             const modalCat = document.getElementById('work-category');
             modalCat.innerHTML = categories.map(c => `<option value="${c.id}">${c.shortTitle} — ${c.title}</option>`).join('');
 
-            // Datalist for co-authors
             const allNames = new Set();
             appState.users.forEach(u => allNames.add(u.shortName));
             appState.works.forEach(w => (w.authors || []).forEach(a => allNames.add(a.name)));
@@ -2092,7 +2123,7 @@
             if (activeTab === 'categories') renderCategoriesTab();
             if (activeTab === 'preview') renderOfficialDocPreview();
             if (activeTab === 'settings') loadSettingsForm();
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         // =========================================================================
@@ -2131,7 +2162,6 @@
             const t1 = plan.s1.tabel || {};
             const tabelSumS1 = round2((plan.s1.activeMonths || []).reduce((acc, mKey) => acc + Number(t1[mKey] || 0), 0));
 
-            // Percentages for teaching load
             const teachS2Total = Number(plan.s2.teachYear || 0) || 1;
             const pctS2_1 = ((Number(plan.s2.teachS1 || 0) / teachS2Total) * 100).toFixed(1).replace('.', ',');
             const pctS2_2 = ((Number(plan.s2.teachS2 || 0) / teachS2Total) * 100).toFixed(1).replace('.', ',');
@@ -2140,7 +2170,6 @@
             const pctS1_1 = ((Number(plan.s1.teachS1 || 0) / teachS1Total) * 100).toFixed(1).replace('.', ',');
             const pctS1_2 = ((Number(plan.s1.teachS2 || 0) / teachS1Total) * 100).toFixed(1).replace('.', ',');
 
-            // Scientific plan share of total workload
             const totalHours = Number(plan.totalHours || 1548) || 1;
             const sciPctS2 = Math.round((Number(plan.s2.sciYear || 0) / totalHours) * 100);
             const sciSemPctS2 = pctS2_2;
@@ -2184,7 +2213,6 @@
             elTabelS2.textContent = `${formatDiff(m.diffTabelS2)} год.`;
             elTabelS2.className = `font-semibold ${m.diffTabelS2 >= 0 ? 'text-emerald-600' : 'text-amber-600'}`;
 
-            // Card 2: Sem 1
             document.getElementById('kpi-sem1-label').textContent = `І сем. ${m.labels.s1Label}`;
             document.getElementById('kpi-sem1-fact').textContent = formatNum(m.factS1);
             document.getElementById('kpi-sem1-plan').textContent = formatNum(m.plan.s1.sciSem);
@@ -2196,14 +2224,13 @@
             elTabelS1.textContent = `${formatDiff(m.diffTabelS1)} год.`;
             elTabelS1.className = `font-semibold ${m.diffTabelS1 >= 0 ? 'text-emerald-600' : 'text-amber-600'}`;
 
-            // Card 3: Year Total
             document.getElementById('kpi-year-label').textContent = `Разом за ${m.year} рік`;
             document.getElementById('kpi-year-fact').textContent = formatNum(m.factYear);
             document.getElementById('kpi-year-plan').textContent = `${formatNum(m.planYearTotal)} год.`;
             const elYearDiff = document.getElementById('kpi-year-diff');
             elYearDiff.textContent = `${formatDiff(m.diffYearTotal)} год.`;
             elYearDiff.className = `font-semibold ${m.diffYearTotal >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
-            // Card 4: Position, Rate & Scientific Plan
+
             document.getElementById('kpi-position').textContent = m.plan.position || m.user.position;
             document.getElementById('kpi-rate').textContent = formatNum(m.plan.rate);
             document.getElementById('kpi-total-norm').textContent = formatNum(m.plan.totalHours);
@@ -2216,7 +2243,6 @@
         function renderVerificationPanel(m) {
             const checks = [];
 
-            // 1. Check S2 Plan vs Fact
             const s2Plan = Number(m.plan.s2.sciSem || 0);
             const s2Fact = m.factS2;
             const s2Diff = s2Fact - s2Plan;
@@ -2227,7 +2253,6 @@
                 hint: s2Diff >= 0 ? 'Семестровий науковий план виконано' : `Не вистачає ${formatNum(Math.abs(s2Diff))} год. до виконання плану`
             });
 
-            // 2. Check S1 Plan vs Fact
             const s1Plan = Number(m.plan.s1.sciSem || 0);
             const s1Fact = m.factS1;
             const s1Diff = s1Fact - s1Plan;
@@ -2238,7 +2263,6 @@
                 hint: s1Diff >= 0 ? 'Семестровий науковий план виконано' : `Не вистачає ${formatNum(Math.abs(s1Diff))} год. до виконання плану`
             });
 
-            // 3. Check Annual Plan vs Fact
             const yrDiff = m.diffYearTotal;
             checks.push({
                 status: yrDiff >= 0 ? 'ok' : 'error',
@@ -2247,7 +2271,6 @@
                 hint: yrDiff >= 0 ? 'Річний показник виконано в повному обсязі' : `Загальний дефіцит за рік: ${formatNum(Math.abs(yrDiff))} год.`
             });
 
-            // 4. Check Timesheet S2 vs Fact S2
             const t2Sum = m.tabelSumS2;
             const t2Diff = s2Fact - t2Sum;
             checks.push({
@@ -2257,7 +2280,6 @@
                 hint: t2Sum === 0 ? 'Не заповнені години у табелі першого півріччя' : (t2Diff >= 0 ? 'Факт покриває табельовані години' : 'У табелі списано більше годин, ніж підтверджено роботами')
             });
 
-            // 5. Check Timesheet S1 vs Fact S1
             const t1Sum = m.tabelSumS1;
             const t1Diff = s1Fact - t1Sum;
             checks.push({
@@ -2267,7 +2289,6 @@
                 hint: t1Sum === 0 ? 'Не заповнені години у табелі другого півріччя' : (t1Diff >= 0 ? 'Факт покриває табельовані години' : 'У табелі списано більше годин, ніж підтверджено роботами')
             });
 
-            // 6. Check Teaching Load Consistency (S1 + S2 == Year)
             const teachMismatchS2 = Number(m.plan.s2.teachS1 || 0) + Number(m.plan.s2.teachS2 || 0) - Number(m.plan.s2.teachYear || 0);
             const teachMismatchS1 = Number(m.plan.s1.teachS1 || 0) + Number(m.plan.s1.teachS2 || 0) - Number(m.plan.s1.teachYear || 0);
             const hasTeachError = Math.abs(teachMismatchS2) > 0.5 || Math.abs(teachMismatchS1) > 0.5;
@@ -2280,7 +2301,6 @@
                 hint: hasTeachError ? 'Перевірте години 1-го та 2-го семестрів у вкладці «План»' : 'Пропорції розподілу науки розраховано коректно'
             });
 
-            // 7. Check Scientific Plan Consistency (S1 + S2 vs Annual Norm)
             const sciYearNorm = Number(m.plan.s2.sciYear || 0);
             const sciSemSum = Number(m.plan.s2.sciSem || 0) + Number(m.plan.s1.sciSem || 0);
             const sciMismatch = sciSemSum - sciYearNorm;
@@ -2466,7 +2486,7 @@
                 container.appendChild(sectionEl);
             });
 
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         // =========================================================================
@@ -2486,14 +2506,13 @@
 
             onWorkCategoryChange();
 
-            // Pre-populate current active user as first author
             const user = getActiveUser();
             const container = document.getElementById('coauthors-rows-container');
             container.innerHTML = '';
             addCoauthorRow(user.shortName, 1.0, 200);
 
             document.getElementById('work-modal').classList.remove('hidden');
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         function editWork(workId) {
@@ -2520,7 +2539,7 @@
             });
 
             document.getElementById('work-modal').classList.remove('hidden');
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         function closeWorkModal() {
@@ -2538,7 +2557,6 @@
             const categories = getWorkCategories();
             const catId = document.getElementById('work-category').value;
             const cat = categories.find(c => c.id === catId) || categories[0];
-            // Show/hide DOI helper
             document.getElementById('doi-fetch-box').style.display = cat.showDoi ? 'flex' : 'none';
             document.getElementById('label-repo').textContent = cat.repoLabel;
 
@@ -2579,7 +2597,7 @@
                     <input type="number" step="0.001" value="${share}" oninput="recalculateWorkHours()" placeholder="${sharePlaceholder}" class="co-share w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center">
                 </div>
                 <div class="col-span-2 sm:col-span-2">
-                    <input type="number" step="0.1" value="${hours}" placeholder="Год." class="co-hours w-full px-2 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center">
+                    <input type="number" step="0.1" value="${hours}" placeholder="Год." class="co-hours w-full px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center">
                 </div>
                 <div class="col-span-1 flex justify-end">
                     <button type="button" onclick="this.closest('.coauthor-row').remove(); recalculateWorkHours();" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg">
@@ -2588,7 +2606,7 @@
                 </div>
             `;
             document.getElementById('coauthors-rows-container').appendChild(row);
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
             recalculateWorkHours();
         }
 
@@ -2694,7 +2712,7 @@
             } finally {
                 btn.innerHTML = origHtml;
                 btn.disabled = false;
-                lucide.createIcons();
+                if (window.lucide) lucide.createIcons();
             }
         }
 
@@ -2808,7 +2826,6 @@
                 list = list.filter(k => k !== monthKey);
             } else {
                 list.push(monthKey);
-                // Keep chronological calendar order
                 const order = ALL_MONTHS.map(m => m.key);
                 list.sort((a, b) => order.indexOf(a) - order.indexOf(b));
             }
@@ -2877,11 +2894,8 @@
                 `;
             }
 
-            // Live Teaching Load Sum Check (1 sem + 2 sem == Year)
             renderTeachSumCheck('s2');
             renderTeachSumCheck('s1');
-
-            // Live Scientific Load Sum Check
             renderSciSumCheck();
         }
 
@@ -3028,7 +3042,6 @@
                 document.getElementById('plan-s1-sci-year').value = autoSciYear;
             }
 
-            // Live proportional calculation for S2 (spring semester of previous academic year)
             const t2Year = Number(document.getElementById('plan-s2-teach-year').value || 0);
             const t2S2 = Number(document.getElementById('plan-s2-teach-s2').value || 0);
             const sciYear2 = Number(document.getElementById('plan-s2-sci-year').value || autoSciYear);
@@ -3036,7 +3049,6 @@
             document.getElementById('plan-s2-ratio-badge').textContent = `Частка: ${(ratio2 * 100).toFixed(1).replace('.', ',')}%`;
             document.getElementById('plan-s2-sci-sem').value = Math.round(sciYear2 * ratio2);
 
-            // Live proportional calculation for S1 (autumn semester of current academic year)
             const t1Year = Number(document.getElementById('plan-s1-teach-year').value || 0);
             const t1S1 = Number(document.getElementById('plan-s1-teach-s1').value || 0);
             const sciYear1 = Number(document.getElementById('plan-s1-sci-year').value || autoSciYear);
@@ -3144,7 +3156,7 @@
                     </div>
                 </div>
             `}).join('');
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         function editWorkCategory(catId) {
@@ -3256,12 +3268,36 @@
         }
 
         // =========================================================================
-        // 12. USER MODAL & SETTINGS MANAGEMENT
+        // 12. USER MODAL (ADD / EDIT / DELETE COLLEAGUES) & SETTINGS MANAGEMENT
         // =========================================================================
         function openUserModal() {
+            document.getElementById('edit-user-id').value = '';
+            document.getElementById('user-modal-title').textContent = 'Додати профіль викладача (НПП)';
+            document.getElementById('user-modal-submit-btn').textContent = 'Створити профіль';
             document.getElementById('new-user-short').value = '';
             document.getElementById('new-user-full').value = '';
             document.getElementById('new-user-latin').value = '';
+            document.getElementById('new-user-position').value = 'доцент';
+            document.getElementById('new-user-dept').value = 'комп’ютерних наук та цифрової економіки';
+            document.getElementById('user-modal').classList.remove('hidden');
+        }
+
+        function openEditUserModal(userId) {
+            const user = (appState.users || []).find(u => u.id === userId);
+            if (!user) return;
+
+            document.getElementById('edit-user-id').value = user.id;
+            document.getElementById('user-modal-title').textContent = 'Редагувати профіль викладача (НПП)';
+            document.getElementById('user-modal-submit-btn').textContent = 'Зберегти зміни';
+            document.getElementById('new-user-short').value = user.shortName || '';
+            document.getElementById('new-user-full').value = user.fullName || '';
+
+            const extraAliases = (user.aliases || []).filter(a => a !== user.shortName && a !== user.fullName);
+            document.getElementById('new-user-latin').value = extraAliases.join(', ');
+
+            const posKey = (user.position || 'доцент').toLowerCase();
+            document.getElementById('new-user-position').value = posKey in POSITION_NORMS ? posKey : 'доцент';
+            document.getElementById('new-user-dept').value = user.dept || 'комп’ютерних наук та цифрової економіки';
             document.getElementById('user-modal').classList.remove('hidden');
         }
 
@@ -3269,7 +3305,8 @@
             document.getElementById('user-modal').classList.add('hidden');
         }
 
-        function createNewUser() {
+        function saveUserProfile() {
+            const editId = document.getElementById('edit-user-id').value.trim();
             const shortName = document.getElementById('new-user-short').value.trim();
             const fullName = document.getElementById('new-user-full').value.trim();
             const latinRaw = document.getElementById('new-user-latin').value.trim();
@@ -3281,27 +3318,129 @@
                 return;
             }
 
-            const aliases = [shortName, fullName];
+            const aliasesSet = new Set([shortName, fullName]);
             if (latinRaw) {
                 latinRaw.split(',').forEach(s => {
-                    if (s.trim()) aliases.push(s.trim());
+                    if (s.trim()) aliasesSet.add(s.trim());
                 });
             }
+            const aliases = Array.from(aliasesSet);
 
-            const newId = 'u_' + Date.now();
-            appState.users.push({
-                id: newId,
-                shortName,
-                fullName,
-                aliases,
-                position,
-                dept
-            });
-            appState.activeUserId = newId;
+            if (editId) {
+                const idx = appState.users.findIndex(u => u.id === editId);
+                if (idx === -1) return;
+
+                appState.users[idx] = {
+                    ...appState.users[idx],
+                    shortName,
+                    fullName,
+                    aliases,
+                    position,
+                    dept
+                };
+
+                // Sync position in plans for this user if present
+                Object.keys(appState.plans || {}).forEach(planKey => {
+                    if (planKey.startsWith(`${editId}_`)) {
+                        appState.plans[planKey].position = position;
+                    }
+                });
+
+                saveDatabase();
+                closeUserModal();
+                refreshAllViews();
+                showToast(`Профіль ${fullName} оновлено!`, 'success');
+            } else {
+                const newId = 'u_' + Date.now();
+                appState.users.push({
+                    id: newId,
+                    shortName,
+                    fullName,
+                    aliases,
+                    position,
+                    dept
+                });
+                appState.activeUserId = newId;
+                saveDatabase();
+                closeUserModal();
+                refreshAllViews();
+                showToast(`Профіль ${fullName} створено та активовано!`, 'success');
+            }
+        }
+
+        function deleteUserProfile(userId) {
+            const users = appState.users || [];
+            if (users.length <= 1) {
+                showToast('Неможливо видалити єдиний профіль у системі', 'error');
+                return;
+            }
+            const target = users.find(u => u.id === userId);
+            if (!target) return;
+
+            if (!confirm(`Видалити профіль викладача «${target.fullName}» зі спільної бази? Наукові роботи залишаться в базі, але профіль зникне зі списку.`)) {
+                return;
+            }
+
+            appState.users = users.filter(u => u.id !== userId);
+            if (appState.activeUserId === userId) {
+                appState.activeUserId = appState.users[0].id;
+            }
+
             saveDatabase();
-            closeUserModal();
             refreshAllViews();
-            showToast(`Профіль ${fullName} створено та активовано!`, 'success');
+            showToast(`Профіль ${target.shortName} видалено`, 'info');
+        }
+
+        function renderUsersManagementList() {
+            const container = document.getElementById('users-management-list');
+            const countEl = document.getElementById('users-list-count');
+            if (!container) return;
+
+            const users = appState.users || [];
+            if (countEl) countEl.textContent = users.length;
+
+            if (users.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Немає зареєстрованих профілів</div>`;
+                return;
+            }
+
+            const currentYear = Number(appState.selectedYear);
+            container.innerHTML = users.map(u => {
+                const isActive = u.id === appState.activeUserId;
+                const extraAliases = (u.aliases || []).filter(a => a !== u.shortName && a !== u.fullName);
+                const worksCount = getUserWorksForYear(u, currentYear).length;
+
+                return `
+                    <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isActive ? 'bg-emerald-50/50' : 'hover:bg-slate-50'}">
+                        <div class="space-y-1 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm font-bold text-slate-900">${u.fullName}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">${u.shortName}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-50 text-purple-700 capitalize">${u.position}</span>
+                                ${isActive ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-vnau-700 text-white">Активний</span>' : ''}
+                            </div>
+                            <p class="text-xs text-slate-600">Кафедра: ${u.dept || '—'} • Робіт за ${currentYear} р.: <strong>${worksCount}</strong></p>
+                            ${extraAliases.length > 0 ? `<p class="text-[11px] text-slate-400">Варіанти написання (Scopus/WoS): ${extraAliases.join(', ')}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${!isActive ? `
+                                <button type="button" onclick="switchUser('${u.id}')" class="px-2.5 py-1.5 text-xs font-medium text-vnau-700 hover:bg-vnau-50 border border-vnau-200 rounded-lg transition cursor-pointer">
+                                    Обрати
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="openEditUserModal('${u.id}')" title="Редагувати дані колеги" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition cursor-pointer">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                <span>Редагувати</span>
+                            </button>
+                            <button type="button" onclick="deleteUserProfile('${u.id}')" title="Видалити профіль" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
         }
 
         function loadSettingsForm() {
@@ -3338,6 +3477,8 @@
                 const statWorks = document.getElementById('db-stat-works');
                 if (statUsers) statUsers.textContent = (appState.users || []).length;
                 if (statWorks) statWorks.textContent = (appState.works || []).length;
+
+                renderUsersManagementList();
             } catch (err) {
                 console.error('loadSettingsForm error:', err);
             }
@@ -3658,7 +3799,6 @@
                 ]
             }));
 
-            // Semester 1 rows
             summaryRows.push(
                 new TableRow({
                     children: [
