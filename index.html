@@ -3712,143 +3712,247 @@
                 showToast('Бібліотека генерації Word завантажується, спробуйте за секунду', 'error');
                 return;
             }
-            const { Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun, WidthType, AlignmentType } = window.docx;
+            const {
+                Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun,
+                WidthType, AlignmentType, VerticalAlign, BorderStyle, TableLayoutType
+            } = window.docx;
             const m = calculateReportMetrics();
             const s = appState.signatories || {};
             const categories = getWorkCategories();
 
-            const makeCell = (text, opts = {}) => new TableCell({
-                columnSpan: opts.colSpan || 1,
-                shading: opts.shading ? { fill: opts.shading } : undefined,
-                children: [
-                    new Paragraph({
-                        alignment: opts.align || AlignmentType.LEFT,
-                        children: [
-                            new TextRun({
-                                text: String(text ?? ''),
-                                bold: !!opts.bold,
-                                italics: !!opts.italics,
-                                size: 20,
-                                font: 'Times New Roman'
-                            })
-                        ]
-                    })
-                ]
-            });
+            const cm = (val) => Math.round(val * 567);
+
+            const makeRunsSup = (num, opts = {}) => {
+                const n = Number(num || 0);
+                const fixed = n.toFixed(2);
+                const parts = fixed.split('.');
+                const intPart = opts.sign ? (n > 0 ? '+' + parts[0] : (n < 0 ? parts[0] : '0')) : parts[0];
+                const decPart = parts[1] || '00';
+                const size = opts.size || 20;
+                return [
+                    new TextRun({ text: intPart, bold: !!opts.bold, size, font: 'Times New Roman' }),
+                    new TextRun({ text: decPart, bold: !!opts.bold, superScript: true, size, font: 'Times New Roman' })
+                ];
+            };
+
+            const cellMargins = { top: 60, bottom: 60, left: 90, right: 90 };
+
+            const makeCell = (content, opts = {}) => {
+                let children;
+                if (Array.isArray(content)) {
+                    children = content;
+                } else {
+                    children = [
+                        new Paragraph({
+                            alignment: opts.align || AlignmentType.LEFT,
+                            spacing: { before: 0, after: 0, line: 240 },
+                            children: [
+                                new TextRun({
+                                    text: String(content ?? ''),
+                                    bold: !!opts.bold,
+                                    italics: !!opts.italics,
+                                    size: opts.size || 20,
+                                    font: 'Times New Roman'
+                                })
+                            ]
+                        })
+                    ];
+                }
+                return new TableCell({
+                    columnSpan: opts.colSpan || 1,
+                    rowSpan: opts.rowSpan || 1,
+                    verticalAlign: opts.vAlign || VerticalAlign.CENTER,
+                    width: opts.width ? { size: opts.width, type: WidthType.DXA } : undefined,
+                    margins: opts.margins || cellMargins,
+                    borders: opts.noBorder ? {
+                        top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                        bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                        left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                        right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+                    } : undefined,
+                    children
+                });
+            };
+
+            const makeSupCell = (num, opts = {}) => makeCell([
+                new Paragraph({
+                    alignment: opts.align || AlignmentType.CENTER,
+                    spacing: { before: 0, after: 0, line: 240 },
+                    children: makeRunsSup(num, opts)
+                })
+            ], opts);
+
+            // Column widths for Table 1 (8 cols, total = 17.0 cm)
+            const w1 = [cm(2.0), cm(1.95), cm(1.5), cm(1.4), cm(3.15), cm(2.6), cm(2.2), cm(2.2)];
+
+            const s2Months = m.plan.s2.activeMonths || [];
+            const s1Months = m.plan.s1.activeMonths || [];
+            // Total data rows for col 0 merge: (2 + 1 + s2Months.length + 1) + (2 + 1 + s1Months.length + 1)
+            const totalPersonRowSpan = (4 + s2Months.length) + (4 + s1Months.length);
 
             const summaryRows = [
                 new TableRow({
+                    tableHeader: true,
                     children: [
-                        makeCell('П.І.П.', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Семестр', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Кількість ставок', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Загальне навантаження (план), год', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Навч. навантаження (план), річне / семестрове', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Наукове навантаження, план навч. рік / план семестр', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Наукове навантаження, факт', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Відхилення, +/-', { bold: true, align: AlignmentType.CENTER })
+                        makeCell('П.І.П.', { align: AlignmentType.CENTER, width: w1[0] }),
+                        makeCell('Семестр', { align: AlignmentType.CENTER, width: w1[1] }),
+                        makeCell('Кількість ставок', { align: AlignmentType.CENTER, width: w1[2] }),
+                        makeCell('Загальне навантаження (план), год', { align: AlignmentType.CENTER, width: w1[3] }),
+                        makeCell('Навч. навантаження (план), річне / семестрове', { align: AlignmentType.CENTER, width: w1[4] }),
+                        makeCell('Наукове навантаження, план навч. рік / план семестр', { align: AlignmentType.CENTER, width: w1[5] }),
+                        makeCell('Наукове навантаження, факт', { align: AlignmentType.CENTER, width: w1[6] }),
+                        makeCell('Відхилення, +/-', { align: AlignmentType.CENTER, width: w1[7] })
                     ]
                 }),
+                // S2 Row 1 (Plan)
                 new TableRow({
                     children: [
-                        makeCell(`${m.user.shortName}, ${m.plan.position || m.user.position}`),
-                        makeCell(`ІІ семестр ${m.year - 1}-${m.year} н.р.`),
-                        makeCell(formatNum(m.plan.rate), { align: AlignmentType.CENTER }),
-                        makeCell(formatNum(m.plan.totalHours), { align: AlignmentType.CENTER }),
-                        makeCell(`${m.year - 1}-${m.year} н.р. – ${formatNum(m.plan.s2.teachYear)}; 1 сем. – ${formatNum(m.plan.s2.teachS1)} (${m.pctS2_1}%); 2 сем. – ${formatNum(m.plan.s2.teachS2)} (${m.pctS2_2}%)`),
-                        makeCell(`${formatNum(m.plan.s2.sciYear)} (${m.sciPctS2}%) / ${formatNum(m.plan.s2.sciSem)} (${m.sciSemPctS2}%)`, { align: AlignmentType.CENTER }),
-                        makeCell(formatNum(m.factS2), { bold: true, align: AlignmentType.CENTER }),
-                        makeCell(formatDiff(m.diffPlanS2), { bold: true, align: AlignmentType.CENTER })
+                        makeCell(`${m.user.shortName}, ${m.plan.position || m.user.position}`, { rowSpan: totalPersonRowSpan, align: AlignmentType.CENTER, width: w1[0] }),
+                        makeCell(`ІІ семестр ${m.labels.s2Label}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
+                        makeCell(formatNum(m.plan.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
+                        makeCell(formatNum(m.plan.totalHours), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[3] }),
+                        makeCell([
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${m.labels.s2Label} – ${formatNum(m.plan.s2.teachYear)}`, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `1 сем. – ${formatNum(m.plan.s2.teachS1)} (${m.pctS2_1}%)`, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `2 сем. – ${formatNum(m.plan.s2.teachS2)} (${m.pctS2_2}%)`, size: 20, font: 'Times New Roman' })] })
+                        ], { rowSpan: 2, width: w1[4] }),
+                        makeCell([
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${formatNum(m.plan.s2.sciYear)} (${m.sciPctS2}%) /`, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${formatNum(m.plan.s2.sciSem)} (${m.sciSemPctS2}%)`, bold: true, size: 20, font: 'Times New Roman' })] })
+                        ], { width: w1[5] }),
+                        makeSupCell(m.factS2, { bold: true, width: w1[6] }),
+                        makeSupCell(m.diffPlanS2, { bold: true, sign: true, width: w1[7] })
                     ]
                 }),
+                // S2 Row 2 (Tabel summary)
                 new TableRow({
                     children: [
-                        makeCell('', { colSpan: 5 }),
-                        makeCell(`По табелю: ${formatNum(m.tabelSumS2)}`, { align: AlignmentType.CENTER }),
-                        makeCell(formatNum(m.factS2), { align: AlignmentType.CENTER }),
-                        makeCell(formatDiff(m.diffTabelS2), { align: AlignmentType.CENTER })
+                        makeCell([
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: 'По табелю', bold: true, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: makeRunsSup(m.tabelSumS2, { bold: true }) })
+                        ], { width: w1[5] }),
+                        makeSupCell(m.factS2, { bold: true, width: w1[6] }),
+                        makeSupCell(m.diffTabelS2, { bold: true, sign: true, width: w1[7] })
                     ]
                 }),
+                // S2 Row 3 (Tabel header)
                 new TableRow({
                     children: [
-                        makeCell(''),
-                        makeCell('Списано годин згідно табелю', { colSpan: 7, italics: true })
+                        makeCell('Списано годин згідно табелю', { colSpan: 7, bold: true, align: AlignmentType.CENTER })
                     ]
                 })
             ];
 
-            (m.plan.s2.activeMonths || []).forEach(k => {
+            // S2 Monthly rows
+            s2Months.forEach((k, idx) => {
                 const mObj = ALL_MONTHS.find(x => x.key === k);
                 const note = (m.plan.s2.monthNotes || {})[k] || '';
                 const val = Number((m.plan.s2.tabel || {})[k] || 0);
-                summaryRows.push(new TableRow({
-                    children: [
-                        makeCell('', { colSpan: 4 }),
-                        makeCell(`${mObj ? mObj.name : k} ${note}`.trim()),
-                        makeCell(formatNum(val), { align: AlignmentType.CENTER }),
-                        makeCell('', { colSpan: 2 })
-                    ]
-                }));
+                const rowCells = [];
+                if (idx === 0) {
+                    rowCells.push(makeCell('Години наукової роботи по табелю', { colSpan: 3, rowSpan: s2Months.length + 1, align: AlignmentType.CENTER }));
+                }
+                rowCells.push(makeCell([
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        spacing: { before: 0, after: 0 },
+                        children: [
+                            new TextRun({ text: mObj ? mObj.name : k, size: 20, font: 'Times New Roman' }),
+                            ...(note ? [new TextRun({ text: ` ${note}`, bold: true, size: 20, font: 'Times New Roman' })] : [])
+                        ]
+                    })
+                ], { width: w1[4] }));
+                rowCells.push(makeSupCell(val, { bold: true, width: w1[5] }));
+                if (idx === 0) {
+                    rowCells.push(makeCell('', { colSpan: 2, rowSpan: s2Months.length + 1 }));
+                }
+                summaryRows.push(new TableRow({ children: rowCells }));
             });
+
+            // S2 Total tabel row
             summaryRows.push(new TableRow({
                 children: [
-                    makeCell('', { colSpan: 4 }),
-                    makeCell('Разом по табелю', { bold: true }),
-                    makeCell(formatNum(m.tabelSumS2), { bold: true, align: AlignmentType.CENTER }),
-                    makeCell('', { colSpan: 2 })
+                    ...(s2Months.length === 0 ? [makeCell('Години наукової роботи по табелю', { colSpan: 3, align: AlignmentType.CENTER })] : []),
+                    makeCell('Разом по табелю', { bold: true, align: AlignmentType.CENTER, width: w1[4] }),
+                    makeSupCell(m.tabelSumS2, { bold: true, width: w1[5] }),
+                    ...(s2Months.length === 0 ? [makeCell('', { colSpan: 2 })] : [])
                 ]
             }));
 
+            // S1 Row 1 (Plan)
             summaryRows.push(
                 new TableRow({
                     children: [
-                        makeCell(''),
-                        makeCell(`І семестр ${m.year}-${m.year + 1} н.р.`),
-                        makeCell(formatNum(m.plan.rate), { align: AlignmentType.CENTER }),
-                        makeCell(formatNum(m.plan.totalHours), { align: AlignmentType.CENTER }),
-                        makeCell(`${m.year}-${m.year + 1} н.р. – ${formatNum(m.plan.s1.teachYear)}; 1 сем. – ${formatNum(m.plan.s1.teachS1)} (${m.pctS1_1}%); 2 сем. – ${formatNum(m.plan.s1.teachS2)} (${m.pctS1_2}%)`),
-                        makeCell(`${formatNum(m.plan.s1.sciYear)} (${m.sciPctS1}%) / ${formatNum(m.plan.s1.sciSem)} (${m.sciSemPctS1}%)`, { align: AlignmentType.CENTER }),
-                        makeCell(formatNum(m.factS1), { bold: true, align: AlignmentType.CENTER }),
-                        makeCell(formatDiff(m.diffPlanS1), { bold: true, align: AlignmentType.CENTER })
+                        makeCell(`І семестр ${m.labels.s1Label}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
+                        makeCell(formatNum(m.plan.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
+                        makeCell(formatNum(m.plan.totalHours), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[3] }),
+                        makeCell([
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${m.labels.s1Label} – ${formatNum(m.plan.s1.teachYear)}`, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `1 сем. – ${formatNum(m.plan.s1.teachS1)} (${m.pctS1_1}%)`, bold: true, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `2 сем. – ${formatNum(m.plan.s1.teachS2)} (${m.pctS1_2}%)`, size: 20, font: 'Times New Roman' })] })
+                        ], { rowSpan: 2, width: w1[4] }),
+                        makeCell([
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${formatNum(m.plan.s1.sciYear)} (${m.sciPctS1}%) /`, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${formatNum(m.plan.s1.sciSem)} (${m.sciSemPctS1}%)`, bold: true, size: 20, font: 'Times New Roman' })] })
+                        ], { width: w1[5] }),
+                        makeSupCell(m.factS1, { bold: true, width: w1[6] }),
+                        makeSupCell(m.diffPlanS1, { bold: true, sign: true, width: w1[7] })
                     ]
                 }),
                 new TableRow({
                     children: [
-                        makeCell('', { colSpan: 5 }),
-                        makeCell(`По табелю: ${formatNum(m.tabelSumS1)}`, { align: AlignmentType.CENTER }),
-                        makeCell(formatNum(m.factS1), { align: AlignmentType.CENTER }),
-                        makeCell(formatDiff(m.diffTabelS1), { align: AlignmentType.CENTER })
+                        makeCell([
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: 'По табелю', bold: true, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: makeRunsSup(m.tabelSumS1, { bold: true }) })
+                        ], { width: w1[5] }),
+                        makeSupCell(m.factS1, { bold: true, width: w1[6] }),
+                        makeSupCell(m.diffTabelS1, { bold: true, sign: true, width: w1[7] })
                     ]
                 }),
                 new TableRow({
                     children: [
-                        makeCell(''),
-                        makeCell('Списано годин згідно табелю', { colSpan: 7, italics: true })
+                        makeCell('Списано годин згідно табелю', { colSpan: 7, bold: true, align: AlignmentType.CENTER })
                     ]
                 })
             );
 
-            (m.plan.s1.activeMonths || []).forEach(k => {
+            // S1 Monthly rows
+            s1Months.forEach((k, idx) => {
                 const mObj = ALL_MONTHS.find(x => x.key === k);
                 const note = (m.plan.s1.monthNotes || {})[k] || '';
                 const val = Number((m.plan.s1.tabel || {})[k] || 0);
-                summaryRows.push(new TableRow({
-                    children: [
-                        makeCell('', { colSpan: 4 }),
-                        makeCell(`${mObj ? mObj.name : k} ${note}`.trim()),
-                        makeCell(formatNum(val), { align: AlignmentType.CENTER }),
-                        makeCell('', { colSpan: 2 })
-                    ]
-                }));
+                const rowCells = [];
+                if (idx === 0) {
+                    rowCells.push(makeCell('Години наукової роботи по табелю', { colSpan: 3, rowSpan: s1Months.length + 1, align: AlignmentType.CENTER }));
+                }
+                rowCells.push(makeCell([
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        spacing: { before: 0, after: 0 },
+                        children: [
+                            new TextRun({ text: mObj ? mObj.name : k, size: 20, font: 'Times New Roman' }),
+                            ...(note ? [new TextRun({ text: ` ${note}`, bold: true, size: 20, font: 'Times New Roman' })] : [])
+                        ]
+                    })
+                ], { width: w1[4] }));
+                rowCells.push(makeSupCell(val, { bold: true, width: w1[5] }));
+                if (idx === 0) {
+                    rowCells.push(makeCell('', { colSpan: 2, rowSpan: s1Months.length + 1 }));
+                }
+                summaryRows.push(new TableRow({ children: rowCells }));
             });
+
             summaryRows.push(new TableRow({
                 children: [
-                    makeCell('', { colSpan: 4 }),
-                    makeCell('Разом по табелю', { bold: true }),
-                    makeCell(formatNum(m.tabelSumS1), { bold: true, align: AlignmentType.CENTER }),
-                    makeCell('', { colSpan: 2 })
+                    ...(s1Months.length === 0 ? [makeCell('Години наукової роботи по табелю', { colSpan: 3, align: AlignmentType.CENTER })] : []),
+                    makeCell('Разом по табелю', { bold: true, align: AlignmentType.CENTER, width: w1[4] }),
+                    makeSupCell(m.tabelSumS1, { bold: true, width: w1[5] }),
+                    ...(s1Months.length === 0 ? [makeCell('', { colSpan: 2 })] : [])
                 ]
             }));
+
+            // Column widths for Works Tables (4 cols, total = 17.0 cm)
+            const w2 = [cm(7.99), cm(3.20), cm(4.15), cm(1.66)];
 
             const buildWorkDocxRows = (worksList) => {
                 const rows = [];
@@ -3856,31 +3960,101 @@
                     const items = worksList.filter(w => w.categoryId === cat.id);
                     if (items.length === 0) return;
                     rows.push(new TableRow({
-                        children: [makeCell(cat.title, { colSpan: 4, bold: true, shading: 'F3F4F6' })]
+                        children: [makeCell(cat.title, { colSpan: 4, bold: true, italics: true, align: AlignmentType.CENTER })]
                     }));
                     items.forEach(w => {
                         const myHours = getUserHoursInWork(w, m.user);
-                        const coauthors = (w.authors || [])
+                        const coauthorsList = (w.authors || [])
                             .filter(a => !isAuthorMatch(a.name, m.user))
-                            .map(a => a.name)
-                            .join(', ') || '—';
-                        let sheetsText = w.extraNote || w.repoId || '—';
+                            .map(a => a.name);
+
+                        const coauthorsParas = coauthorsList.length > 0
+                            ? coauthorsList.map((name, idx) => new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 0, after: 0 },
+                                children: [new TextRun({ text: name + (idx < coauthorsList.length - 1 ? ',' : ''), size: 20, font: 'Times New Roman' })]
+                            }))
+                            : [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: '-', size: 20, font: 'Times New Roman' })] })];
+
+                        let sheetsParas = [];
                         if (cat.mode === 'sheets') {
-                            const dist = (w.authors || []).map(a => `${a.name} – ${formatNum(a.share)} д.а.`).join(', ');
-                            sheetsText = `${formatNum(w.totalMetric)} / (${dist})`;
+                            sheetsParas.push(new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 0, after: 0 },
+                                children: [new TextRun({ text: `${formatNum(w.totalMetric)} /`, size: 20, font: 'Times New Roman' })]
+                            }));
+                            (w.authors || []).forEach((a, idx) => {
+                                const isMe = isAuthorMatch(a.name, m.user);
+                                const prefix = idx === 0 ? '(' : '';
+                                const suffix = idx === (w.authors.length - 1) ? ')' : ',';
+                                sheetsParas.push(new Paragraph({
+                                    alignment: AlignmentType.CENTER,
+                                    spacing: { before: 0, after: 0 },
+                                    children: [new TextRun({ text: `${prefix}${a.name} – ${formatNum(a.share)} д.а.${suffix}`, bold: isMe, size: 20, font: 'Times New Roman' })]
+                                }));
+                            });
                         } else if (cat.mode === 'citations') {
-                            const dist = (w.authors || []).map(a => `${a.name} – ${formatNum(a.hours)}`).join(', ');
-                            sheetsText = `${formatNum(w.totalMetric * w.hourRate)} / (${dist})`;
+                            sheetsParas.push(new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 0, after: 0 },
+                                children: [new TextRun({ text: `${formatNum(w.totalMetric * w.hourRate)} /`, size: 20, font: 'Times New Roman' })]
+                            }));
+                            (w.authors || []).forEach((a, idx) => {
+                                const isMe = isAuthorMatch(a.name, m.user);
+                                const prefix = idx === 0 ? '(' : '';
+                                const suffix = idx === (w.authors.length - 1) ? ')' : ',';
+                                sheetsParas.push(new Paragraph({
+                                    alignment: AlignmentType.CENTER,
+                                    spacing: { before: 0, after: 0 },
+                                    children: [new TextRun({ text: `${prefix}${a.name} – ${formatNum(a.hours)}${suffix}`, bold: isMe, size: 20, font: 'Times New Roman' })]
+                                }));
+                            });
+                        } else {
+                            sheetsParas.push(new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 0, after: 0 },
+                                children: [new TextRun({ text: w.extraNote || w.repoId || '—', size: 20, font: 'Times New Roman' })]
+                            }));
                         }
+
                         const repoPrefix = (w.repoId && cat.mode === 'sheets') ? `${w.repoId}. ` : '';
-                        const fullText = `${repoPrefix}${w.description}${w.doi ? ` DOI: https://doi.org/${w.doi}` : ''}${w.url ? ` URL: ${w.url}` : ''}`;
+                        const descParas = [
+                            new Paragraph({
+                                alignment: AlignmentType.LEFT,
+                                spacing: { before: 0, after: 0 },
+                                children: [
+                                    ...(repoPrefix ? [new TextRun({ text: repoPrefix, bold: true, size: 20, font: 'Times New Roman' })] : []),
+                                    new TextRun({ text: w.description || '', size: 20, font: 'Times New Roman' })
+                                ]
+                            })
+                        ];
+                        if (w.doi) {
+                            descParas.push(new Paragraph({
+                                alignment: AlignmentType.LEFT,
+                                spacing: { before: 0, after: 0 },
+                                children: [
+                                    new TextRun({ text: 'DOI: ', size: 20, font: 'Times New Roman' }),
+                                    new TextRun({ text: `https://doi.org/${w.doi}`, color: '0563C1', underline: {}, size: 20, font: 'Times New Roman' })
+                                ]
+                            }));
+                        }
+                        if (w.url) {
+                            descParas.push(new Paragraph({
+                                alignment: AlignmentType.LEFT,
+                                spacing: { before: 0, after: 0 },
+                                children: [
+                                    new TextRun({ text: 'URL: ', size: 20, font: 'Times New Roman' }),
+                                    new TextRun({ text: w.url, color: '0563C1', underline: {}, size: 20, font: 'Times New Roman' })
+                                ]
+                            }));
+                        }
 
                         rows.push(new TableRow({
                             children: [
-                                makeCell(fullText),
-                                makeCell(coauthors),
-                                makeCell(sheetsText),
-                                makeCell(formatNum(myHours), { bold: true, align: AlignmentType.CENTER })
+                                makeCell(descParas, { width: w2[0], vAlign: AlignmentType.TOP }),
+                                makeCell(coauthorsParas, { width: w2[1], vAlign: AlignmentType.CENTER }),
+                                makeCell(sheetsParas, { width: w2[2], vAlign: AlignmentType.CENTER }),
+                                makeCell(formatNum(myHours), { align: AlignmentType.CENTER, width: w2[3] })
                             ]
                         }));
                     });
@@ -3888,84 +4062,143 @@
                 return rows;
             };
 
-            const worksTableRows = [
-                new TableRow({ children: [makeCell(`ІІ-й сем. (${m.year - 1}-${m.year} н.р.)`, { colSpan: 4, bold: true, shading: 'E5E7EB' })] }),
+            const tableS2Rows = [
+                new TableRow({ children: [makeCell(`ІІ-й сем (${m.labels.s2Label})`, { colSpan: 4, bold: true, align: AlignmentType.CENTER })] }),
                 new TableRow({
+                    tableHeader: true,
                     children: [
-                        makeCell('Репозиторій, стаття', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Співавтори', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Друковані аркуші', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Списано годин', { bold: true, align: AlignmentType.CENTER })
+                        makeCell('Репозиторій, стаття', { align: AlignmentType.CENTER, width: w2[0] }),
+                        makeCell('Співавтори', { align: AlignmentType.CENTER, width: w2[1] }),
+                        makeCell('Друковані аркуші', { align: AlignmentType.CENTER, width: w2[2] }),
+                        makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
                 ...buildWorkDocxRows(m.worksS2),
                 new TableRow({
                     children: [
-                        makeCell(`Всього за ІІ-й сем. (${m.year - 1}-${m.year} н.р.), год.`, { colSpan: 3, bold: true }),
-                        makeCell(formatNum(m.factS2), { bold: true, align: AlignmentType.CENTER })
+                        makeCell(`Всього за ІІ-й сем. (${m.labels.s2Label}), год.`, { colSpan: 3, bold: true }),
+                        makeSupCell(m.factS2, { bold: true, width: w2[3] })
                     ]
-                }),
-                new TableRow({ children: [makeCell(`І-й сем. (${m.year}-${m.year + 1} н.р.)`, { colSpan: 4, bold: true, shading: 'E5E7EB' })] }),
+                })
+            ];
+
+            const tableS1Rows = [
+                new TableRow({ children: [makeCell(`І-й сем (${m.labels.s1Label})`, { colSpan: 4, bold: true, align: AlignmentType.CENTER })] }),
                 new TableRow({
+                    tableHeader: true,
                     children: [
-                        makeCell('Репозиторій, стаття', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Співавтори', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Друковані аркуші', { bold: true, align: AlignmentType.CENTER }),
-                        makeCell('Списано годин', { bold: true, align: AlignmentType.CENTER })
+                        makeCell('Репозиторій, стаття', { align: AlignmentType.CENTER, width: w2[0] }),
+                        makeCell('Співавтори', { align: AlignmentType.CENTER, width: w2[1] }),
+                        makeCell('Друковані аркуші', { align: AlignmentType.CENTER, width: w2[2] }),
+                        makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
                 ...buildWorkDocxRows(m.worksS1),
                 new TableRow({
                     children: [
-                        makeCell(`Всього за І-й сем. (${m.year}-${m.year + 1} н.р.), год.`, { colSpan: 3, bold: true }),
-                        makeCell(formatNum(m.factS1), { bold: true, align: AlignmentType.CENTER })
+                        makeCell(`Всього за І-й сем. (${m.labels.s1Label}), год.`, { colSpan: 3, bold: true }),
+                        makeSupCell(m.factS1, { bold: true, width: w2[3] })
                     ]
                 }),
                 new TableRow({
                     children: [
                         makeCell(`Всього за ${m.year} рік, год.`, { colSpan: 3, bold: true }),
-                        makeCell(formatNum(m.factYear), { bold: true, align: AlignmentType.CENTER })
+                        makeSupCell(m.factYear, { bold: true, width: w2[3] })
                     ]
                 })
             ];
 
-            const nameParts = m.user.fullName.split(' ');
+            const nameParts = (m.user.fullName || '').trim().split(/\s+/);
             const sigTeacherName = nameParts.length >= 2 ? `${nameParts[1]} ${nameParts[0].toUpperCase()}` : m.user.fullName;
+
+            const sigRows = [
+                ['Викладач', sigTeacherName],
+                [s.headRole || 'Завідувач кафедри', s.headName || ''],
+                [s.viceRole || 'Заступник директора ННІ економіки та управління з наукової роботи', s.viceName || ''],
+                [s.dirRole || 'Директор ННІ економіки та управління', s.dirName || '']
+            ].flatMap(([role, person], idx, arr) => {
+                const r = new TableRow({
+                    children: [
+                        makeCell(role, { noBorder: true, size: 22, width: cm(12.5), margins: { top: 40, bottom: 40, left: 0, right: 80 } }),
+                        makeCell(person, { noBorder: true, size: 22, width: cm(4.5), align: AlignmentType.RIGHT, margins: { top: 40, bottom: 40, left: 80, right: 0 } })
+                    ]
+                });
+                if (idx < arr.length - 1) {
+                    return [r, new TableRow({
+                        children: [
+                            makeCell('', { noBorder: true, size: 12, width: cm(12.5), margins: { top: 40, bottom: 40, left: 0, right: 0 } }),
+                            makeCell('', { noBorder: true, size: 12, width: cm(4.5), margins: { top: 40, bottom: 40, left: 0, right: 0 } })
+                        ]
+                    })];
+                }
+                return [r];
+            });
 
             const doc = new Document({
                 sections: [{
+                    properties: {
+                        page: {
+                            size: { width: cm(21.0), height: cm(29.7) },
+                            margin: { top: cm(1.5), bottom: cm(2.0), left: cm(2.0), right: cm(2.0) }
+                        }
+                    },
                     children: [
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
+                            spacing: { before: 0, after: 40 },
                             children: [new TextRun({ text: 'ЗВІТ', bold: true, size: 24, font: 'Times New Roman' })]
                         }),
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
-                            children: [new TextRun({ text: `про виконання наукового навантаження ${getPositionGenitive(m.plan.position || m.user.position)} кафедри ${s.deptGenitive || m.user.dept}`, bold: true, size: 24, font: 'Times New Roman' })]
+                            spacing: { before: 0, after: 40 },
+                            children: [new TextRun({ text: `про виконання наукового навантаження ${getPositionGenitive(m.plan.position || m.user.position)} кафедри`, bold: true, size: 26, font: 'Times New Roman' })]
                         }),
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
-                            children: [new TextRun({ text: `${m.user.fullName}`, bold: true, size: 24, font: 'Times New Roman' })]
+                            spacing: { before: 0, after: 40 },
+                            children: [new TextRun({ text: `${s.deptGenitive || m.user.dept}`, bold: true, size: 26, font: 'Times New Roman' })]
                         }),
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
-                            spacing: { after: 200 },
+                            spacing: { before: 0, after: 40 },
+                            children: [new TextRun({ text: `${m.user.fullName}`, bold: true, size: 26, font: 'Times New Roman' })]
+                        }),
+                        new Paragraph({
+                            alignment: AlignmentType.CENTER,
+                            spacing: { before: 0, after: 180 },
                             children: [new TextRun({ text: `з 01.01.${m.year} р. по 31.12.${m.year} р.`, bold: true, size: 24, font: 'Times New Roman' })]
                         }),
                         new Table({
-                            width: { size: 100, type: WidthType.PERCENTAGE },
+                            width: { size: cm(17.0), type: WidthType.DXA },
+                            layout: TableLayoutType.FIXED,
                             rows: summaryRows
                         }),
-                        new Paragraph({ text: '', spacing: { after: 200 } }),
+                        new Paragraph({ text: '', spacing: { before: 120, after: 120 } }),
                         new Table({
-                            width: { size: 100, type: WidthType.PERCENTAGE },
-                            rows: worksTableRows
+                            width: { size: cm(17.0), type: WidthType.DXA },
+                            layout: TableLayoutType.FIXED,
+                            rows: tableS2Rows
                         }),
-                        new Paragraph({ text: '', spacing: { after: 240 } }),
-                        new Paragraph({ children: [new TextRun({ text: `Викладач: ${sigTeacherName}`, size: 24, font: 'Times New Roman' })] }),
-                        new Paragraph({ children: [new TextRun({ text: `${s.headRole || 'Завідувач кафедри'}: ${s.headName || ''}`, size: 24, font: 'Times New Roman' })] }),
-                        new Paragraph({ children: [new TextRun({ text: `${s.viceRole || 'Заступник директора ННІ з наукової роботи'}: ${s.viceName || ''}`, size: 24, font: 'Times New Roman' })] }),
-                        new Paragraph({ children: [new TextRun({ text: `${s.dirRole || 'Директор ННІ'}: ${s.dirName || ''}`, size: 24, font: 'Times New Roman' })] })
+                        new Paragraph({ text: '', spacing: { before: 120, after: 120 } }),
+                        new Table({
+                            width: { size: cm(17.0), type: WidthType.DXA },
+                            layout: TableLayoutType.FIXED,
+                            rows: tableS1Rows
+                        }),
+                        new Paragraph({ text: '', spacing: { before: 180, after: 120 } }),
+                        new Table({
+                            width: { size: cm(17.0), type: WidthType.DXA },
+                            layout: TableLayoutType.FIXED,
+                            borders: {
+                                top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                                bottom: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                                left: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                                right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                                insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+                                insideVertical: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+                            },
+                            rows: sigRows
+                        })
                     ]
                 }]
             });
