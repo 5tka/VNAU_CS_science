@@ -58,6 +58,14 @@
             font-weight: bold;
             background-color: #f9fafb;
         }
+        .editor-tool-btn { display:inline-flex; align-items:center; justify-content:center; min-width:32px; height:32px; padding:0 7px; border:1px solid transparent; border-radius:8px; color:#475569; background:#fff; transition:background .15s,border-color .15s; }
+        .editor-tool-btn:hover { background:#f0fdf4; border-color:#bbf7d0; color:#166534; }
+        #work-description-editor:empty::before { content:attr(data-placeholder); color:#94a3b8; pointer-events:none; }
+        #work-description-editor p { margin:0 0 .35rem; }
+        #work-description-editor ul, #work-description-editor ol { padding-left:1.5rem; margin:.25rem 0; }
+        #work-description-editor ul { list-style:disc; }
+        #work-description-editor ol { list-style:decimal; }
+        .citation-item-card textarea { min-height:76px; }
         /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -696,6 +704,10 @@
 
 
 
+    <button id="quick-add-work-btn" type="button" onclick="openWorkModal()" title="Додати наукову роботу" aria-label="Додати наукову роботу" class="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-vnau-700 text-white shadow-xl shadow-emerald-900/20 transition hover:scale-105 hover:bg-vnau-800 focus:outline-none focus:ring-4 focus:ring-vnau-200">
+        <i data-lucide="plus" class="h-7 w-7"></i>
+    </button>
+
     <!-- MODAL: ADD / EDIT SCIENTIFIC WORK -->
     <div id="work-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
@@ -755,10 +767,55 @@
                     </div>
                 </div>
 
-                <!-- Row 3: Bibliographic Description / Title -->
-                <div>
+                <!-- Row 3: Rich bibliographic description -->
+                <div id="description-editor-wrapper" class="space-y-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1" id="label-description">Бібліографічний опис / Назва роботи *</label>
-                    <textarea id="work-description" rows="3" placeholder="Введіть повний бібліографічний опис публікації, назву свідоцтва, вебінару або список процитованих джерел..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-vnau-600 focus:outline-none"></textarea>
+                    <div class="flex flex-wrap items-center gap-1.5 rounded-t-xl border border-slate-200 bg-slate-50 p-2">
+                        <select id="desc-font-family" title="Шрифт" onchange="applyDescriptionFontFamily(this.value)" class="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs">
+                            <option value="Times New Roman">Times New Roman</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Calibri">Calibri</option>
+                            <option value="Georgia">Georgia</option>
+                        </select>
+                        <select id="desc-font-size" title="Розмір шрифту" onchange="applyDescriptionFontSize(this.value)" class="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs">
+                            <option value="10">10 pt</option><option value="11">11 pt</option><option value="12" selected>12 pt</option>
+                            <option value="14">14 pt</option><option value="16">16 pt</option><option value="18">18 pt</option>
+                            <option value="20">20 pt</option>
+                        </select>
+                        <span class="mx-0.5 h-5 w-px bg-slate-300"></span>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="applyDescriptionCommand('bold')" title="Жирний" class="editor-tool-btn"><i data-lucide="bold" class="w-4 h-4"></i></button>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="applyDescriptionCommand('italic')" title="Курсив" class="editor-tool-btn"><i data-lucide="italic" class="w-4 h-4"></i></button>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="applyDescriptionCommand('underline')" title="Підкреслення" class="editor-tool-btn"><i data-lucide="underline" class="w-4 h-4"></i></button>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="applyDescriptionCommand('strikeThrough')" title="Закреслення" class="editor-tool-btn"><i data-lucide="strikethrough" class="w-4 h-4"></i></button>
+                        <span class="mx-0.5 h-5 w-px bg-slate-300"></span>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="applyDescriptionCommand('justifyLeft')" title="Вирівняти ліворуч" class="editor-tool-btn"><i data-lucide="align-left" class="w-4 h-4"></i></button>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="applyDescriptionCommand('justifyCenter')" title="По центру" class="editor-tool-btn"><i data-lucide="align-center" class="w-4 h-4"></i></button>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="applyDescriptionCommand('justifyRight')" title="Вирівняти праворуч" class="editor-tool-btn"><i data-lucide="align-right" class="w-4 h-4"></i></button>
+                        <label title="Колір тексту" class="editor-tool-btn cursor-pointer"><i data-lucide="palette" class="w-4 h-4"></i><input type="color" value="#1f2937" onchange="applyDescriptionColor(this.value)" class="ml-1 h-4 w-4 cursor-pointer border-0 bg-transparent p-0"></label>
+                        <select id="desc-case-select" title="Змінити регістр" onchange="transformDescriptionCase(this.value); this.value=''" class="h-8 rounded-lg border border-slate-300 bg-white px-2 text-xs">
+                            <option value="">Регістр</option><option value="upper">ВЕРХНІЙ</option><option value="lower">нижній</option><option value="title">Кожне Слово</option><option value="sentence">Перше речення</option>
+                        </select>
+                        <button type="button" onmousedown="event.preventDefault()" onclick="clearDescriptionFormatting()" title="Очистити форматування" class="editor-tool-btn"><i data-lucide="remove-formatting" class="w-4 h-4"></i></button>
+                    </div>
+                    <div id="work-description-editor" contenteditable="true" role="textbox" aria-multiline="true" oninput="syncDescriptionEditor()" onkeyup="rememberDescriptionSelection()" onmouseup="rememberDescriptionSelection()" class="min-h-[150px] max-h-[360px] overflow-y-auto rounded-b-xl border border-t-0 border-slate-200 bg-white px-3 py-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-vnau-600" style="font-family:'Times New Roman';font-size:12pt" data-placeholder="Введіть бібліографічний опис публікації або назву наукової роботи..."></div>
+                    <textarea id="work-description" class="hidden" aria-hidden="true"></textarea>
+                    <p class="text-[11px] text-slate-500">Форматування збережеться у записі та переноситиметься до Word.</p>
+                </div>
+
+                <!-- Multiple cited sources (only for citation category) -->
+                <div id="citation-items-wrapper" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-900">Джерела, у яких процитовано статті НПП ВНАУ</h4>
+                            <p class="text-xs text-slate-600">Кожне джерело — окремий запис. За одне посилання нараховується 20 годин.</p>
+                        </div>
+                        <button type="button" onclick="addCitationItem()" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Додати джерело</button>
+                    </div>
+                    <div id="citation-items-container" class="space-y-2"></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200 pt-3 text-sm">
+                        <span id="citation-total-summary" class="font-semibold text-indigo-900">0 посилань × 20 год = 0 год.</span>
+                        <span class="text-xs text-slate-600">Години розподіляються між авторами у відсотках.</span>
+                    </div>
                 </div>
 
                 <!-- Dynamic Metrics Row (Sheets / Citations Count / H-index / Rate) -->
@@ -793,6 +850,12 @@
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                        <div class="col-span-6">Автор</div>
+                        <div class="col-span-3" id="coauthors-share-heading">Частка / д.а.</div>
+                        <div class="col-span-2">Години</div>
+                        <div class="col-span-1"></div>
+                    </div>
                     <!-- Datalist for quick autocomplete of known authors across departments -->
                     <datalist id="known-authors-datalist">
                         <!-- Populated via JS -->
@@ -2027,6 +2090,8 @@
                 if (kpiSection) kpiSection.classList.toggle('hidden', !showOverview);
                 if (verificationSection) verificationSection.classList.toggle('hidden', !showOverview);
 
+                const quickAddButton = document.getElementById('quick-add-work-btn');
+                if (quickAddButton) quickAddButton.classList.toggle('hidden', tabId !== 'works');
                 if (tabId === 'planning') loadPlanningForm();
                 if (tabId === 'categories') renderCategoriesTab();
                 if (tabId === 'preview') renderOfficialDocPreview();
@@ -2689,11 +2754,14 @@
 
                         const coauthorsBadges = (work.authors || []).map(a => {
                             const isMe = isAuthorMatch(a.name, m.user);
-                            const unitStr = cat.mode === 'sheets' ? `${formatNum(a.share)} д.а.` : `${formatNum(a.hours)} год.`;
+                            const unitStr = cat.mode === 'sheets' ? `${formatNum(a.share)} д.а.` : (cat.mode === 'citations' && Number(work.citationAllocationVersion || 0) >= 2 ? `${formatNum(a.share)}% · ${formatNum(a.hours)} год.` : `${formatNum(a.hours)} год.`);
                             return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] ${isMe ? 'bg-vnau-100 text-vnau-900 font-semibold border border-vnau-300' : 'bg-slate-100 text-slate-600'}">
-                                ${a.name} (${unitStr})
+                                ${escapeCategoryHtml(a.name)} (${unitStr})
                             </span>`;
                         }).join('');
+                        const descriptionMarkup = cat.mode === 'citations' && Array.isArray(work.citationItems) && work.citationItems.length
+                            ? `<ol class="list-decimal pl-5 space-y-1 text-sm text-slate-700">${work.citationItems.map(item => `<li>${escapeCategoryHtml(typeof item === 'string' ? item : item.description || '')}</li>`).join('')}</ol>`
+                            : (work.descriptionHtml ? sanitizeRichDescriptionHtml(work.descriptionHtml) : escapeCategoryHtml(work.description || '').replace(/\n/g, '<br>'));
 
                         return `
                             <div class="p-4 sm:p-5 hover:bg-slate-50/80 transition flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -2707,7 +2775,7 @@
                                         ${work.extraNote ? `<span class="text-xs text-slate-500 italic">${work.extraNote}</span>` : ''}
                                     </div>
 
-                                    <p class="text-sm text-slate-800 leading-relaxed">${work.description}</p>
+                                    <div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>
 
                                     ${(work.doi || work.url) ? `
                                         <div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">
@@ -2763,6 +2831,354 @@
         // =========================================================================
         // 8. ADD / EDIT SCIENTIFIC WORK MODAL LOGIC
         // =========================================================================
+        // Rich bibliographic description editor. Plain text remains in #work-description
+        // for compatibility with search, Google Sheets and older records.
+        function escapeRichHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function sanitizeRichDescriptionHtml(html) {
+            const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
+            const allowedTags = new Set(['P','DIV','SPAN','BR','B','STRONG','I','EM','U','S','STRIKE','SUB','SUP','UL','OL','LI']);
+            const allowedFonts = new Set(['Times New Roman','Arial','Calibri','Georgia']);
+            function cleanNode(node) {
+                if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.nodeValue || '');
+                if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
+                const tag = node.tagName;
+                const children = Array.from(node.childNodes).map(cleanNode);
+                if (!allowedTags.has(tag)) {
+                    const fragment = document.createDocumentFragment();
+                    children.forEach(child => fragment.appendChild(child));
+                    return fragment;
+                }
+                const el = document.createElement(tag.toLowerCase());
+                const fontFamily = (node.style.fontFamily || '').replace(/["']/g, '').split(',')[0].trim();
+                if (allowedFonts.has(fontFamily)) el.style.fontFamily = fontFamily;
+                const fontSize = (node.style.fontSize || '').trim();
+                const sizeMatch = fontSize.match(/^(\d+(?:\.\d+)?)pt$/i);
+                if (sizeMatch && Number(sizeMatch[1]) >= 8 && Number(sizeMatch[1]) <= 48) el.style.fontSize = `${Number(sizeMatch[1])}pt`;
+                const color = (node.style.color || '').trim();
+                if (/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(color)) el.style.color = color;
+                const align = (node.style.textAlign || '').toLowerCase();
+                if (['left','center','right','justify'].includes(align)) el.style.textAlign = align;
+                children.forEach(child => el.appendChild(child));
+                return el;
+            }
+            const root = document.createElement('div');
+            Array.from(parsed.body.childNodes).map(cleanNode).forEach(node => root.appendChild(node));
+            return root.innerHTML;
+        }
+
+        function setDescriptionEditor(html = '', plainText = '') {
+            const editor = document.getElementById('work-description-editor');
+            const safeHtml = html ? sanitizeRichDescriptionHtml(html) : '';
+            if (editor) {
+                if (safeHtml) editor.innerHTML = safeHtml;
+                else if (plainText) editor.innerHTML = String(plainText).split(/\r?\n/).map(line => `<p>${escapeRichHtml(line)}</p>`).join('');
+                else editor.innerHTML = '';
+            }
+            syncDescriptionEditor();
+        }
+
+        function syncDescriptionEditor() {
+            const editor = document.getElementById('work-description-editor');
+            const target = document.getElementById('work-description');
+            if (editor && target) target.value = (editor.innerText || editor.textContent || '').replace(/\u00a0/g, ' ').trim();
+        }
+
+        function getDescriptionEditorHtml() {
+            const editor = document.getElementById('work-description-editor');
+            if (!editor) return '';
+            const wrapper = document.createElement('div');
+            ['fontFamily','fontSize','color','textAlign'].forEach(key => {
+                if (editor.style[key]) wrapper.style[key] = editor.style[key];
+            });
+            wrapper.innerHTML = editor.innerHTML;
+            return sanitizeRichDescriptionHtml(wrapper.innerHTML);
+        }
+
+        let savedDescriptionRange = null;
+        function rememberDescriptionSelection() {
+            const editor = document.getElementById('work-description-editor');
+            const selection = window.getSelection();
+            if (!editor || !selection || selection.rangeCount === 0) return;
+            const range = selection.getRangeAt(0);
+            if (editor.contains(range.commonAncestorContainer)) savedDescriptionRange = range.cloneRange();
+        }
+
+        function descriptionEditorSelection() {
+            const editor = document.getElementById('work-description-editor');
+            const selection = window.getSelection();
+            if (!editor || !selection) return null;
+            if (selection.rangeCount > 0) {
+                const current = selection.getRangeAt(0);
+                if (editor.contains(current.commonAncestorContainer) && !current.collapsed) {
+                    savedDescriptionRange = current.cloneRange();
+                    return { editor, selection, range: current };
+                }
+                if (editor.contains(current.commonAncestorContainer) && current.collapsed && (!savedDescriptionRange || savedDescriptionRange.collapsed)) {
+                    savedDescriptionRange = current.cloneRange();
+                    return { editor, selection, range: current };
+                }
+            }
+            if (savedDescriptionRange && editor.contains(savedDescriptionRange.commonAncestorContainer)) {
+                selection.removeAllRanges();
+                selection.addRange(savedDescriptionRange);
+                return { editor, selection, range: selection.getRangeAt(0) };
+            }
+            return null;
+        }
+
+        function wrapDescriptionSelection(styleMap) {
+            const ctx = descriptionEditorSelection();
+            if (!ctx || ctx.range.collapsed) {
+                const editor = document.getElementById('work-description-editor');
+                if (editor) Object.assign(editor.style, styleMap);
+                return;
+            }
+            const span = document.createElement('span');
+            Object.assign(span.style, styleMap);
+            try {
+                span.appendChild(ctx.range.extractContents());
+                ctx.range.insertNode(span);
+                ctx.selection.removeAllRanges();
+                const nextRange = document.createRange();
+                nextRange.selectNodeContents(span);
+                ctx.selection.addRange(nextRange);
+                savedDescriptionRange = nextRange.cloneRange();
+            } catch (err) {
+                console.warn('Description formatting selection:', err);
+            }
+            syncDescriptionEditor();
+        }
+
+        function applyDescriptionCommand(command, value = null) {
+            const editor = document.getElementById('work-description-editor');
+            if (!editor) return;
+            editor.focus();
+            document.execCommand(command, false, value);
+            syncDescriptionEditor();
+        }
+
+        function applyDescriptionFontFamily(font) {
+            if (!font) return;
+            const allowed = ['Times New Roman','Arial','Calibri','Georgia'];
+            if (!allowed.includes(font)) return;
+            const editor = document.getElementById('work-description-editor');
+            if (editor) editor.focus();
+            wrapDescriptionSelection({fontFamily: font});
+            syncDescriptionEditor();
+        }
+
+        function applyDescriptionFontSize(size) {
+            const n = Number(size);
+            if (!Number.isFinite(n) || n < 8 || n > 48) return;
+            const editor = document.getElementById('work-description-editor');
+            if (editor) editor.focus();
+            wrapDescriptionSelection({fontSize: `${n}pt`});
+            syncDescriptionEditor();
+        }
+
+        function applyDescriptionColor(color) {
+            if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+            const editor = document.getElementById('work-description-editor');
+            if (editor) editor.focus();
+            wrapDescriptionSelection({color});
+            syncDescriptionEditor();
+        }
+
+        function transformDescriptionCase(mode) {
+            if (!mode) return;
+            const editor = document.getElementById('work-description-editor');
+            if (!editor) return;
+            editor.focus();
+            const ctx = descriptionEditorSelection();
+            const transform = text => {
+                if (mode === 'upper') return text.toLocaleUpperCase('uk-UA');
+                if (mode === 'lower') return text.toLocaleLowerCase('uk-UA');
+                if (mode === 'title') return text.toLocaleLowerCase('uk-UA').replace(/(^|[\s([{«„])([\p{L}])/gu, (m, p1, p2) => p1 + p2.toLocaleUpperCase('uk-UA'));
+                if (mode === 'sentence') return text.toLocaleLowerCase('uk-UA').replace(/(^\s*[\p{L}]|[.!?]\s+[\p{L}])/gu, m => m.toLocaleUpperCase('uk-UA'));
+                return text;
+            };
+            if (ctx && !ctx.range.collapsed) {
+                const selected = ctx.range.toString();
+                ctx.range.deleteContents();
+                ctx.range.insertNode(document.createTextNode(transform(selected)));
+                ctx.selection.removeAllRanges();
+            } else {
+                const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+                const nodes = [];
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+                nodes.forEach(node => node.nodeValue = transform(node.nodeValue));
+            }
+            syncDescriptionEditor();
+        }
+
+        function clearDescriptionFormatting() {
+            const editor = document.getElementById('work-description-editor');
+            if (!editor) return;
+            editor.focus();
+            document.execCommand('removeFormat', false, null);
+            editor.querySelectorAll('span').forEach(span => {
+                if (!span.textContent.trim()) span.remove();
+                else if (!span.attributes.length && !span.style.cssText) span.replaceWith(...span.childNodes);
+            });
+            if (!window.getSelection()?.toString()) {
+                editor.style.fontFamily = 'Times New Roman';
+                editor.style.fontSize = '12pt';
+                editor.style.color = '#1f2937';
+                editor.style.textAlign = 'left';
+            }
+            syncDescriptionEditor();
+        }
+
+        function addCitationItem(value = '', programmatic = false) {
+            const container = document.getElementById('citation-items-container');
+            if (!container) return;
+            const index = container.querySelectorAll('.citation-item-card').length + 1;
+            const row = document.createElement('div');
+            row.className = 'citation-item-card rounded-lg border border-indigo-100 bg-white p-3 space-y-2';
+            row.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs font-semibold text-slate-700">Джерело <span class="citation-index">${index}</span></label>
+                    <button type="button" class="remove-citation-item rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Прибрати джерело"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+                </div>
+                <textarea class="citation-item-description w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Бібліографічний опис статті, у якій процитовано роботу НПП..."></textarea>`;
+            const textarea = row.querySelector('textarea');
+            textarea.value = value || '';
+            textarea.addEventListener('input', () => {
+                citationItemsTouched = true;
+                legacyCitationCountOverride = 0;
+                recalculateWorkHours();
+            });
+            row.querySelector('.remove-citation-item').addEventListener('click', () => {
+                citationItemsTouched = true;
+                legacyCitationCountOverride = 0;
+                row.remove();
+                renumberCitationItems();
+                recalculateWorkHours();
+            });
+            if (!programmatic) {
+                citationItemsTouched = true;
+                legacyCitationCountOverride = 0;
+            }
+            container.appendChild(row);
+            renumberCitationItems();
+            if (window.lucide) lucide.createIcons();
+            recalculateWorkHours();
+        }
+
+        function renumberCitationItems() {
+            document.querySelectorAll('#citation-items-container .citation-item-card').forEach((row, idx) => {
+                const label = row.querySelector('.citation-index');
+                if (label) label.textContent = String(idx + 1);
+            });
+        }
+
+        function setCitationItems(items = [], legacyCount = 0) {
+            const container = document.getElementById('citation-items-container');
+            if (!container) return;
+            container.innerHTML = '';
+            legacyCitationCountOverride = Number(legacyCount || 0);
+            citationItemsTouched = false;
+            (items || []).forEach(item => addCitationItem(typeof item === 'string' ? item : (item.description || ''), true));
+            if (!container.children.length) addCitationItem('', true);
+            recalculateWorkHours();
+        }
+
+        function getCitationItems() {
+            return Array.from(document.querySelectorAll('#citation-items-container .citation-item-description'))
+                .map(el => el.value.trim()).filter(Boolean);
+        }
+
+        function getCitationCount() {
+            const enteredCount = getCitationItems().length;
+            return !citationItemsTouched && legacyCitationCountOverride > enteredCount
+                ? legacyCitationCountOverride
+                : enteredCount;
+        }
+
+        function htmlDescriptionToDocxParagraphs(html, Paragraph, TextRun, AlignmentType) {
+            const safe = sanitizeRichDescriptionHtml(html || '');
+            if (!safe) return [];
+            const parsed = new DOMParser().parseFromString(safe, 'text/html');
+            const defaultStyle = { font: 'Times New Roman', size: 24, bold: false, italics: false, underline: undefined, strike: false, color: undefined, superScript: false, subScript: false };
+            const blocks = [];
+            const blockTags = new Set(['P','DIV','LI']);
+            function styleFor(node, inherited) {
+                const style = {...inherited};
+                if (node.nodeType !== Node.ELEMENT_NODE) return style;
+                const tag = node.tagName;
+                const textAlign = (node.style.textAlign || '').toLowerCase();
+                if (['left','center','right','justify'].includes(textAlign)) style.textAlign = textAlign;
+                if (tag === 'B' || tag === 'STRONG') style.bold = true;
+                if (tag === 'I' || tag === 'EM') style.italics = true;
+                if (tag === 'U') style.underline = {};
+                if (tag === 'S' || tag === 'STRIKE') style.strike = true;
+                if (tag === 'SUP') style.superScript = true;
+                if (tag === 'SUB') style.subScript = true;
+                const font = (node.style.fontFamily || '').replace(/["']/g, '').split(',')[0].trim();
+                if (font) style.font = font;
+                const size = (node.style.fontSize || '').match(/^(\d+(?:\.\d+)?)pt$/i);
+                if (size) style.size = Math.round(Number(size[1]) * 2);
+                const color = (node.style.color || '').trim();
+                if (/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(color)) { const hex = color.slice(1); style.color = (hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex).toUpperCase(); }
+                return style;
+            }
+            function collectRuns(node, inherited, out) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    if (node.nodeValue) out.push(new TextRun({text: node.nodeValue, ...inherited}));
+                    return;
+                }
+                if (node.nodeType !== Node.ELEMENT_NODE) return;
+                if (node.tagName === 'BR') { out.push(new TextRun({text: '', break: 1})); return; }
+                const nextStyle = styleFor(node, inherited);
+                Array.from(node.childNodes).forEach(child => collectRuns(child, nextStyle, out));
+            }
+            function addParagraph(node, inheritedStyle, isListItem = false) {
+                const paragraphStyle = styleFor(node, inheritedStyle);
+                const runs = [];
+                Array.from(node.childNodes).forEach(child => collectRuns(child, paragraphStyle, runs));
+                if (!runs.length) runs.push(new TextRun({text: '', font: paragraphStyle.font, size: paragraphStyle.size}));
+                const align = (node.style?.textAlign || inheritedStyle.textAlign || '').toLowerCase();
+                const alignment = align === 'center' ? AlignmentType.CENTER : align === 'right' ? AlignmentType.RIGHT : align === 'justify' ? (AlignmentType.JUSTIFIED || AlignmentType.BOTH || AlignmentType.LEFT) : AlignmentType.LEFT;
+                blocks.push(new Paragraph({alignment, bullet: isListItem ? {indent: 360} : undefined, spacing: {before: 0, after: 0, line: 240}, children: runs}));
+            }
+            function walkContainer(container, inheritedStyle = defaultStyle) {
+                let inlineNodes = [];
+                const flushInline = () => {
+                    if (!inlineNodes.length) return;
+                    const runs = [];
+                    inlineNodes.forEach(node => collectRuns(node, inheritedStyle, runs));
+                    if (runs.length) blocks.push(new Paragraph({alignment: AlignmentType.LEFT, spacing: {before: 0, after: 0, line: 240}, children: runs}));
+                    inlineNodes = [];
+                };
+                Array.from(container.childNodes).forEach(node => {
+                    if (node.nodeType === Node.ELEMENT_NODE && (blockTags.has(node.tagName) || node.tagName === 'UL' || node.tagName === 'OL')) {
+                        flushInline();
+                        const blockStyle = styleFor(node, inheritedStyle);
+                        const hasNestedBlocks = Array.from(node.children || []).some(child => blockTags.has(child.tagName) || child.tagName === 'UL' || child.tagName === 'OL');
+                        if (node.tagName === 'UL' || node.tagName === 'OL' || (node.tagName === 'DIV' && hasNestedBlocks)) {
+                            walkContainer(node, blockStyle);
+                        } else {
+                            addParagraph(node, inheritedStyle, node.tagName === 'LI');
+                        }
+                    } else if (node.nodeType === Node.TEXT_NODE && !node.nodeValue.trim()) {
+                        // Ignore formatting-only whitespace between block elements.
+                    } else {
+                        inlineNodes.push(node);
+                    }
+                });
+                flushInline();
+            }
+            walkContainer(parsed.body, defaultStyle);
+            return blocks.length ? blocks : [new Paragraph({children:[new TextRun({text: parsed.body.textContent || '', ...defaultStyle})]})];
+        }
+
+        let workFormCategoryMode = null;
+        let legacyCitationCountOverride = 0;
+        let citationItemsTouched = false;
+
         function openWorkModal(defaultSemester = null) {
             if (!appState.users || appState.users.length === 0) {
                 showToast('Спочатку створіть профіль викладача.', 'warning');
@@ -2782,17 +3198,20 @@
             document.getElementById('work-doi').value = '';
             document.getElementById('work-repo-id').value = '';
             document.getElementById('work-url').value = '';
-            document.getElementById('work-description').value = '';
             document.getElementById('work-total-sheets').value = '';
             document.getElementById('work-extra-note').value = '';
-
+            setDescriptionEditor('', '');
+            document.getElementById('citation-items-container').innerHTML = '';
+            legacyCitationCountOverride = 0;
+            citationItemsTouched = false;
+            workFormCategoryMode = null;
             onWorkCategoryChange();
 
             const user = getActiveUser();
             const container = document.getElementById('coauthors-rows-container');
             container.innerHTML = '';
-            addCoauthorRow(user.shortName, 1.0, 200);
-
+            const initialCategory = activeCategories.find(c => c.id === preferredCategory.id) || preferredCategory;
+            addCoauthorRow(user.shortName, initialCategory.mode === 'citations' ? 100 : 1.0, 0);
             document.getElementById('work-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -2800,7 +3219,6 @@
         function editWork(workId) {
             const work = appState.works.find(w => w.id === workId);
             if (!work) return;
-
             document.getElementById('work-edit-id').value = work.id;
             document.getElementById('work-modal-title').textContent = 'Редагувати науковий запис';
             const categorySelect = document.getElementById('work-category');
@@ -2818,18 +3236,38 @@
             document.getElementById('work-doi').value = work.doi || '';
             document.getElementById('work-repo-id').value = work.repoId || '';
             document.getElementById('work-url').value = work.url || '';
-            document.getElementById('work-description').value = work.description || '';
-            document.getElementById('work-total-sheets').value = work.totalMetric || '';
             document.getElementById('work-extra-note').value = work.extraNote || '';
-
+            setDescriptionEditor(work.descriptionHtml || '', work.description || '');
+            document.getElementById('citation-items-container').innerHTML = '';
+            workFormCategoryMode = null;
             onWorkCategoryChange(work.hourRate);
 
-            const container = document.getElementById('coauthors-rows-container');
-            container.innerHTML = '';
-            (work.authors || []).forEach(a => {
-                addCoauthorRow(a.name, a.share, a.hours);
-            });
-
+            if (getWorkCategories().find(c => c.id === work.categoryId)?.mode === 'citations') {
+                let items = Array.isArray(work.citationItems) ? work.citationItems : [];
+                if (!items.length && work.description) {
+                    items = String(work.description).split(/\r?\n/).map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
+                }
+                const hasStructuredItems = Array.isArray(work.citationItems) && work.citationItems.length > 0;
+                setCitationItems(items, hasStructuredItems ? items.length : Number(work.totalMetric || items.length));
+                const totalHours = Number(work.totalMetric || 0) * Number(work.hourRate || 20);
+                const version2 = Number(work.citationAllocationVersion || 0) >= 2;
+                const authors = (work.authors || []).map(a => {
+                    const percentage = version2 ? Number(a.share || 0) : (totalHours > 0 ? Number(a.hours || 0) / totalHours * 100 : 0);
+                    return {...a, share: Math.round(percentage * 100) / 100};
+                });
+                const container = document.getElementById('coauthors-rows-container');
+                container.innerHTML = '';
+                authors.forEach(a => addCoauthorRow(a.name, a.share, a.hours));
+                if (!authors.length) addCoauthorRow(getActiveUser().shortName, 100, 0);
+                recalculateWorkHours();
+            } else {
+                const container = document.getElementById('coauthors-rows-container');
+                container.innerHTML = '';
+                (work.authors || []).forEach(a => addCoauthorRow(a.name, a.share, a.hours));
+            }
+            const editedCategory = getWorkCategories().find(c => c.id === work.categoryId);
+            if (editedCategory?.mode === 'citations') recalculateWorkHours();
+            else document.getElementById('work-total-sheets').value = work.totalMetric || '';
             document.getElementById('work-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -2849,12 +3287,24 @@
             const categories = getWorkCategories();
             const catId = document.getElementById('work-category').value;
             const cat = categories.find(c => c.id === catId) || categories[0];
+            if (!cat) return;
+            const previousMode = workFormCategoryMode;
+            const isCitations = cat.mode === 'citations';
             document.getElementById('doi-fetch-box').style.display = cat.showDoi ? 'flex' : 'none';
             document.getElementById('label-repo').textContent = cat.repoLabel;
+            document.getElementById('description-editor-wrapper').classList.toggle('hidden', isCitations);
+            document.getElementById('citation-items-wrapper').classList.toggle('hidden', !isCitations);
 
             const totalWrapper = document.getElementById('metric-total-wrapper');
+            const shareHeading = document.getElementById('coauthors-share-heading');
+            if (shareHeading) shareHeading.textContent = cat.mode === 'citations' ? 'Частка, %' : (cat.mode === 'sheets' ? 'Частка, д.а.' : 'Частка / години');
+            const totalInput = document.getElementById('work-total-sheets');
             const rateInput = document.getElementById('work-hour-rate');
             rateInput.value = overrideRate !== null ? overrideRate : cat.defaultRate;
+            totalInput.readOnly = isCitations;
+            rateInput.readOnly = isCitations;
+            totalInput.classList.toggle('bg-slate-100', isCitations);
+            rateInput.classList.toggle('bg-slate-100', isCitations);
 
             if (cat.mode === 'sheets') {
                 totalWrapper.style.display = 'block';
@@ -2862,13 +3312,35 @@
                 document.getElementById('label-metric-rate').textContent = 'Норма часу (год за 1 д.а.)';
             } else if (cat.mode === 'citations') {
                 totalWrapper.style.display = 'block';
-                document.getElementById('label-metric-total').textContent = 'Кількість посилань';
-                document.getElementById('label-metric-rate').textContent = 'Годин за 1 посилання';
+                document.getElementById('label-metric-total').textContent = 'Кількість джерел';
+                document.getElementById('label-metric-rate').textContent = 'Годин за одне посилання';
+                if (!document.querySelector('#citation-items-container .citation-item-card')) addCitationItem('', true);
+                if (previousMode !== 'citations') {
+                    const rows = Array.from(document.querySelectorAll('.coauthor-row'));
+                    const currentTotal = rows.reduce((sum, row) => sum + Number(row.querySelector('.co-share')?.value || 0), 0);
+                    rows.forEach((row, idx) => {
+                        const input = row.querySelector('.co-share');
+                        const current = Number(input?.value || 0);
+                        if (input) input.value = currentTotal > 0 ? (current / currentTotal * 100).toFixed(2).replace(/\.00$/, '') : (idx === 0 ? '100' : '0');
+                    });
+                }
             } else {
                 totalWrapper.style.display = 'none';
                 document.getElementById('label-metric-rate').textContent = 'Базова кількість годин';
             }
-
+            if (previousMode === 'citations' && cat.mode !== 'citations') {
+                document.querySelectorAll('.coauthor-row').forEach(row => {
+                    const shareInput = row.querySelector('.co-share');
+                    const hourInput = row.querySelector('.co-hours');
+                    if (cat.mode === 'sheets') {
+                        shareInput.value = (Number(shareInput.value || 0) / 100).toFixed(3).replace(/\.000$/, '').replace(/0+$/, '').replace(/\.$/, '');
+                    } else {
+                        shareInput.value = '';
+                        hourInput.value = '';
+                    }
+                });
+            }
+            workFormCategoryMode = cat.mode;
             recalculateWorkHours();
         }
 
@@ -2877,28 +3349,61 @@
             const catId = document.getElementById('work-category').value;
             const cat = categories.find(c => c.id === catId) || categories[0];
             const sharePlaceholder = cat.mode === 'sheets' ? 'Частка д.а. (напр. 0.5)' :
-                                     cat.mode === 'citations' ? 'К-сть посилань' : 'Коеф. / Частка';
-
+                                     cat.mode === 'citations' ? 'Частка, %' : 'Коеф. / Частка';
+            const shareLabel = cat.mode === 'citations' ? '%' : (cat.mode === 'sheets' ? 'д.а.' : 'частка');
+            if (cat.mode === 'citations' && !name && share === '') {
+                const existingRows = Array.from(document.querySelectorAll('.coauthor-row'));
+                const newCount = existingRows.length + 1;
+                const evenShare = Math.floor((100 / newCount) * 100) / 100;
+                let assigned = 0;
+                existingRows.forEach((existingRow, idx) => {
+                    const value = idx === existingRows.length - 1 ? round2(100 - assigned - evenShare) : evenShare;
+                    existingRow.querySelector('.co-share').value = value;
+                    assigned += value;
+                });
+                share = round2(100 - assigned);
+            }
             const row = document.createElement('div');
             row.className = 'coauthor-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
             row.innerHTML = `
                 <div class="col-span-6 sm:col-span-6">
-                    <input type="text" list="known-authors-datalist" value="${name}" placeholder="П.І.Б. автора (будь-яка кафедра)" class="co-name w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
+                    <input type="text" list="known-authors-datalist" value="${escapeCategoryHtml(name)}" placeholder="П.І.Б. автора" class="co-name w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
                 </div>
                 <div class="col-span-3 sm:col-span-3">
-                    <input type="number" step="0.001" value="${share}" oninput="recalculateWorkHours()" placeholder="${sharePlaceholder}" class="co-share w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center">
+                    <input type="number" min="0" step="${cat.mode === 'citations' ? '0.01' : '0.001'}" value="${share}" oninput="recalculateWorkHours()" placeholder="${sharePlaceholder}" class="co-share w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center">
                 </div>
                 <div class="col-span-2 sm:col-span-2">
-                    <input type="number" step="0.1" value="${hours}" placeholder="Год." class="co-hours w-full px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center">
+                    <input type="number" step="0.1" value="${hours}" placeholder="Год." readonly class="co-hours w-full px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center">
                 </div>
                 <div class="col-span-1 flex justify-end">
-                    <button type="button" onclick="this.closest('.coauthor-row').remove(); recalculateWorkHours();" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg">
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
+                    <button type="button" onclick="removeCoauthorRow(this)" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg" title="Прибрати автора"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
                 </div>
-            `;
+                <div class="col-span-12 -mt-1 px-1 text-[10px] text-slate-400">Частка ${shareLabel} · автоматично нараховано годин</div>`;
             document.getElementById('coauthors-rows-container').appendChild(row);
             if (window.lucide) lucide.createIcons();
+            recalculateWorkHours();
+        }
+
+        function removeCoauthorRow(button) {
+            const row = button?.closest('.coauthor-row');
+            if (row) row.remove();
+            const category = getWorkCategories().find(c => c.id === document.getElementById('work-category').value);
+            if (category?.mode === 'citations') {
+                const remaining = Array.from(document.querySelectorAll('.coauthor-row'));
+                const total = remaining.reduce((sum, item) => sum + Number(item.querySelector('.co-share')?.value || 0), 0);
+                if (remaining.length) {
+                    let allocated = 0;
+                    remaining.forEach((item, idx) => {
+                        const input = item.querySelector('.co-share');
+                        const oldShare = Number(input.value || 0);
+                        const nextShare = idx === remaining.length - 1
+                            ? round2(100 - allocated)
+                            : (total > 0 ? round2(oldShare / total * 100) : round2(100 / remaining.length));
+                        input.value = nextShare;
+                        allocated += nextShare;
+                    });
+                }
+            }
             recalculateWorkHours();
         }
 
@@ -2907,18 +3412,28 @@
             const catId = document.getElementById('work-category').value;
             const cat = categories.find(c => c.id === catId) || categories[0];
             const rate = Number(document.getElementById('work-hour-rate').value || 0);
-
             const rows = document.querySelectorAll('.coauthor-row');
             let sumShares = 0;
             let sumHours = 0;
+            let totalMetric = Number(document.getElementById('work-total-sheets').value || 0);
+            if (cat.mode === 'citations') {
+                totalMetric = getCitationCount();
+                document.getElementById('work-total-sheets').value = totalMetric;
+            }
+            const totalHours = cat.mode === 'citations' ? round2(totalMetric * rate) : 0;
 
             rows.forEach(row => {
-                const shareVal = Number(row.querySelector('.co-share').value || 0);
+                const shareInput = row.querySelector('.co-share');
+                const shareVal = Number(shareInput.value || 0);
                 const hoursInput = row.querySelector('.co-hours');
-
-                if (cat.mode === 'sheets' || cat.mode === 'citations') {
+                if (cat.mode === 'sheets') {
                     sumShares += shareVal;
                     const h = round2(shareVal * rate);
+                    hoursInput.value = h;
+                    sumHours += h;
+                } else if (cat.mode === 'citations') {
+                    sumShares += shareVal;
+                    const h = round2(totalHours * shareVal / 100);
                     hoursInput.value = h;
                     sumHours += h;
                 } else if (cat.mode === 'fixed_share') {
@@ -2927,28 +3442,23 @@
                     hoursInput.value = h;
                     sumHours += h;
                 } else if (cat.mode === 'direct_hours') {
-                    if (shareVal > 0) {
-                        hoursInput.value = shareVal;
-                    }
+                    if (shareVal > 0) hoursInput.value = shareVal;
                     sumHours += Number(hoursInput.value || 0);
                 }
             });
 
             const roundedShares = Math.round(sumShares * 1000) / 1000;
             const roundedHours = round2(sumHours);
-
-            if (cat.mode === 'sheets' && roundedShares > 0) {
-                const totalInput = document.getElementById('work-total-sheets');
-                totalInput.value = roundedShares;
-            } else if (cat.mode === 'citations' && roundedShares > 0) {
-                const totalInput = document.getElementById('work-total-sheets');
-                totalInput.value = roundedShares;
-            }
+            if (cat.mode === 'sheets' && roundedShares > 0) document.getElementById('work-total-sheets').value = roundedShares;
 
             const balanceBadge = document.getElementById('work-authors-balance-badge');
             if (balanceBadge) {
                 if (cat.mode === 'sheets') {
-                    balanceBadge.textContent = `Сума авторів: ${formatNum(roundedShares)} д.а. / ${formatNum(roundedHours)} год.`;
+                    balanceBadge.textContent = `Сума часток: ${formatNum(roundedShares)} д.а. / ${formatNum(roundedHours)} год.`;
+                } else if (cat.mode === 'citations') {
+                    balanceBadge.textContent = `Розподілено: ${formatNum(roundedShares)}% / ${formatNum(roundedHours)} із ${formatNum(totalHours)} год.`;
+                    const summary = document.getElementById('citation-total-summary');
+                    if (summary) summary.textContent = `${totalMetric} ${totalMetric === 1 ? 'посилання' : 'посилань'} × ${formatNum(rate)} год = ${formatNum(totalHours)} год.`;
                 } else {
                     balanceBadge.textContent = `Разом по авторах: ${formatNum(roundedHours)} год.`;
                 }
@@ -2989,7 +3499,7 @@
                 const page = msg.page ? `P. ${msg.page}.` : '';
 
                 const biblio = `${authorsList.join(', ')} ${title}. ${journal}. ${year}. ${vol} ${issue}. ${page}`.replace(/\s+/g, ' ').trim();
-                document.getElementById('work-description').value = biblio;
+                setDescriptionEditor('', biblio);
                 document.getElementById('work-url').value = `https://doi.org/${doi}`;
 
                 if (authorsList.length > 0) {
@@ -3011,17 +3521,33 @@
         function saveWorkEntry() {
             const editId = document.getElementById('work-edit-id').value;
             const categoryId = document.getElementById('work-category').value;
+            const category = getWorkCategories().find(c => c.id === categoryId) || getWorkCategories()[0];
             const semester = document.getElementById('work-semester').value;
             const doi = document.getElementById('work-doi').value.trim();
             const repoId = document.getElementById('work-repo-id').value.trim();
             const url = document.getElementById('work-url').value.trim();
-            const description = document.getElementById('work-description').value.trim();
-            const totalMetric = Number(document.getElementById('work-total-sheets').value || 1);
+            syncDescriptionEditor();
+            const citationItems = category.mode === 'citations' ? getCitationItems() : [];
+            const descriptionHtml = category.mode === 'citations' ? '' : getDescriptionEditorHtml();
+            const description = category.mode === 'citations'
+                ? citationItems.map((item, idx) => `${idx + 1}. ${item}`).join('\n')
+                : document.getElementById('work-description').value.trim();
+            const totalMetric = category.mode === 'citations' ? getCitationCount() : Number(document.getElementById('work-total-sheets').value || 1);
             const hourRate = Number(document.getElementById('work-hour-rate').value || 0);
             const extraNote = document.getElementById('work-extra-note').value.trim();
 
-            if (!description) {
-                showToast('Вкажіть назву або бібліографічний опис роботи', 'error');
+            if (category.mode === 'citations') {
+                const allRows = Array.from(document.querySelectorAll('#citation-items-container .citation-item-description'));
+                if (!citationItems.length) {
+                    showToast('Додайте хоча б одне джерело, у якому процитовано статтю.', 'error');
+                    return;
+                }
+                if (allRows.some(el => !el.value.trim())) {
+                    showToast('Заповніть або приберіть порожні поля джерел.', 'error');
+                    return;
+                }
+            } else if (!description) {
+                showToast('Вкажіть бібліографічний опис або назву роботи.', 'error');
                 return;
             }
 
@@ -3030,14 +3556,23 @@
                 const name = row.querySelector('.co-name').value.trim();
                 const share = Number(row.querySelector('.co-share').value || 0);
                 const hours = Number(row.querySelector('.co-hours').value || 0);
-                if (name) {
-                    authors.push({ name, share, hours });
-                }
+                if (name) authors.push({ name, share, hours });
             });
-
             if (authors.length === 0) {
-                showToast('Додайте хоча б одного автора', 'error');
+                showToast('Додайте хоча б одного автора.', 'error');
                 return;
+            }
+
+            if (category.mode === 'citations') {
+                const shareTotal = authors.reduce((sum, a) => sum + Number(a.share || 0), 0);
+                if (Math.abs(shareTotal - 100) > 0.05) {
+                    showToast(`Частки авторів мають становити 100%. Зараз: ${formatNum(shareTotal)}%.`, 'error');
+                    return;
+                }
+                if (authors.some(a => a.share <= 0 || a.share > 100)) {
+                    showToast('Частка кожного автора має бути більшою за 0% і не перевищувати 100%.', 'error');
+                    return;
+                }
             }
 
             const workObj = {
@@ -3047,6 +3582,9 @@
                 categoryId,
                 repoId,
                 description,
+                descriptionHtml,
+                citationItems,
+                citationAllocationVersion: category.mode === 'citations' ? 2 : undefined,
                 doi,
                 url,
                 totalMetric,
@@ -3061,11 +3599,10 @@
             } else {
                 appState.works.unshift(workObj);
             }
-
             saveDatabase();
             closeWorkModal();
             refreshAllViews();
-            showToast('Наукову роботу збережено у спільну базу!', 'success');
+            showToast('Наукову роботу збережено.', 'success');
         }
 
         // =========================================================================
@@ -3807,19 +4344,24 @@
                         const dist = (w.authors || []).map(a => `${a.name} – ${formatNum(a.share)} д.а.`).join(', ');
                         sheetsText = `${formatNum(w.totalMetric)} / (${dist})`;
                     } else if (cat.mode === 'citations') {
-                        const dist = (w.authors || []).map(a => `${a.name} – ${formatNum(a.hours)}`).join(', ');
-                        sheetsText = `${formatNum(w.totalMetric * w.hourRate)} / (${dist})`;
+                        const count = Number(w.totalMetric ?? (Array.isArray(w.citationItems) ? w.citationItems.length : 0));
+                        const total = round2(count * Number(w.hourRate || 20));
+                        const dist = (w.authors || []).map(a => `${escapeCategoryHtml(a.name)} – ${formatNum(a.hours)} год.`).join(', ');
+                        sheetsText = `${formatNum(count)} × ${formatNum(w.hourRate || 20)} = ${formatNum(total)} год. (${dist})`;
                     } else {
                         sheetsText = w.extraNote || w.repoId || '—';
                     }
 
-                    const repoPrefix = (w.repoId && cat.mode === 'sheets') ? `${w.repoId}. ` : '';
-                    const doiPart = w.doi ? `<br/>DOI: https://doi.org/${w.doi}` : '';
-                    const urlPart = w.url ? `<br/>URL: ${w.url}` : '';
+                    const repoPrefix = (w.repoId && cat.mode === 'sheets') ? `${escapeCategoryHtml(w.repoId)}. ` : '';
+                    const doiPart = w.doi ? `<br/>DOI: https://doi.org/${escapeCategoryHtml(w.doi)}` : '';
+                    const urlPart = w.url ? `<br/>URL: ${escapeCategoryHtml(w.url)}` : '';
+                    const descriptionMarkup = cat.mode === 'citations' && Array.isArray(w.citationItems) && w.citationItems.length
+                        ? `<ol>${w.citationItems.map(item => `<li>${escapeCategoryHtml(typeof item === 'string' ? item : item.description || '')}</li>`).join('')}</ol>`
+                        : (w.descriptionHtml ? sanitizeRichDescriptionHtml(w.descriptionHtml) : escapeCategoryHtml(w.description || '').replace(/\n/g, '<br>'));
 
                     html += `
                         <tr>
-                            <td>${repoPrefix}${w.description}${doiPart}${urlPart}</td>
+                            <td>${repoPrefix}${descriptionMarkup}${doiPart}${urlPart}</td>
                             <td>${coauthors}</td>
                             <td>${sheetsText}</td>
                             <td style="text-align:center; font-weight:bold;">${formatNum(myHours)}</td>
@@ -3948,7 +4490,7 @@
                             <tr>
                                 <th style="width:48%;">Репозиторій, стаття</th>
                                 <th style="width:18%;">Співавтори</th>
-                                <th style="width:22%;">Друковані аркуші</th>
+                                <th style="width:22%;">Обсяг / розподіл</th>
                                 <th style="width:12%;">Списано годин</th>
                             </tr>
                         </thead>
@@ -3962,7 +4504,7 @@
                             <tr>
                                 <th>Репозиторій, стаття</th>
                                 <th>Співавтори</th>
-                                <th>Друковані аркуші</th>
+                                <th>Обсяг / розподіл</th>
                                 <th>Списано годин</th>
                             </tr>
                             ${buildSemesterWorksRowsHtml(m.worksS1, m.user)}
@@ -4284,19 +4826,22 @@
                                 }));
                             });
                         } else if (cat.mode === 'citations') {
+                            const citationCount = Number(w.totalMetric ?? (Array.isArray(w.citationItems) ? w.citationItems.length : 0));
+                            const citationTotalHours = round2(citationCount * Number(w.hourRate || 20));
                             sheetsParas.push(new Paragraph({
                                 alignment: AlignmentType.CENTER,
                                 spacing: { before: 0, after: 0 },
-                                children: [new TextRun({ text: `${formatNum(w.totalMetric * w.hourRate)} /`, size: 20, font: 'Times New Roman' })]
+                                children: [new TextRun({ text: `${citationCount} посил. × ${formatNum(w.hourRate || 20)} = ${formatNum(citationTotalHours)} год.`, size: 18, font: 'Times New Roman' })]
                             }));
                             (w.authors || []).forEach((a, idx) => {
                                 const isMe = isAuthorMatch(a.name, m.user);
                                 const prefix = idx === 0 ? '(' : '';
                                 const suffix = idx === (w.authors.length - 1) ? ')' : ',';
+                                const shareText = Number(w.citationAllocationVersion || 0) >= 2 ? `, ${formatNum(a.share)}%` : '';
                                 sheetsParas.push(new Paragraph({
                                     alignment: AlignmentType.CENTER,
                                     spacing: { before: 0, after: 0 },
-                                    children: [new TextRun({ text: `${prefix}${a.name} – ${formatNum(a.hours)}${suffix}`, bold: isMe, size: 20, font: 'Times New Roman' })]
+                                    children: [new TextRun({ text: `${prefix}${a.name} – ${formatNum(a.hours)} год.${shareText}${suffix}`, bold: isMe, size: 18, font: 'Times New Roman' })]
                                 }));
                             });
                         } else {
@@ -4308,16 +4853,30 @@
                         }
 
                         const repoPrefix = (w.repoId && cat.mode === 'sheets') ? `${w.repoId}. ` : '';
-                        const descParas = [
-                            new Paragraph({
+                        let descParas = [];
+                        if (cat.mode === 'citations' && Array.isArray(w.citationItems) && w.citationItems.length) {
+                            descParas = w.citationItems.map((item, idx) => new Paragraph({
+                                alignment: AlignmentType.LEFT,
+                                spacing: { before: 0, after: 0, line: 240 },
+                                children: [new TextRun({ text: `${idx + 1}. `, bold: true, size: 20, font: 'Times New Roman' }), new TextRun({ text: typeof item === 'string' ? item : (item.description || ''), size: 20, font: 'Times New Roman' })]
+                            }));
+                        } else if (w.descriptionHtml) {
+                            descParas = htmlDescriptionToDocxParagraphs(w.descriptionHtml, Paragraph, TextRun, AlignmentType);
+                            if (repoPrefix) descParas.unshift(new Paragraph({
+                                alignment: AlignmentType.LEFT,
+                                spacing: { before: 0, after: 0 },
+                                children: [new TextRun({ text: repoPrefix, bold: true, size: 20, font: 'Times New Roman' })]
+                            }));
+                        } else {
+                            descParas = [new Paragraph({
                                 alignment: AlignmentType.LEFT,
                                 spacing: { before: 0, after: 0 },
                                 children: [
                                     ...(repoPrefix ? [new TextRun({ text: repoPrefix, bold: true, size: 20, font: 'Times New Roman' })] : []),
                                     new TextRun({ text: w.description || '', size: 20, font: 'Times New Roman' })
                                 ]
-                            })
-                        ];
+                            })];
+                        }
                         if (w.doi) {
                             descParas.push(new Paragraph({
                                 alignment: AlignmentType.LEFT,
@@ -4359,7 +4918,7 @@
                     children: [
                         makeCell('Репозиторій, стаття', { align: AlignmentType.CENTER, width: w2[0] }),
                         makeCell('Співавтори', { align: AlignmentType.CENTER, width: w2[1] }),
-                        makeCell('Друковані аркуші', { align: AlignmentType.CENTER, width: w2[2] }),
+                        makeCell('Обсяг / розподіл', { align: AlignmentType.CENTER, width: w2[2] }),
                         makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
@@ -4379,7 +4938,7 @@
                     children: [
                         makeCell('Репозиторій, стаття', { align: AlignmentType.CENTER, width: w2[0] }),
                         makeCell('Співавтори', { align: AlignmentType.CENTER, width: w2[1] }),
-                        makeCell('Друковані аркуші', { align: AlignmentType.CENTER, width: w2[2] }),
+                        makeCell('Обсяг / розподіл', { align: AlignmentType.CENTER, width: w2[2] }),
                         makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
