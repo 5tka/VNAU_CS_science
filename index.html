@@ -75,13 +75,13 @@
                     <i data-lucide="lock" class="w-6 h-6"></i>
                 </div>
                 <h2 class="text-lg font-bold text-slate-900">ВНАУ • Науковий звіт НПП</h2>
-                <p class="text-xs text-slate-500">Введіть код доступу кафедри для роботи зі спільною базою даних</p>
+                <p class="text-xs text-slate-500">Введіть спільний пароль доступу до API, заданий адміністратором у Script Properties Google Apps Script</p>
             </div>
 
             <form onsubmit="submitAuthPassword(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Пароль доступу *</label>
-                    <input type="password" id="auth-password-input" required placeholder="Введіть пароль кафедри..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:bg-white focus:ring-2 focus:ring-vnau-600 focus:outline-none">
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Спільний ключ API *</label>
+                    <input type="password" id="auth-password-input" required placeholder="Введіть спільний ключ API..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:bg-white focus:ring-2 focus:ring-vnau-600 focus:outline-none">
                     <p id="auth-error-msg" class="hidden text-xs text-red-600 font-medium mt-1.5">Невірний пароль доступу. Спробуйте ще раз.</p>
                 </div>
 
@@ -92,7 +92,7 @@
             </form>
 
             <div class="pt-2 border-t border-slate-100 text-center">
-                <p class="text-[11px] text-slate-400">Спільний пароль надає адміністратор кафедри. Він зберігається у властивості SECRET_TOKEN Google Apps Script.</p>
+                <p class="text-[11px] text-slate-400">Це спільний ключ API для доступу до Google Apps Script, а не персональний пароль Google-акаунта. Його задає адміністратор у Script Properties.</p>
             </div>
         </div>
     </div>
@@ -112,7 +112,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">ВНАУ • Науковий звіт НПП</h1>
-                            <span id="db-mode-badge" onclick="switchTab('settings')" title="Натисніть, щоб налаштувати підключення до Google Таблиці" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 cursor-pointer hover:opacity-80 transition">
+                            <span id="db-mode-badge" onclick="window.location.href='admin.html'" title="Відкрити адміністративну панель бази даних" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 cursor-pointer hover:opacity-80 transition">
                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                 <span>Локальна БД (Налаштувати Google)</span>
                             </span>
@@ -181,7 +181,7 @@
                     </button>
                     <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn border-b-2 border-transparent text-slate-500 hover:text-slate-700 py-3 px-3 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5 transition">
                         <i data-lucide="settings" class="w-4 h-4"></i>
-                        <span>Підписанти та БД</span>
+                        <span>Підписанти</span>
                     </button>
                 </nav>
 
@@ -536,18 +536,13 @@
                         </div>
                         <div class="space-y-1">
                             <h2 class="text-base font-bold text-slate-900">Централізований довідник видів наукових робіт</h2>
-                            <p class="text-sm text-slate-600">Довідник спільний для всіх викладачів. Додавати нові позиції, змінювати норми годин і деактивувати застарілі види робіт може лише призначена відповідальна особа безпосередньо в Google Таблиці.</p>
-                            <p class="text-xs text-slate-500">Зміни підтягуються до вебзастосунку під час наступної синхронізації. Звичайні користувачі можуть переглядати довідник, але не редагувати його тут.</p>
+                            <p class="text-sm text-slate-600">Довідник спільний для всіх викладачів. Додавати нові позиції, змінювати норми годин і деактивувати застарілі види робіт може лише призначений адміністратор через окрему адміністративну сторінку.</p>
+                            <p class="text-xs text-slate-500">Зміни зберігаються у спільній базі та стають доступними викладачам під час наступного оновлення даних. Звичайні користувачі можуть переглядати довідник, але не редагувати його.</p>
                         </div>
                     </div>
-                    <a id="categories-sheet-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden shrink-0 inline-flex items-center justify-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
-                        <i data-lucide="external-link" class="w-4 h-4"></i>
-                        <span>Відкрити довідник у Google Таблиці</span>
-                    </a>
+
                 </div>
-                <div id="categories-sheet-link-note" class="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
-                    Посилання на аркуш з'явиться після підключення до спільної Google Таблиці та першої синхронізації.
-                </div>
+
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
@@ -582,7 +577,7 @@
             </div>
         </section>
 
-        <!-- TAB 4: SIGNATORIES & DATABASE SETTINGS -->
+        <!-- TAB 4: SIGNATORIES -->
         <section id="tab-settings" class="tab-content hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Signatories Form -->
@@ -636,79 +631,23 @@
                     </div>
                 </div>
 
-                <!-- Database & Access Settings -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-                    <div class="border-b border-slate-100 pb-3 flex items-center justify-between gap-2">
+                <!-- Administration is separated from the everyday workspace. -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-vnau-100 text-vnau-800 flex items-center justify-center shrink-0">
+                            <i data-lucide="settings-2" class="w-5 h-5"></i>
+                        </div>
                         <div>
-                            <h2 class="text-base font-bold text-slate-900">Спільна база даних (Google Таблиця) та захист</h2>
-                            <p class="text-xs text-slate-500">Підключення до Google Apps Script, пароль кафедри та резервні копії</p>
-                        </div>
-                        <span id="gsheets-status-pill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 shrink-0">Не підключено</span>
-                    </div>
-
-                    <div class="space-y-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Секретний пароль доступу кафедри (має збігатися з Apps Script)</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input type="password" id="dept-access-password-input" placeholder="Пароль доступу кафедри" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-vnau-600 focus:outline-none">
-                                <button type="button" onclick="saveDeptAccessPassword()" class="inline-flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer shrink-0">
-                                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                                    <span>Оновити пароль</span>
-                                </button>
-                                <button type="button" onclick="lockSystemSession()" title="Заблокувати екран" class="inline-flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium px-3 py-2 rounded-xl transition cursor-pointer shrink-0">
-                                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                                    <span>Вийти</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">URL вебдодатку Google Apps Script (Web App URL)</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input type="url" id="gsheets-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-vnau-600 focus:outline-none">
-                                <button type="button" onclick="saveGoogleSheetsUrl()" class="inline-flex items-center justify-center gap-1.5 bg-vnau-700 hover:bg-vnau-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer shrink-0">
-                                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
-                                    <span>Підключити</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="gsheets-sync-controls" class="hidden flex flex-wrap items-center gap-2 pt-1">
-                            <button type="button" onclick="pullFromGoogleSheets(true)" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
-                                <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
-                                <span>Оновити дані з Google Таблиці</span>
-                            </button>
-                            <button type="button" onclick="forcePushToGoogleSheets()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
-                                <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
-                                <span>Примусово вивантажити в Google</span>
-                            </button>
-                            <button type="button" onclick="disconnectGoogleSheets()" class="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl transition cursor-pointer">
-                                <span>Відключити</span>
-                            </button>
+                            <h2 class="text-base font-bold text-slate-900">Адміністрування системи</h2>
+                            <p class="text-xs text-slate-500">Керування довідником видів робіт і підключенням до спільної бази винесено в окрему сторінку.</p>
                         </div>
                     </div>
-
-                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5 text-xs text-slate-600">
-                        <p><strong>Зареєстрованих профілів у базі:</strong> <span id="db-stat-users">0</span></p>
-                        <p><strong>Загальна кількість наукових записів:</strong> <span id="db-stat-works">0</span></p>
-                        <p id="gsheets-last-sync"><strong>Синхронізація:</strong> дані зберігаються локально у браузері.</p>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
-                        <button onclick="exportJsonBackup()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                            <span>Експорт JSON</span>
-                        </button>
-                        <label class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
-                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                            <span>Імпорт JSON</span>
-                            <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden">
-                        </label>
-                        <button onclick="resetDemoDatabase()" class="inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
-                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                            <span>Скинути демо-дані</span>
-                        </button>
-                    </div>
+                    <a href="admin.html" class="inline-flex items-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        Відкрити адмінпанель
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    </a>
+                    <p class="text-xs text-slate-500">Доступ до адміністративних операцій перевіряється сервером за адресою CATEGORY_ADMIN_EMAIL.</p>
                 </div>
             </div>
 
@@ -1115,163 +1054,23 @@
         ];
 
         const DEFAULT_DB = {
-            activeUserId: 'u_chikov',
-            selectedYear: 2026,
-            availableYears: [2025, 2026, 2027, 2028],
-            yearMeta: {
-                2026: { s2Label: '2025-2026 н.р.', s1Label: '2026-2027 н.р.' },
-                2027: { s2Label: '2026-2027 н.р.', s1Label: '2027-2028 н.р.' }
-            },
+            activeUserId: '',
+            selectedYear: new Date().getFullYear(),
+            availableYears: [new Date().getFullYear()],
+            yearMeta: {},
             categories: JSON.parse(JSON.stringify(DEFAULT_WORK_CATEGORIES)),
             signatories: {
                 deptGenitive: 'комп’ютерних наук та цифрової економіки',
                 headRole: 'Завідувач кафедри',
-                headName: 'Валерія ВОВК',
-                viceRole: 'Заступник директора ННІ економіки та управління з наукової роботи',
-                viceName: 'Світлана ДОЦЮК',
-                dirRole: 'Директор ННІ економіки та управління',
-                dirName: 'Юлія СТАВСЬКА'
+                headName: '',
+                viceRole: 'Заступник директора ННІ з наукової роботи',
+                viceName: '',
+                dirRole: 'Директор ННІ',
+                dirName: ''
             },
-            users: [
-                {
-                    id: 'u_chikov',
-                    shortName: 'Чіков І.А.',
-                    fullName: 'Чіков Ілля Анатолійович',
-                    aliases: ['Чіков І.А.', 'Чіков Ілля Анатолійович', 'Chikov I.', 'Chikov I.A.'],
-                    position: 'доцент',
-                    dept: 'комп’ютерних наук та цифрової економіки'
-                },
-                {
-                    id: 'u_khrushchak',
-                    shortName: 'Хрущак С.В.',
-                    fullName: 'Хрущак Світлана Володимирівна',
-                    aliases: ['Хрущак С.В.', 'Хрущак Світлана Володимирівна', 'Khrushchak S.V.', 'Khrushchak S.'],
-                    position: 'доцент',
-                    dept: 'комп’ютерних наук та цифрової економіки'
-                },
-                {
-                    id: 'u_okhota',
-                    shortName: 'Охота Ю.В.',
-                    fullName: 'Охота Юлія Віталіївна',
-                    aliases: ['Охота Ю.В.', 'Охота Юлія Віталіївна', 'Okhota Yu.', 'Okhota Y.'],
-                    position: 'доцент',
-                    dept: 'адміністративного менеджменту та альтернативних джерел енергії'
-                }
-            ],
-            plans: {
-                'u_chikov_2026': {
-                    position: 'доцент',
-                    rate: 1.0,
-                    totalHours: 1548,
-                    s2: {
-                        acadYearLabel: '2025-2026 н.р.',
-                        teachYear: 610,
-                        teachS1: 310,
-                        teachS2: 300,
-                        sciYear: 511,
-                        sciSem: 251,
-                        activeMonths: ['feb', 'mar', 'apr', 'may', 'jun'],
-                        monthNotes: { feb: '(з 23.02)' },
-                        tabel: { feb: 21.12, mar: 57.24, apr: 46.48, may: 25.12, jun: 0 }
-                    },
-                    s1: {
-                        acadYearLabel: '2026-2027 н.р.',
-                        teachYear: 601,
-                        teachS1: 239,
-                        teachS2: 362,
-                        sciYear: 511,
-                        sciSem: 203,
-                        activeMonths: ['jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
-                        monthNotes: {},
-                        tabel: { jul: 0, aug: 13.21, sep: 10.51, oct: 66.04, nov: 117.54, dec: 0 }
-                    }
-                }
-            },
-            works: [
-                {
-                    id: 'w_demo_1',
-                    year: 2026,
-                    semester: 'sem2_prev',
-                    categoryId: 'scopus_wos',
-                    repoId: '41609',
-                    description: 'Khaietska O., Broyaka A., Sakhno A., Holovnia О., Dotsiuk S., Chikov I., Nedobor I. Features of Assessing Efficiency in the Context of Implementing Environmental Protection Measures by Types of Economic Activity. Rocznik Ochrona Środowiska 2026. Vol. 28, P. 165-180. (Scopus, (Q4), SNIP – 0,303) (WoS, (Q4), JIF – 0,7)',
-                    doi: '10.54740/ros.2026.013',
-                    url: 'https://www.webofscience.com/wos/alldb/full-record/RC:166895582_S24',
-                    totalMetric: 1.494,
-                    hourRate: 200,
-                    extraNote: 'Scopus Q4 / WoS Q4',
-                    authors: [
-                        { name: 'Khaietska O.', share: 0.278, hours: 55.6 },
-                        { name: 'Broyaka A.', share: 0.05, hours: 10 },
-                        { name: 'Sakhno A.', share: 0.278, hours: 55.6 },
-                        { name: 'Holovnia О.', share: 0.278, hours: 55.6 },
-                        { name: 'Dotsiuk S.', share: 0.390, hours: 78 },
-                        { name: 'Chikov I.', share: 0.17, hours: 34 },
-                        { name: 'Nedobor I.', share: 0.05, hours: 10 }
-                    ]
-                },
-                {
-                    id: 'w_demo_2',
-                    year: 2026,
-                    semester: 'sem2_prev',
-                    categoryId: 'category_b',
-                    repoId: '41583',
-                    description: 'Охота Ю.В., Чіков І.А. Моделювання інтегрального індексу E-компоненти на основі багаторівневої системи показників. Modeling the Development of the Economic Systems. 2025. № 4. С. 308-323.',
-                    doi: '10.31891/mdes/2025-18-39',
-                    url: '',
-                    totalMetric: 1.57,
-                    hourRate: 100,
-                    extraNote: 'Категорія «Б»',
-                    authors: [
-                        { name: 'Охота Ю.В.', share: 0.785, hours: 78.5 },
-                        { name: 'Чіков І.А.', share: 0.785, hours: 78.5 }
-                    ]
-                },
-                {
-                    id: 'w_demo_3',
-                    year: 2026,
-                    semester: 'sem1_curr',
-                    categoryId: 'scopus_wos',
-                    repoId: '43203',
-                    description: 'Lebid O.V., Chikov I.A., Khrushchak S.V., Strikha S.V., Piven O.B., Kovalenko M.S. Detection of anomalies in local traffic using secure gating networks. Naukovyi Visnyk Natsionalnoho Hirnychoho Universytetu. 2026. № 4. P. 156-163. (Scopus, (Q3), SJR – 0,247)',
-                    doi: '10.33271/nvngu/2026-4/156',
-                    url: '',
-                    totalMetric: 1.16,
-                    hourRate: 200,
-                    extraNote: 'Scopus Q3, SJR 0,247',
-                    authors: [
-                        { name: 'Lebid O.V.', share: 0.38, hours: 76 },
-                        { name: 'Chikov I.A.', share: 0.1, hours: 20 },
-                        { name: 'Хрущак С.В.', share: 0.38, hours: 76 },
-                        { name: 'Strikha S.V.', share: 0.1, hours: 20 },
-                        { name: 'Piven O.B.', share: 0.1, hours: 20 },
-                        { name: 'Kovalenko M.S.', share: 0.1, hours: 20 }
-                    ]
-                },
-                {
-                    id: 'w_demo_4',
-                    year: 2026,
-                    semester: 'sem1_curr',
-                    categoryId: 'ndr_project',
-                    repoId: '',
-                    description: 'Прикладне дослідження «Технологія розмежування доступу та захищеного автоматизованого обміну даними між відомчою системою та державними електронними реєстрами»',
-                    doi: '',
-                    url: '',
-                    totalMetric: 200,
-                    hourRate: 1,
-                    extraNote: 'розподіл годин за підписом проректора',
-                    authors: [
-                        { name: 'Титарчук Є.О.', share: 35, hours: 35 },
-                        { name: 'Хрущак С.В.', share: 20, hours: 20 },
-                        { name: 'Вовк В.Ю.', share: 15, hours: 15 },
-                        { name: 'Бойко О.Р.', share: 45, hours: 45 },
-                        { name: 'Чіков І.А.', share: 5, hours: 5 },
-                        { name: 'Суприган В.А.', share: 40, hours: 40 },
-                        { name: 'Гаврилишен В.В.', share: 20, hours: 20 },
-                        { name: 'Рябокінь С.В.', share: 20, hours: 20 }
-                    ]
-                }
-            ]
+            users: [],
+            plans: {},
+            works: []
         };
 
         function getWorkCategories() {
@@ -1413,22 +1212,6 @@
                 input.focus();
                 input.select();
             }
-        }
-
-        async function saveDeptAccessPassword() {
-            const newPass = (document.getElementById('dept-access-password-input').value || '').trim();
-            if (!newPass || newPass.length < 12) {
-                showToast('Для спільного пароля використовуйте щонайменше 12 символів.', 'error');
-                return;
-            }
-            const verification = await verifyDepartmentPassword(newPass);
-            if (!verification.ok) {
-                showToast('Пароль не підтверджено сервером. Спочатку оновіть SECRET_TOKEN у властивостях Apps Script.', 'error');
-                return;
-            }
-            safeStorageSet(ACCESS_PASS_KEY, newPass);
-            safeStorageSet(AUTH_SESSION_KEY, newPass);
-            showToast('Пароль доступу оновлено в цьому браузері. Для інших користувачів потрібно повідомити новий пароль.', 'success');
         }
 
         function lockSystemSession() {
@@ -1723,41 +1506,6 @@
             }, SYNC_DEBOUNCE_MS);
         }
 
-        async function saveGoogleSheetsUrl() {
-            const url = (document.getElementById('gsheets-url-input').value || '').trim();
-            if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:\?.*)?$/.test(url)) {
-                showToast('Вставте коректне посилання Google Apps Script Web App, яке завершується на /exec.', 'error');
-                return;
-            }
-            const previousUrl = getGoogleSheetsUrl();
-            if (previousUrl !== url) {
-                // A different spreadsheet has its own independent revision.
-                // Keep unsynchronized local data pending; the pull flow will ask
-                // before replacing it, while a push will be version-checked.
-                setGoogleRevision(0);
-                hasSyncConflict = false;
-                safeStorageRemove(SYNC_CONFLICT_KEY);
-            }
-            safeStorageSet(GSHEETS_URL_KEY, url);
-            localEditVersion += 1;
-            loadSettingsForm();
-            await pullFromGoogleSheets(true, true);
-        }
-
-        function disconnectGoogleSheets() {
-            if (googleSyncDebounceTimer) {
-                clearTimeout(googleSyncDebounceTimer);
-                googleSyncDebounceTimer = null;
-            }
-            // Empty value is an explicit disconnect. Removing the key would
-            // reactivate the built-in default URL on the next page load.
-            safeStorageSet(GSHEETS_URL_KEY, '');
-            categoriesSheetUrl = '';
-            loadSettingsForm();
-            updateDbStatusBadge('local');
-            showToast('Підключення до Google Таблиці вимкнено. Локальні дані залишилися у браузері.', 'info');
-        }
-
         async function performGoogleSheetsPush(notify = false, force = false) {
             const url = getGoogleSheetsUrl();
             if (!url) return false;
@@ -1994,7 +1742,7 @@
                                 : JSON.parse(JSON.stringify(DEFAULT_WORK_CATEGORIES)),
                             availableYears: (Array.isArray(remoteData.availableYears) && remoteData.availableYears.length > 0)
                                 ? remoteData.availableYears.map(Number)
-                                : [2025, 2026, 2027, 2028]
+                                : DEFAULT_DB.availableYears
                         };
 
                         if (appState.users.some(u => u.id === currentLocalUser)) {
@@ -2054,11 +1802,14 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.users && parsed.works) {
+                        // Remove only the four hard-coded sample records from the previous template.
+                        // Other user-created records and profiles are deliberately preserved.
+                        parsed.works = parsed.works.filter(w => !/^w_demo_[1-4]$/.test(String(w.id || '')));
                         if (!parsed.categories || !Array.isArray(parsed.categories) || parsed.categories.length === 0) {
                             parsed.categories = JSON.parse(JSON.stringify(DEFAULT_WORK_CATEGORIES));
                         }
                         if (!Array.isArray(parsed.availableYears) || parsed.availableYears.length === 0) {
-                            parsed.availableYears = [2025, 2026, 2027, 2028];
+                            parsed.availableYears = [...DEFAULT_DB.availableYears];
                         }
                         parsed.signatories = {
                             ...JSON.parse(JSON.stringify(DEFAULT_DB.signatories)),
@@ -2093,51 +1844,19 @@
             }
         }
 
-        function resetDemoDatabase() {
-            appState = JSON.parse(JSON.stringify(DEFAULT_DB));
-            saveDatabase();
-            refreshAllViews();
-            showToast('Базу даних скинуто до демонстраційних даних ВНАУ', 'success');
-        }
-
-        function exportJsonBackup() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
-            const dlAnchor = document.createElement('a');
-            dlAnchor.setAttribute("href", dataStr);
-            dlAnchor.setAttribute("download", `VNAU_Science_DB_${appState.selectedYear}.json`);
-            document.body.appendChild(dlAnchor);
-            dlAnchor.click();
-            dlAnchor.remove();
-            showToast('Резервну копію бази даних (JSON) завантажено', 'success');
-        }
-
-        function importJsonBackup(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (imported && imported.users && imported.works) {
-                        appState = imported;
-                        saveDatabase();
-                        refreshAllViews();
-                        showToast('Базу даних успішно імпортовано!', 'success');
-                    } else {
-                        showToast('Невірний формат файлу JSON', 'error');
-                    }
-                } catch (err) {
-                    showToast('Помилка читання JSON файлу', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
         // =========================================================================
         // 4. HELPER FUNCTIONS (Matching Authors Across Departments, Formatting)
         // =========================================================================
         function getActiveUser() {
-            return appState.users.find(u => u.id === appState.activeUserId) || appState.users[0];
+            const users = Array.isArray(appState.users) ? appState.users : [];
+            return users.find(u => u.id === appState.activeUserId) || users[0] || {
+                id: '__no_profile__',
+                shortName: '—',
+                fullName: 'Профіль не створено',
+                aliases: [],
+                position: 'доцент',
+                dept: ''
+            };
         }
 
         function isAuthorMatch(authorEntryName, userObj) {
@@ -2174,7 +1893,7 @@
             const baseSciNorm = POSITION_NORMS[posKey] || 511;
 
             if (!appState.plans[key]) {
-                appState.plans[key] = {
+                const newPlan = {
                     position: posKey in POSITION_NORMS ? posKey : 'доцент',
                     rate: 1.0,
                     totalHours: 1548,
@@ -2201,6 +1920,8 @@
                         tabel: { jul: 0, aug: 0, sep: 0, oct: 0, nov: 0, dec: 0 }
                     }
                 };
+                if ((appState.users || []).some(u => u.id === userId)) appState.plans[key] = newPlan;
+                else return newPlan;
             }
             const plan = appState.plans[key];
             if (!plan.position) plan.position = posKey in POSITION_NORMS ? posKey : 'доцент';
@@ -2274,6 +1995,7 @@
         }
 
         function switchUser(userId) {
+            if (!userId || !(appState.users || []).some(u => u.id === userId)) return;
             appState.activeUserId = userId;
             saveDatabase(false);
             refreshAllViews();
@@ -2322,7 +2044,7 @@
 
         function renderPeriodsList() {
             const container = document.getElementById('periods-list-container');
-            const years = [...(appState.availableYears || [2025, 2026, 2027, 2028])].sort((a, b) => a - b);
+            const years = [...(appState.availableYears || DEFAULT_DB.availableYears)].sort((a, b) => a - b);
             const activeYear = Number(appState.selectedYear);
 
             container.innerHTML = years.map(y => {
@@ -2395,7 +2117,7 @@
             }
 
             if (!appState.yearMeta) appState.yearMeta = {};
-            if (!Array.isArray(appState.availableYears)) appState.availableYears = [2025, 2026, 2027, 2028];
+            if (!Array.isArray(appState.availableYears)) appState.availableYears = [...DEFAULT_DB.availableYears];
 
             if (origYearRaw) {
                 const origYear = Number(origYearRaw);
@@ -2551,13 +2273,15 @@
         function populateStaticSelects() {
             const categories = getWorkCategories();
             const activeCategories = categories.filter(c => c.isActive !== false);
-            const years = [...(appState.availableYears || [2025, 2026, 2027, 2028])].map(Number).sort((a, b) => a - b);
+            const years = [...(appState.availableYears || DEFAULT_DB.availableYears)].map(Number).sort((a, b) => a - b);
 
             const userSelect = document.getElementById('active-user-select');
             if (userSelect) {
-                userSelect.innerHTML = appState.users.map(u =>
-                    `<option value="${u.id}" ${u.id === appState.activeUserId ? 'selected' : ''}>${u.shortName} (${u.position})</option>`
-                ).join('');
+                const users = Array.isArray(appState.users) ? appState.users : [];
+                userSelect.innerHTML = users.length
+                    ? users.map(u => `<option value="${u.id}" ${u.id === appState.activeUserId ? 'selected' : ''}>${u.shortName} (${u.position})</option>`).join('')
+                    : '<option value="">Спочатку додайте профіль НПП</option>';
+                userSelect.disabled = users.length === 0;
             }
 
             const yearSelect = document.getElementById('report-year-select');
@@ -2678,8 +2402,9 @@
             const m = calculateReportMetrics();
 
             document.getElementById('badge-works-count').textContent = m.userWorks.length;
-            document.getElementById('coauthor-notice-text').innerHTML =
-                `Активний профіль: <strong>${m.user.fullName}</strong> (${m.plan.position || m.user.position}, кафедра ${m.user.dept}). Усі спільні роботи, додані колегами з будь-яких кафедр, автоматично підтягуються у ваш звіт за ${m.year} рік.`;
+            document.getElementById('coauthor-notice-text').innerHTML = appState.users.length
+                ? `Активний профіль: <strong>${m.user.fullName}</strong> (${m.plan.position || m.user.position}, кафедра ${m.user.dept || '—'}). Спільні роботи колег автоматично відображатимуться у звіті за ${m.year} рік.`
+                : 'У спільній базі ще немає профілів НПП. Натисніть кнопку «Додати викладача», щоб створити перший профіль і розпочати роботу.';
             document.getElementById('kpi-sem2-label').textContent = `ІІ сем. ${m.labels.s2Label}`;
             document.getElementById('kpi-sem2-fact').textContent = formatNum(m.factS2);
             document.getElementById('kpi-sem2-plan').textContent = formatNum(m.plan.s2.sciSem);
@@ -2971,6 +2696,11 @@
         // 8. ADD / EDIT SCIENTIFIC WORK MODAL LOGIC
         // =========================================================================
         function openWorkModal(defaultSemester = null) {
+            if (!appState.users || appState.users.length === 0) {
+                showToast('Спочатку створіть профіль викладача.', 'warning');
+                openUserModal();
+                return;
+            }
             document.getElementById('work-edit-id').value = '';
             document.getElementById('work-modal-title').textContent = 'Додати наукову роботу';
             const activeCategories = getWorkCategories().filter(c => c.isActive !== false);
@@ -3554,6 +3284,10 @@
         }
 
         function savePlanningData() {
+            if (!appState.users || appState.users.length === 0) {
+                showToast('Спочатку створіть профіль викладача.', 'warning');
+                return;
+            }
             const user = getActiveUser();
             const year = appState.selectedYear;
             const plan = getOrCreatePlan(user.id, year);
@@ -3887,23 +3621,6 @@
                 setVal('set-vice-name', s.viceName);
                 setVal('set-dir-role', s.dirRole);
                 setVal('set-dir-name', s.dirName);
-
-                setVal('dept-access-password-input', getDeptAccessPassword());
-
-                const gUrl = getGoogleSheetsUrl();
-                setVal('gsheets-url-input', gUrl);
-                const controls = document.getElementById('gsheets-sync-controls');
-                if (controls) {
-                    if (gUrl) controls.classList.remove('hidden');
-                    else controls.classList.add('hidden');
-                }
-                updateDbStatusBadge(!gUrl ? 'local' : (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')));
-
-                const statUsers = document.getElementById('db-stat-users');
-                const statWorks = document.getElementById('db-stat-works');
-                if (statUsers) statUsers.textContent = (appState.users || []).length;
-                if (statWorks) statWorks.textContent = (appState.works || []).length;
-
                 renderUsersManagementList();
             } catch (err) {
                 console.error('loadSettingsForm error:', err);
@@ -3976,12 +3693,16 @@
 
         function renderOfficialDocPreview() {
             try {
+                const container = document.getElementById('official-doc-container');
+                if (!appState.users || appState.users.length === 0) {
+                    if (container) container.innerHTML = '<div class="p-8 text-center text-slate-500">Спочатку створіть профіль викладача, щоб сформувати звіт.</div>';
+                    return;
+                }
                 const m = calculateReportMetrics();
                 if (!appState.signatories) {
                     appState.signatories = JSON.parse(JSON.stringify(DEFAULT_DB.signatories));
                 }
                 const s = appState.signatories;
-                const container = document.getElementById('official-doc-container');
                 if (!container) return;
 
                 const posGenitive = getPositionGenitive(m.plan.position || m.user.position);
@@ -4134,6 +3855,10 @@
         }
 
         async function exportToDocx() {
+            if (!appState.users || appState.users.length === 0) {
+                showToast('Спочатку створіть профіль викладача.', 'warning');
+                return;
+            }
             if (!window.docx) {
                 showToast('Бібліотека генерації Word завантажується, спробуйте за секунду', 'error');
                 return;
