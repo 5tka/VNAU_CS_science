@@ -358,7 +358,12 @@
                         <p id="page-subtitle">Оберіть профіль у боковій панелі</p>
                     </div>
                 </div>
-                <div class="active-profile-chip"><span class="active-profile-dot"></span><span id="active-profile-name">Профіль не обрано</span></div>
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="active-profile-chip"><span class="active-profile-dot"></span><span id="active-profile-name">Профіль не обрано</span></div>
+                    <button type="button" id="my-profile-edit-btn" onclick="openMyProfileModal()" class="hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition" title="Редагувати вибраний профіль">
+                        <i data-lucide="user-round-pen" class="w-4 h-4"></i><span>Мій профіль</span>
+                    </button>
+                </div>
             </div>
     <main class="main-content space-y-6">
 
@@ -1090,15 +1095,17 @@
                 <input type="hidden" id="edit-user-id" value="">
                 <div>
                     <label class="block text-xs font-medium text-slate-700 mb-1">Прізвище та ініціали (як у статтях) *</label>
-                    <input type="text" id="new-user-short" placeholder="Напр.: Вовк В.Ю." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                    <input type="text" id="new-user-short" oninput="renderLatinAliasSuggestions()" placeholder="Напр.: Вовк В.Ю." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-700 mb-1">Повне П.І.Б. (для шапки звіту) *</label>
-                    <input type="text" id="new-user-full" placeholder="Напр.: Вовк Валерія Юріївна" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                    <input type="text" id="new-user-full" oninput="renderLatinAliasSuggestions()" placeholder="Напр.: Вовк Валерія Юріївна" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Латинське написання (для Scopus/WoS, через кому)</label>
-                    <input type="text" id="new-user-latin" placeholder="Напр.: Vovk V., Vovk V.Yu." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Латинське написання (Scopus / Web of Science)</label>
+                    <input type="text" id="new-user-latin" oninput="renderLatinAliasSuggestions()" placeholder="Оберіть підказки нижче або введіть власні варіанти через кому" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                    <div id="latin-alias-suggestions" class="flex flex-wrap gap-1.5 mt-2" aria-live="polite"></div>
+                    <p class="text-[10px] text-slate-500 mt-1">Варіанти сформовано автоматично. Звірте їх із написанням, яке вже використовується у ваших публікаціях та профілях Scopus / Web of Science.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-700 mb-1">Посада (визначає норму годин науки) *</label>
@@ -1108,6 +1115,7 @@
                         <option value="старший викладач">Старший викладач (480 год.)</option>
                         <option value="асистент">Асистент (464 год.)</option>
                     </select>
+                    <p id="user-position-note" class="hidden text-[10px] text-slate-500 mt-1">Посаду та відповідну норму годин змінює адміністратор.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-700 mb-1">Кафедра</label>
@@ -2599,6 +2607,7 @@
                         ? `Усі профілі · ${(appState.users || []).length}`
                         : (activeProfile ? (activeProfile.shortName || activeProfile.fullName) : 'Профіль не обрано');
                 }
+                updateMyProfileButton();
                 document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
                 const targetTab = document.getElementById(`tab-${tabId}`);
                 if (targetTab) targetTab.classList.remove('hidden');
@@ -2645,6 +2654,7 @@
                     ? `Усі профілі · ${users.length}`
                     : (active ? (active.shortName || active.fullName) : 'Профіль не обрано');
             }
+            updateMyProfileButton();
             renderTeamBoard();
         }
 
@@ -2768,6 +2778,11 @@
             switchTab('works');
         }
 
+        function updateMyProfileButton() {
+            const button = document.getElementById('my-profile-edit-btn');
+            if (button) button.classList.toggle('hidden', !getSelectedActiveUser());
+        }
+
         function switchUser(userId) {
             if (!userId || !(appState.users || []).some(u => u.id === userId)) return;
             if (activeTab === 'planning') flushPlanningDraft();
@@ -2775,6 +2790,7 @@
             safeStorageSet(ACTIVE_PROFILE_KEY, userId);
             saveDatabase(false);
             refreshAllViews();
+            updateMyProfileButton();
             const u = getActiveUser();
             const subEl = document.getElementById('page-subtitle');
             if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${getReportPeriodCaption()}`;
@@ -5108,9 +5124,124 @@
         }
 
         // =========================================================================
-        // 12. USER MODAL (ADD / EDIT / DELETE COLLEAGUES) & SETTINGS MANAGEMENT
+        // 12. USER PROFILE SELF-SERVICE + LATIN NAME SUGGESTIONS
+        // =========================================================================
+        let userModalMode = 'create'; // create | admin-edit | self-edit
+
+        function setUserPositionEditable(isEditable) {
+            const position = document.getElementById('new-user-position');
+            const note = document.getElementById('user-position-note');
+            if (position) position.disabled = !isEditable;
+            if (note) note.classList.toggle('hidden', isEditable);
+        }
+
+        function transliterateUkrainian(value) {
+            const text = String(value || '');
+            const map = {
+                'а':'a','б':'b','в':'v','г':'h','ґ':'g','д':'d','е':'e','ж':'zh','з':'z','и':'y','і':'i','ї':'i','й':'y',
+                'к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts',
+                'ч':'ch','ш':'sh','щ':'shch','ь':'','ъ':'','ю':'iu','я':'ia','є':'ie','ё':'yo','ы':'y','э':'e'
+            };
+            const result = [];
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const lower = ch.toLocaleLowerCase('uk-UA');
+                const previous = i > 0 ? text[i - 1] : '';
+                const atWordStart = !previous || !/[A-Za-zА-Яа-яІіЇїЄєҐґ0-9]/.test(previous) || /[’ʼ`']/.test(previous);
+                let out = map[lower] !== undefined ? map[lower] : ch;
+                if (lower === 'є') out = atWordStart ? 'ye' : 'ie';
+                if (lower === 'ї') out = atWordStart ? 'yi' : 'i';
+                if (lower === 'й') out = 'y';
+                if (lower === 'ю') out = atWordStart ? 'yu' : 'iu';
+                if (lower === 'я') out = atWordStart ? 'ya' : 'ia';
+                if (/[А-ЯІЇЄҐЁЫЭ]/.test(ch) && out) out = out.charAt(0).toUpperCase() + out.slice(1);
+                result.push(out);
+            }
+            return result.join('').replace(/[’ʼ`']/g, '');
+        }
+
+        function latinInitialFromUkrainianWord(word) {
+            const source = String(word || '').trim();
+            if (!source) return '';
+            const first = source.charAt(0).toLocaleLowerCase('uk-UA');
+            const special = { 'є':'Ye','ї':'Yi','й':'Y','ю':'Yu','я':'Ya','ж':'Zh','х':'Kh','ц':'Ts','ч':'Ch','ш':'Sh','щ':'Shch','ґ':'G' };
+            if (special[first]) return special[first];
+            return transliterateUkrainian(source.charAt(0)).replace(/[^A-Za-z]/g, '').slice(0, 1);
+        }
+
+        function buildLatinAliasSuggestions() {
+            const shortName = (document.getElementById('new-user-short')?.value || '').trim();
+            const fullName = (document.getElementById('new-user-full')?.value || '').trim();
+            const suggestions = [];
+            const add = value => {
+                const clean = String(value || '').replace(/\s+/g, ' ').trim();
+                if (clean && !suggestions.some(item => item.toLowerCase() === clean.toLowerCase())) suggestions.push(clean);
+            };
+
+            if (shortName) add(transliterateUkrainian(shortName));
+            const words = fullName.split(/\s+/).filter(Boolean);
+            if (words.length >= 2) {
+                const surname = transliterateUkrainian(words[0]);
+                const firstInitial = latinInitialFromUkrainianWord(words[1]);
+                const patronymicInitial = words[2] ? latinInitialFromUkrainianWord(words[2]) : '';
+                if (surname && firstInitial) {
+                    add(`${surname} ${firstInitial}.`);
+                    if (patronymicInitial) {
+                        add(`${surname} ${firstInitial}.${patronymicInitial}.`);
+                        add(`${surname} ${firstInitial}. ${patronymicInitial}.`);
+                        add(`${surname}, ${firstInitial}.${patronymicInitial}.`);
+                    }
+                }
+            }
+            return suggestions;
+        }
+
+        function renderLatinAliasSuggestions() {
+            const container = document.getElementById('latin-alias-suggestions');
+            if (!container) return;
+            const suggestions = buildLatinAliasSuggestions();
+            if (!suggestions.length) {
+                container.innerHTML = '<span class="text-[10px] text-slate-400">Введіть прізвище та повне П.І.Б., щоб отримати підказки.</span>';
+                return;
+            }
+            const current = (document.getElementById('new-user-latin')?.value || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+            container.innerHTML = suggestions.map(alias => {
+                const selected = current.includes(alias.toLowerCase());
+                const safe = escapeCategoryHtml(alias);
+                return `<button type="button" data-alias="${safe}" onclick="addLatinAliasSuggestion(this.dataset.alias)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition ${selected ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800'}" ${selected ? 'disabled' : ''}><i data-lucide="${selected ? 'check' : 'plus'}" class="w-3 h-3"></i>${safe}</button>`;
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function addLatinAliasSuggestion(alias) {
+            const input = document.getElementById('new-user-latin');
+            if (!input || !alias) return;
+            const values = input.value.split(',').map(x => x.trim()).filter(Boolean);
+            if (!values.some(value => value.toLowerCase() === alias.toLowerCase())) values.push(alias);
+            input.value = values.join(', ');
+            renderLatinAliasSuggestions();
+        }
+
+        function openMyProfileModal() {
+            const user = getSelectedActiveUser();
+            if (!user) {
+                showToast('Спочатку оберіть свій профіль на дошці «Команда НПП».', 'warning');
+                return;
+            }
+            openEditUserModal(user.id);
+            userModalMode = 'self-edit';
+            document.getElementById('user-modal-title').textContent = 'Мій профіль';
+            document.getElementById('user-modal-submit-btn').textContent = 'Зберегти мій профіль';
+            setUserPositionEditable(false);
+            renderLatinAliasSuggestions();
+        }
+
+        // =========================================================================
+        // 13. USER MODAL (ADD / EDIT / DELETE COLLEAGUES) & SETTINGS MANAGEMENT
         // =========================================================================
         function openUserModal() {
+            userModalMode = 'create';
+            setUserPositionEditable(true);
             document.getElementById('edit-user-id').value = '';
             document.getElementById('user-modal-title').textContent = 'Додати профіль викладача (НПП)';
             document.getElementById('user-modal-submit-btn').textContent = 'Створити профіль';
@@ -5120,9 +5251,12 @@
             document.getElementById('new-user-position').value = 'доцент';
             document.getElementById('new-user-dept').value = 'комп’ютерних наук та цифрової економіки';
             document.getElementById('user-modal').classList.remove('hidden');
+            renderLatinAliasSuggestions();
         }
 
         function openEditUserModal(userId) {
+            userModalMode = 'admin-edit';
+            setUserPositionEditable(true);
             const user = (appState.users || []).find(u => u.id === userId);
             if (!user) return;
 
@@ -5139,10 +5273,13 @@
             document.getElementById('new-user-position').value = posKey in POSITION_NORMS ? posKey : 'доцент';
             document.getElementById('new-user-dept').value = user.dept || 'комп’ютерних наук та цифрової економіки';
             document.getElementById('user-modal').classList.remove('hidden');
+            renderLatinAliasSuggestions();
         }
 
         function closeUserModal() {
             document.getElementById('user-modal').classList.add('hidden');
+            if (userModalMode === 'self-edit' || userModalMode === 'admin-edit') userModalMode = 'create';
+            setUserPositionEditable(true);
         }
 
         function saveUserProfile() {
@@ -5150,7 +5287,10 @@
             const shortName = document.getElementById('new-user-short').value.trim();
             const fullName = document.getElementById('new-user-full').value.trim();
             const latinRaw = document.getElementById('new-user-latin').value.trim();
-            const position = document.getElementById('new-user-position').value;
+            const existingProfile = editId ? (appState.users || []).find(user => user.id === editId) : null;
+            const position = userModalMode === 'self-edit' && existingProfile
+                ? existingProfile.position
+                : document.getElementById('new-user-position').value;
             const dept = document.getElementById('new-user-dept').value.trim() || 'комп’ютерних наук та цифрової економіки';
 
             if (!shortName || !fullName) {
@@ -5197,9 +5337,11 @@
                 });
 
                 saveDatabase();
+                const wasSelfEdit = userModalMode === 'self-edit';
                 closeUserModal();
+                userModalMode = 'create';
                 refreshAllViews();
-                showToast(`Профіль ${fullName} оновлено!`, 'success');
+                showToast(wasSelfEdit ? 'Ваш профіль оновлено!' : `Профіль ${fullName} оновлено!`, 'success');
             } else {
                 const newId = 'u_' + Date.now();
                 appState.users.push({
@@ -5214,6 +5356,7 @@
                 safeStorageSet(ACTIVE_PROFILE_KEY, newId);
                 saveDatabase();
                 closeUserModal();
+                userModalMode = 'create';
                 refreshAllViews();
                 showToast(`Профіль ${fullName} створено та активовано!`, 'success');
             }
