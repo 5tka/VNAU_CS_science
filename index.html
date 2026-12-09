@@ -106,6 +106,30 @@
         .sem-pill { border-radius: 8px; padding: 7px 10px; font-size: 11px; }
         .plan-draft-status { display: inline-flex; align-items: center; gap: 6px; color: #a16207; font-size: 11px; font-weight: 600; }
         .plan-draft-status.is-saved { color: #15803d; }
+        /* Team overview: Trello-like staff cards */
+        .staff-board-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+        .staff-board-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(285px,1fr)); gap:16px; align-items:stretch; }
+        .staff-board-card { position:relative; display:flex; flex-direction:column; width:100%; min-width:0; padding:17px; border:1px solid #e3e9e5; border-radius:17px; background:#fff; text-align:left; box-shadow:0 2px 5px rgba(15,23,42,.025); transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease; cursor:pointer; }
+        .staff-board-card:hover { transform:translateY(-3px); border-color:#a5cfb0; box-shadow:0 12px 26px rgba(15,23,42,.075); }
+        .staff-board-card:focus-visible { outline:3px solid rgba(34,197,94,.28); outline-offset:2px; }
+        .staff-board-card-head { display:flex; align-items:center; gap:11px; min-width:0; margin-bottom:16px; }
+        .staff-board-avatar { width:43px; height:43px; flex:0 0 43px; display:flex; align-items:center; justify-content:center; border-radius:13px; color:#166534; background:#eaf5ed; font-size:13px; font-weight:800; }
+        .staff-board-name { display:block; overflow:hidden; color:#17212b; font-size:14px; line-height:1.3; font-weight:750; text-overflow:ellipsis; white-space:nowrap; }
+        .staff-board-meta { display:block; margin-top:4px; overflow:hidden; color:#94a3b8; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+        .staff-board-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+        .staff-board-metric { min-width:0; padding:10px 9px; border-radius:11px; background:#f7f9f8; }
+        .staff-board-metric-label { display:block; color:#94a3b8; font-size:9px; font-weight:700; letter-spacing:.045em; text-transform:uppercase; }
+        .staff-board-metric-value { display:block; margin-top:5px; overflow:hidden; color:#1e293b; font-size:18px; line-height:1.1; font-weight:780; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .staff-board-metric-value.is-positive { color:#15803d; }
+        .staff-board-metric-value.is-negative { color:#b45309; }
+        .staff-board-progress { height:5px; overflow:hidden; margin-top:14px; border-radius:999px; background:#edf1ee; }
+        .staff-board-progress > span { display:block; height:100%; border-radius:999px; background:#22a05a; }
+        .staff-board-semesters { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:13px; }
+        .staff-board-semester { padding-top:10px; border-top:1px solid #eef2ef; }
+        .staff-board-semester-label { display:block; color:#94a3b8; font-size:9px; font-weight:700; text-transform:uppercase; }
+        .staff-board-semester-value { display:block; margin-top:4px; color:#475569; font-size:11px; font-weight:650; font-variant-numeric:tabular-nums; }
+        .staff-board-card-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; padding-top:11px; border-top:1px solid #f0f3f1; color:#94a3b8; font-size:10px; }
+        .staff-board-empty { grid-column:1/-1; padding:48px 20px; border:1px dashed #cbd5e1; border-radius:18px; background:rgba(255,255,255,.7); text-align:center; }
         @media (max-width: 980px) {
             #app-shell { display: block; }
             .app-sidebar { width: 100%; height: auto; position: relative; padding: 12px 14px; gap: 11px; border-right: 0; border-bottom: 1px solid #e2e8f0; }
@@ -170,16 +194,12 @@
                 </div>
             </div>
 
-            <section aria-label="Профілі викладачів">
-                <div class="sidebar-section-label"><span>Профілі</span><span id="sidebar-user-count">0</span></div>
-                <div id="sidebar-profiles" class="profile-stack"></div>
-                <button type="button" onclick="openUserModal()" class="profile-add-card mt-2">
-                    <i data-lucide="plus" class="w-4 h-4"></i><span>Додати профіль</span>
-                </button>
-            </section>
-
             <nav class="sidebar-nav" aria-label="Основна навігація">
-                <button onclick="switchTab('works')" id="tab-btn-works" class="sidebar-nav-btn is-active">
+                <button onclick="switchTab('team')" id="tab-btn-team" class="sidebar-nav-btn is-active">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Команда НПП</span>
+                    <span id="badge-users-count" class="nav-count">0</span>
+                </button>
+                <button onclick="switchTab('works')" id="tab-btn-works" class="sidebar-nav-btn">
                     <i data-lucide="book-open-check" class="w-4 h-4"></i><span>Наукові роботи</span>
                     <span id="badge-works-count" class="nav-count">0</span>
                 </button>
@@ -222,8 +242,29 @@
             </div>
     <main class="main-content space-y-6">
 
+        <!-- TEAM OVERVIEW: staff cards across the central workspace -->
+        <section id="tab-team" class="tab-content space-y-5">
+            <div class="staff-board-toolbar">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Команда НПП</h2>
+                    <p class="text-xs text-slate-500 mt-1">План, факт і відхилення наукового навантаження за <span id="team-board-year">2026</span> рік</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input id="team-search" type="search" oninput="renderTeamBoard()" placeholder="Знайти викладача..." class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-vnau-600">
+                    </div>
+                    <button type="button" onclick="openUserModal()" class="inline-flex items-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i><span>Додати НПП</span>
+                    </button>
+                </div>
+            </div>
+            <div id="team-board-summary" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500"></div>
+            <div id="team-board-grid" class="staff-board-grid" aria-live="polite"></div>
+        </section>
+
         <!-- KPI SUMMARY CARDS (Always visible for instant deviation tracking) -->
-        <section id="overview-kpi-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section id="overview-kpi-section" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <!-- Card 1: Sem 2 -->
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
                 <div class="flex items-center justify-between">
@@ -318,7 +359,7 @@
         </section>
 
         <!-- LIVE VERIFICATION PANEL -->
-        <section id="verification-panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <section id="verification-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2">
                     <i data-lucide="shield-check" id="verification-header-icon" class="w-5 h-5 text-vnau-700"></i>
@@ -337,7 +378,7 @@
         </section>
 
         <!-- TAB 1: SCIENTIFIC WORKS & PUBLICATIONS -->
-        <section id="tab-works" class="tab-content space-y-5">
+        <section id="tab-works" class="tab-content hidden space-y-5">
             <!-- Action Toolbar -->
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2 flex-1">
@@ -1215,7 +1256,7 @@
 
         let appState = loadDatabase();
         let categoriesSheetUrl = '';
-        let activeTab = 'works';
+        let activeTab = 'team';
         let semesterFilter = 'all';
         let isSyncingWithGoogle = false;
         let googleSyncQueue = Promise.resolve();
@@ -2086,6 +2127,7 @@
         // 5. NAVIGATION & UI REFRESH
         // =========================================================================
         const TAB_TITLES = {
+            team: ['Команда НПП', 'Огляд наукового навантаження всіх профілів'],
             works: ['Наукові роботи', 'Реєстр публікацій та інших наукових результатів'],
             planning: ['План і табель', 'Планові показники та фактичне навантаження'],
             categories: ['Види наукових робіт', 'Довідник нормативів і способів розрахунку'],
@@ -2097,6 +2139,13 @@
             try {
                 if (activeTab === 'planning' && tabId !== 'planning') flushPlanningDraft();
                 activeTab = tabId;
+                const profileChip = document.getElementById('active-profile-name');
+                if (profileChip) {
+                    const activeProfile = (appState.users || []).find(user => user.id === appState.activeUserId);
+                    profileChip.textContent = tabId === 'team'
+                        ? `Усі профілі · ${(appState.users || []).length}`
+                        : (activeProfile ? (activeProfile.shortName || activeProfile.fullName) : 'Профіль не обрано');
+                }
                 document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
                 const targetTab = document.getElementById(`tab-${tabId}`);
                 if (targetTab) targetTab.classList.remove('hidden');
@@ -2117,6 +2166,7 @@
                 if (kpiSection) kpiSection.classList.toggle('hidden', !showOverview);
                 if (verificationSection) verificationSection.classList.toggle('hidden', !showOverview);
 
+                if (tabId === 'team') renderTeamBoard();
                 if (tabId === 'planning') loadPlanningForm();
                 if (tabId === 'categories') renderCategoriesTab();
                 if (tabId === 'preview') renderOfficialDocPreview();
@@ -2129,29 +2179,151 @@
         }
 
         function renderSidebarProfiles() {
-            const container = document.getElementById('sidebar-profiles');
-            const count = document.getElementById('sidebar-user-count');
-            const activeName = document.getElementById('active-profile-name');
-            if (!container) return;
+            // Profiles are shown in the central team board, not in the navigation sidebar.
             const users = Array.isArray(appState.users) ? appState.users : [];
+            const count = document.getElementById('badge-users-count');
+            const activeName = document.getElementById('active-profile-name');
             if (count) count.textContent = users.length;
-            const active = users.find(u => u.id === appState.activeUserId) || users[0];
-            if (activeName) activeName.textContent = active ? (active.shortName || active.fullName) : 'Профіль не обрано';
+            if (activeName) {
+                const active = users.find(u => u.id === appState.activeUserId);
+                activeName.textContent = activeTab === 'team'
+                    ? `Усі профілі · ${users.length}`
+                    : (active ? (active.shortName || active.fullName) : 'Профіль не обрано');
+            }
+            renderTeamBoard();
+        }
+
+        function matchesTeamBoardAuthor(authorName, user) {
+            const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            const input = normalize(authorName);
+            if (!input || !user) return false;
+            const candidates = [user.shortName, user.fullName, ...(user.aliases || [])].map(normalize).filter(Boolean);
+            if (candidates.includes(input)) return true;
+            const surname = normalize(user.shortName || user.fullName).split(' ')[0];
+            return surname.length >= 4 && input.startsWith(surname);
+        }
+
+        function getTeamBoardMetrics(user, year) {
+            const planKey = `${user.id}_${year}`;
+            const savedPlan = appState.plans && appState.plans[planKey] ? appState.plans[planKey] : null;
+            const position = String((savedPlan && savedPlan.position) || user.position || 'доцент').toLowerCase();
+            const baseNorm = POSITION_NORMS[position] || 511;
+            const rateValue = savedPlan && savedPlan.rate !== undefined ? Number(savedPlan.rate) : 1;
+            const rate = Number.isFinite(rateValue) && rateValue > 0 ? rateValue : 1;
+            const defaultScienceYear = Math.round(baseNorm * rate);
+            const planS2 = savedPlan && savedPlan.s2
+                ? Number(savedPlan.s2.sciSem ?? Math.round(defaultScienceYear * 0.5))
+                : Math.round(defaultScienceYear * 0.5);
+            const planS1 = savedPlan && savedPlan.s1
+                ? Number(savedPlan.s1.sciSem ?? Math.round(defaultScienceYear * 0.5))
+                : Math.round(defaultScienceYear * 0.5);
+
+            const works = (appState.works || []).filter(w => Number(w.year) === Number(year) &&
+                (w.authors || []).some(a => matchesTeamBoardAuthor(a.name, user)));
+            let factS2 = 0;
+            let factS1 = 0;
+            works.forEach(work => {
+                const author = (work.authors || []).find(a => matchesTeamBoardAuthor(a.name, user));
+                const hours = Number(author && author.hours || 0);
+                if (work.semester === 'sem2_prev') factS2 += hours;
+                else if (work.semester === 'sem1_curr') factS1 += hours;
+            });
+            factS2 = round2(factS2);
+            factS1 = round2(factS1);
+            const planYear = round2(planS2 + planS1);
+            const factYear = round2(factS2 + factS1);
+            const difference = round2(factYear - planYear);
+            const completion = planYear > 0 ? Math.max(0, Math.min(100, (factYear / planYear) * 100)) : 0;
+            return {
+                planS2: round2(planS2), planS1: round2(planS1), planYear,
+                factS2, factS1, factYear, difference, completion,
+                position: (savedPlan && savedPlan.position) || user.position || 'НПП',
+                rate, worksCount: works.length
+            };
+        }
+
+        function renderTeamBoard() {
+            const grid = document.getElementById('team-board-grid');
+            if (!grid) return;
+            const yearLabel = document.getElementById('team-board-year');
+            if (yearLabel) yearLabel.textContent = appState.selectedYear;
+
+            const users = Array.isArray(appState.users) ? appState.users.slice() : [];
+            const queryEl = document.getElementById('team-search');
+            const query = queryEl ? queryEl.value.trim().toLocaleLowerCase('uk-UA') : '';
+            const matchingUsers = users.filter(user => {
+                const haystack = [user.shortName, user.fullName, user.position, user.dept]
+                    .map(v => String(v || '').toLocaleLowerCase('uk-UA')).join(' ');
+                return !query || haystack.includes(query);
+            }).sort((a, b) => String(a.shortName || a.fullName || '').localeCompare(String(b.shortName || b.fullName || ''), 'uk'));
+
+            const summary = document.getElementById('team-board-summary');
+            if (summary) {
+                const metrics = users.map(user => getTeamBoardMetrics(user, Number(appState.selectedYear)));
+                const totalPlan = round2(metrics.reduce((sum, m) => sum + m.planYear, 0));
+                const totalFact = round2(metrics.reduce((sum, m) => sum + m.factYear, 0));
+                const totalDiff = round2(totalFact - totalPlan);
+                summary.innerHTML = `
+                    <span><strong class="text-slate-700">${users.length}</strong> профілів</span>
+                    <span>План команди: <strong class="text-slate-700">${formatNum(totalPlan)} год.</strong></span>
+                    <span>Факт: <strong class="text-slate-700">${formatNum(totalFact)} год.</strong></span>
+                    <span>Відхилення: <strong class="${totalDiff >= 0 ? 'text-emerald-700' : 'text-amber-700'}">${formatDiff(totalDiff)} год.</strong></span>`;
+            }
+
             if (!users.length) {
-                container.innerHTML = '<div class="px-3 py-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Профілів поки немає</div>';
+                grid.innerHTML = `<div class="staff-board-empty">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="users" class="w-6 h-6"></i></div>
+                    <div class="text-sm font-bold text-slate-800">Профілів поки немає</div>
+                    <p class="text-xs text-slate-500 mt-1 mb-4">Додайте першого викладача, щоб почати облік наукового навантаження.</p>
+                    <button type="button" onclick="openUserModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vnau-700 text-white text-xs font-semibold"><i data-lucide="plus" class="w-4 h-4"></i>Додати НПП</button>
+                </div>`;
+                if (window.lucide) lucide.createIcons();
                 return;
             }
-            container.innerHTML = users.map(u => {
-                const selected = u.id === appState.activeUserId;
-                const short = String(u.shortName || u.fullName || 'НПП');
-                const initials = short.split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase();
-                return `<button type="button" class="profile-card ${selected ? 'is-active' : ''}" onclick="switchUser('${escapeCategoryHtml(u.id)}')" aria-pressed="${selected}">
-                    <span class="profile-avatar">${escapeCategoryHtml(initials)}</span>
-                    <span class="min-w-0 flex-1"><span class="profile-card-name">${escapeCategoryHtml(u.shortName || u.fullName)}</span><span class="profile-card-role">${escapeCategoryHtml(u.position || 'НПП')}</span></span>
-                    ${selected ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-vnau-700"></i>' : ''}
+            if (!matchingUsers.length) {
+                grid.innerHTML = '<div class="staff-board-empty"><div class="text-sm font-semibold text-slate-700">Нічого не знайдено</div><p class="text-xs text-slate-500 mt-1">Спробуйте змінити пошуковий запит.</p></div>';
+                return;
+            }
+
+            grid.innerHTML = matchingUsers.map(user => {
+                const m = getTeamBoardMetrics(user, Number(appState.selectedYear));
+                const shortName = String(user.shortName || user.fullName || 'НПП');
+                const initials = shortName.split(/\s+/).slice(0, 2).map(part => part[0] || '').join('').toUpperCase();
+                const diffClass = m.difference >= 0 ? 'is-positive' : 'is-negative';
+                const progressWidth = Math.max(0, Math.min(100, m.completion));
+                const selected = user.id === appState.activeUserId;
+                const safeId = escapeCategoryHtml(user.id);
+                const userTitle = escapeCategoryHtml(user.fullName || shortName);
+                const department = escapeCategoryHtml(user.dept || 'Кафедру не вказано');
+                return `<button type="button" class="staff-board-card" data-user-id="${safeId}" onclick="openProfileFromBoard(this.dataset.userId)" aria-label="Відкрити профіль ${userTitle}">
+                    <div class="staff-board-card-head">
+                        <span class="staff-board-avatar">${escapeCategoryHtml(initials)}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="staff-board-name">${escapeCategoryHtml(shortName)}</span>
+                            <span class="staff-board-meta">${escapeCategoryHtml(m.position)} · ${department}</span>
+                        </span>
+                        ${selected ? '<span class="w-2.5 h-2.5 rounded-full bg-vnau-600" title="Поточний профіль"></span>' : '<i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300"></i>'}
+                    </div>
+                    <div class="staff-board-metrics">
+                        <span class="staff-board-metric"><span class="staff-board-metric-label">План</span><span class="staff-board-metric-value">${formatNum(m.planYear)}</span></span>
+                        <span class="staff-board-metric"><span class="staff-board-metric-label">Факт</span><span class="staff-board-metric-value">${formatNum(m.factYear)}</span></span>
+                        <span class="staff-board-metric"><span class="staff-board-metric-label">Відхилення</span><span class="staff-board-metric-value ${diffClass}">${formatDiff(m.difference)}</span></span>
+                    </div>
+                    <div class="staff-board-progress" title="Виконання річного плану: ${Math.round(m.completion)}%"><span style="width:${progressWidth}%"></span></div>
+                    <div class="staff-board-semesters">
+                        <span class="staff-board-semester"><span class="staff-board-semester-label">ІІ семестр</span><span class="staff-board-semester-value">${formatNum(m.factS2)} / ${formatNum(m.planS2)} год.</span></span>
+                        <span class="staff-board-semester"><span class="staff-board-semester-label">І семестр</span><span class="staff-board-semester-value">${formatNum(m.factS1)} / ${formatNum(m.planS1)} год.</span></span>
+                    </div>
+                    <span class="staff-board-card-foot"><span>${m.worksCount} наукових записів</span><span>Відкрити профіль <i data-lucide="arrow-right" class="inline-block w-3 h-3 align-middle"></i></span></span>
                 </button>`;
             }).join('');
             if (window.lucide) lucide.createIcons();
+        }
+
+        function openProfileFromBoard(userId) {
+            if (!userId || !(appState.users || []).some(user => user.id === userId)) return;
+            switchUser(userId);
+            switchTab('works');
         }
 
         function switchUser(userId) {
@@ -5262,7 +5434,8 @@
         // Initialize on window load
         window.onload = async function() {
             refreshAllViews();
-            const title = TAB_TITLES[activeTab] || ['Наукові роботи', ''];
+            switchTab('team');
+            const title = TAB_TITLES[activeTab] || ['Команда НПП', ''];
             const pageTitleEl = document.getElementById('page-title');
             const pageSubEl = document.getElementById('page-subtitle');
             if (pageTitleEl) pageTitleEl.textContent = title[0];
