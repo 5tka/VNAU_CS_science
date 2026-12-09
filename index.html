@@ -168,6 +168,91 @@
         .staff-board-card-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; padding-top:11px; border-top:1px solid #f0f3f1; color:#94a3b8; font-size:10px; }
         .staff-board-empty { grid-column:1/-1; padding:48px 20px; border:1px dashed #cbd5e1; border-radius:18px; background:rgba(255,255,255,.7); text-align:center; }
 
+
+        /* Department-wide report */
+        .dept-report-toolbar { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+        .dept-report-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+        .dept-kpi-card { min-width:0; background:#fff; border:1px solid #e5ece7; border-radius:16px; padding:16px; box-shadow:0 2px 7px rgba(15,23,42,.025); }
+        .dept-kpi-label { color:#84918a; font-size:10px; font-weight:750; letter-spacing:.065em; text-transform:uppercase; }
+        .dept-kpi-value { display:block; margin-top:8px; color:#17212b; font-size:25px; line-height:1.05; font-weight:800; font-variant-numeric:tabular-nums; }
+        .dept-kpi-note { margin-top:6px; color:#94a3b8; font-size:10px; line-height:1.4; }
+        .dept-report-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start; }
+        .dept-report-panel { min-width:0; padding:17px; border:1px solid #e5ece7; border-radius:16px; background:#fff; box-shadow:0 2px 7px rgba(15,23,42,.025); }
+        .dept-report-panel h3 { margin:0; color:#24322a; font-size:13px; font-weight:800; }
+        .dept-report-panel-subtitle { margin-top:4px; color:#94a3b8; font-size:10px; line-height:1.4; }
+        .dept-chart-list { display:flex; flex-direction:column; gap:11px; margin-top:15px; }
+        .dept-chart-scroll { max-height:430px; overflow-y:auto; padding-right:5px; }
+        .dept-chart-item { display:grid; grid-template-columns:minmax(88px,135px) minmax(50px,1fr) auto; align-items:center; gap:9px; }
+        .dept-chart-name { min-width:0; overflow:hidden; color:#475569; font-size:10px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+        .dept-chart-track { height:9px; overflow:hidden; border-radius:999px; background:#edf2ee; }
+        .dept-chart-fill { height:100%; min-width:0; border-radius:999px; background:#5ba876; }
+        .dept-chart-fill.is-warning { background:#e5ad50; }
+        .dept-chart-fill.is-low { background:#d97765; }
+        .dept-chart-value { color:#334155; font-size:10px; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .dept-report-table-wrap { width:100%; overflow-x:auto; border:1px solid #e5ece7; border-radius:14px; background:#fff; }
+        .dept-report-table { width:100%; min-width:980px; border-collapse:separate; border-spacing:0; font-size:11px; }
+        .dept-report-table th { padding:11px 10px; color:#64748b; background:#f7f9f8; border-bottom:1px solid #e8eeea; text-align:left; font-size:9px; font-weight:800; letter-spacing:.045em; text-transform:uppercase; white-space:nowrap; }
+        .dept-report-table td { padding:11px 10px; border-bottom:1px solid #eef2ef; color:#334155; vertical-align:middle; font-variant-numeric:tabular-nums; }
+        .dept-report-table tbody tr:last-child td { border-bottom:0; }
+        .dept-report-table .dept-person-name { color:#17212b; font-size:11px; font-weight:800; }
+        .dept-report-table .dept-person-meta { margin-top:3px; color:#94a3b8; font-size:9px; }
+        .dept-report-table .dept-number { font-weight:700; white-space:nowrap; }
+        .dept-report-table .dept-positive { color:#15803d; }
+        .dept-report-table .dept-negative { color:#b45309; }
+        .dept-report-table .dept-muted { color:#94a3b8; font-weight:500; }
+        .dept-detail-row td { padding:0 10px 12px !important; background:#fbfcfb; }
+        .dept-detail-toggle { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid #e1e9e3; border-radius:8px; color:#166534; background:#f8fcf9; font-size:10px; font-weight:700; cursor:pointer; }
+        .dept-period-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px 0 2px; }
+        .dept-period-detail { min-width:0; padding:12px; border:1px solid #e5ece7; border-radius:12px; background:#fff; }
+        .dept-period-detail h4 { margin:0 0 9px; color:#24322a; font-size:11px; font-weight:800; }
+        .dept-period-metrics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+        .dept-period-metric { min-width:0; padding:7px; border-radius:8px; background:#f7f9f8; }
+        .dept-period-metric span { display:block; color:#94a3b8; font-size:8px; font-weight:750; text-transform:uppercase; }
+        .dept-period-metric strong { display:block; margin-top:4px; color:#334155; font-size:11px; overflow-wrap:anywhere; }
+        .dept-month-list { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+        .dept-month-chip { display:inline-flex; align-items:center; gap:5px; padding:5px 7px; border:1px solid #edf1ee; border-radius:7px; color:#64748b; background:#fbfcfb; font-size:9px; }
+        .dept-month-chip strong { color:#334155; font-variant-numeric:tabular-nums; }
+        .dept-person-work-types { margin-top:11px; padding-top:9px; border-top:1px solid #eef2ef; }
+        .dept-person-work-types table { width:100%; border-collapse:collapse; font-size:9px; }
+        .dept-person-work-types th { padding:5px 6px; color:#94a3b8; background:#f8faf9; text-align:left; font-size:8px; font-weight:800; text-transform:uppercase; }
+        .dept-person-work-types td { padding:5px 6px; border-top:1px solid #f0f3f1; color:#475569; }
+        .dept-person-work-types td:last-child, .dept-person-work-types th:last-child { text-align:right; white-space:nowrap; }
+        .dept-category-table { width:100%; border-collapse:collapse; font-size:11px; }
+        .dept-category-table th { padding:9px 10px; color:#64748b; background:#f7f9f8; text-align:left; font-size:9px; font-weight:800; text-transform:uppercase; }
+        .dept-category-table td { padding:10px; border-top:1px solid #eef2ef; color:#334155; }
+        .dept-category-table .dept-category-name { color:#17212b; font-weight:700; }
+        .dept-category-row-zero td { color:#a0aaa4; }
+        .dept-report-empty { padding:32px 18px; border:1px dashed #d7e2da; border-radius:14px; background:#fff; color:#64748b; text-align:center; font-size:12px; }
+        .dept-report-footnote { color:#84918a; font-size:10px; line-height:1.5; }
+        .dept-report-filter { min-width:155px; }
+        @media (max-width:1200px) { .dept-report-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+        @media (max-width:900px) { .dept-report-grid { grid-template-columns:minmax(0,1fr); } .dept-report-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media (max-width:600px) { .dept-report-kpis { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; } .dept-kpi-card { padding:12px; } .dept-kpi-value { font-size:21px; } .dept-report-panel { padding:13px; } .dept-chart-item { grid-template-columns:90px minmax(35px,1fr) auto; gap:6px; } .dept-period-detail-grid { grid-template-columns:minmax(0,1fr); } .dept-period-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+        @media print {
+            body.printing-department-report { background:#fff !important; }
+            body.printing-department-report #app-sidebar,
+            body.printing-department-report .content-topbar,
+            body.printing-department-report #toast-container,
+            body.printing-department-report .dept-report-actions,
+            body.printing-department-report .dept-report-toolbar-controls { display:none !important; }
+            body.printing-department-report #app-shell { display:block !important; }
+            body.printing-department-report .app-main { width:100% !important; }
+            body.printing-department-report .main-content { padding:0 !important; }
+            body.printing-department-report .tab-content { display:none !important; }
+            body.printing-department-report #tab-department-report { display:block !important; }
+            body.printing-department-report .dept-report-panel,
+            body.printing-department-report .dept-kpi-card { box-shadow:none !important; break-inside:avoid; }
+            body.printing-department-report .dept-report-table { min-width:0 !important; font-size:8px !important; }
+            body.printing-department-report .dept-report-table th,
+            body.printing-department-report .dept-report-table td { padding:5px !important; }
+            body.printing-department-report .dept-report-table-wrap { overflow:visible !important; }
+            body.printing-department-report .dept-detail-toggle { display:none !important; }
+            body.printing-department-report .dept-detail-row > td > div { display:block !important; }
+            body.printing-department-report .dept-period-detail-grid { display:grid !important; }
+            body.printing-department-report details > summary { display:none !important; }
+            body.printing-department-report details > div { display:block !important; }
+        }
+
         /* Planning actions: balanced controls that never overlap. */
         .planning-card-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:14px; padding-bottom:18px; border-bottom:1px solid #eef2f5; }
         .planning-card-heading { flex:1 1 230px; min-width:0; }
@@ -308,6 +393,9 @@
                     <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Команда НПП</span>
                     <span id="badge-users-count" class="nav-count">0</span>
                 </button>
+                <button onclick="switchTab('department-report')" id="tab-btn-department-report" class="sidebar-nav-btn">
+                    <i data-lucide="chart-no-axes-combined" class="w-4 h-4"></i><span>Кафедральний звіт</span>
+                </button>
                 <button onclick="switchTab('works')" id="tab-btn-works" class="sidebar-nav-btn">
                     <i data-lucide="book-open-check" class="w-4 h-4"></i><span>Наукові роботи</span>
                     <span id="badge-works-count" class="nav-count">0</span>
@@ -389,6 +477,102 @@
                 Оберіть свою картку НПП перед внесенням наукових робіт або плану. Вибір запам’ятається в цьому браузері.
             </div>
             <div id="team-board-grid" class="staff-board-grid" aria-live="polite"></div>
+        </section>
+
+        <!-- DEPARTMENT-WIDE REPORT: visible to every authenticated department user -->
+        <section id="tab-department-report" class="tab-content hidden space-y-5">
+            <div class="dept-report-toolbar">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">Загальнокафедральний звіт</h2>
+                    <p class="text-xs text-slate-500 mt-1">Зведені показники НПП, наукових робіт і табелю · <span id="dept-report-period-caption"></span></p>
+                </div>
+                <div class="dept-report-toolbar-controls flex flex-wrap items-center gap-2">
+                    <input id="dept-report-search" type="search" oninput="renderDepartmentReport()" placeholder="Пошук НПП..." class="w-full sm:w-48 px-3 py-2.5 border border-slate-200 rounded-xl bg-white text-xs focus:outline-none focus:ring-2 focus:ring-vnau-600">
+                    <select id="dept-report-department-filter" onchange="renderDepartmentReport()" class="dept-report-filter px-3 py-2.5 border border-slate-200 rounded-xl bg-white text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-vnau-600">
+                        <option value="all">Усі кафедри</option>
+                    </select>
+                    <button type="button" onclick="exportDepartmentReportCsv()" class="inline-flex items-center gap-1.5 px-3 py-2.5 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> CSV
+                    </button>
+                    <button type="button" onclick="printDepartmentReport()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-vnau-700 text-white text-xs font-semibold hover:bg-vnau-800">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Друк
+                    </button>
+                </div>
+            </div>
+
+            <div id="dept-report-kpis" class="dept-report-kpis"></div>
+
+            <div class="dept-report-grid">
+                <section class="dept-report-panel">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h3>Виконання наукового плану за НПП</h3>
+                            <p class="dept-report-panel-subtitle">Факт відносно плану за вибраний звітний період</p>
+                        </div>
+                        <i data-lucide="chart-bar" class="w-5 h-5 text-vnau-700"></i>
+                    </div>
+                    <div id="dept-report-staff-chart" class="dept-chart-list dept-chart-scroll"></div>
+                </section>
+                <section class="dept-report-panel">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h3>Структура наукової діяльності</h3>
+                            <p class="dept-report-panel-subtitle">10 найпоширеніших видів за кількістю унікальних записів</p>
+                        </div>
+                        <i data-lucide="layers-3" class="w-5 h-5 text-vnau-700"></i>
+                    </div>
+                    <div id="dept-report-category-chart" class="dept-chart-list"></div>
+                </section>
+            </div>
+
+            <section class="dept-report-panel">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div>
+                        <h3>Зведення за видами наукових робіт</h3>
+                        <p class="dept-report-panel-subtitle">Кожен запис враховується один раз незалежно від кількості співавторів</p>
+                    </div>
+                    <i data-lucide="book-marked" class="w-5 h-5 text-vnau-700"></i>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="dept-category-table">
+                        <thead><tr><th>Вид наукової роботи</th><th>Записів</th><th>Одиниць / обсяг</th><th>Години НПП</th><th>Авторів НПП</th></tr></thead>
+                        <tbody id="dept-report-category-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="dept-report-panel">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+                    <div>
+                        <h3>Зведена інформація за НПП</h3>
+                        <p class="dept-report-panel-subtitle">План, факт, відхилення та табелювання. Розгорніть рядок, щоб переглянути кожний період і помісячні години.</p>
+                    </div>
+                    <span id="dept-report-staff-count" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">0 НПП</span>
+                </div>
+                <div class="dept-report-table-wrap">
+                    <table class="dept-report-table">
+                        <thead><tr>
+                            <th>НПП</th><th>Посада / ставка</th><th>План, год.</th><th>Факт, год.</th><th>Відхилення</th><th>Табель, год.</th><th>Факт − табель</th><th>Виконання</th><th>Деталі</th>
+                        </tr></thead>
+                        <tbody id="dept-report-staff-table"></tbody>
+                        <tfoot id="dept-report-staff-total"></tfoot>
+                    </table>
+                </div>
+                <p class="dept-report-footnote mt-3">Відхилення = факт − план. «Факт − табель» показує різницю між авторськими годинами та внесеними годинами табеля. У підсумкових колонках відхилення показується лише тоді, коли план або табель заповнено за обидва періоди; позначка (1/2) означає, що дані внесено лише за один із двох періодів. Детальні показники кожного періоду доступні окремо.</p>
+            </section>
+
+            <section class="dept-report-panel">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3>Табелювання за місяцями</h3>
+                        <p class="dept-report-panel-subtitle">Сума годин табеля всіх НПП окремо для кожного облікового періоду</p>
+                    </div>
+                    <i data-lucide="calendar-days" class="w-5 h-5 text-vnau-700"></i>
+                </div>
+                <div id="dept-report-month-chart" class="dept-chart-list"></div>
+            </section>
+
+            <p class="dept-report-footnote">Звіт формується з поточної спільної бази. Спільна наукова робота з кількома авторами рахується один раз у статистиці робіт, а години розподіляються між відповідними профілями НПП згідно з авторськими записами.</p>
         </section>
 
         <!-- KPI SUMMARY CARDS (Always visible for instant deviation tracking) -->
@@ -2554,6 +2738,7 @@
         // =========================================================================
         const TAB_TITLES = {
             team: ['Команда НПП', 'Огляд наукового навантаження всіх профілів'],
+            'department-report': ['Кафедральний звіт', 'Зведені показники наукової діяльності кафедри'],
             works: ['Наукові роботи', 'Реєстр публікацій та інших наукових результатів'],
             planning: ['План і табель', 'Планові показники та фактичне навантаження'],
             categories: ['Види наукових робіт', 'Довідник нормативів і способів розрахунку'],
@@ -2631,6 +2816,7 @@
                 if (verificationSection) verificationSection.classList.toggle('hidden', !showOverview);
 
                 if (tabId === 'team') renderTeamBoard();
+                if (tabId === 'department-report') renderDepartmentReport();
                 if (tabId === 'planning') loadPlanningForm();
                 if (tabId === 'categories') renderCategoriesTab();
                 if (tabId === 'preview') renderOfficialDocPreview();
@@ -2640,6 +2826,580 @@
                 console.error('Error switching tab:', tabId, err);
                 showToast('Не вдалося відкрити розділ.', 'error');
             }
+        }
+
+        // =========================================================================
+        // DEPARTMENT REPORT ENGINE
+        // One work record is counted once, while author hours are attributed
+        // individually to linked staff profiles.
+        // =========================================================================
+        function getDepartmentWorkPeriodId(work) {
+            return work.periodId || legacyWorkPeriodId(work);
+        }
+
+        function getDepartmentWorkIdentity(work) {
+            const periodId = getDepartmentWorkPeriodId(work);
+            const doi = String(work.doi || '').trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/[\s.]+$/, '');
+            const repo = String(work.repoId || '').trim().toLowerCase();
+            const description = normalizeAuthorKey(String(work.description || '').replace(/<[^>]*>/g, ' '));
+            const tokens = [];
+            if (doi) tokens.push(`doi:${periodId}:${doi}`);
+            if (repo) tokens.push(`repo:${periodId}:${String(work.categoryId || '')}:${repo}`);
+            // Description is a fallback identity when colleagues entered the same
+            // bibliographic record but only one copy contains DOI/repository ID.
+            if (description.length >= 48) tokens.push(`description:${periodId}:${String(work.categoryId || '')}:${description}`);
+            if (!tokens.length && work.id) tokens.push(`id:${work.id}`);
+            if (!tokens.length) tokens.push(`fallback:${periodId}:${String(work.categoryId || '')}:${description}`);
+            return { periodId, doi, tokens };
+        }
+
+        function mergeDepartmentAuthorRows(existingRows, incomingRows) {
+            const merged = new Map();
+            const identity = author => String(author.userId || (author.profileLinkMode === 'external' ? `external:${normalizeAuthorKey(author.name)}` : `name:${normalizeAuthorKey(author.name)}`));
+            [...(existingRows || []), ...(incomingRows || [])].forEach(author => {
+                const key = identity(author);
+                if (!key || key === 'name:') return;
+                const previous = merged.get(key);
+                if (!previous) merged.set(key, { ...author });
+                else {
+                    const prevTime = Date.parse(previous.updatedAt || '') || 0;
+                    const nextTime = Date.parse(author.updatedAt || '') || 0;
+                    if (nextTime >= prevTime) merged.set(key, { ...author });
+                }
+            });
+            return Array.from(merged.values());
+        }
+
+        function getUniqueDepartmentWorks(periods = getSelectedReportPeriods()) {
+            const periodIds = new Set(periods.map(period => period.id));
+            const records = (appState.works || []).filter(work => periodIds.has(getDepartmentWorkPeriodId(work)));
+            const parents = records.map((_, index) => index);
+            const componentDois = records.map(work => {
+                const doi = getDepartmentWorkIdentity(work).doi;
+                return new Set(doi ? [doi] : []);
+            });
+            const find = index => {
+                while (parents[index] !== index) {
+                    parents[index] = parents[parents[index]];
+                    index = parents[index];
+                }
+                return index;
+            };
+            const union = (a, b) => {
+                const rootA = find(a);
+                const rootB = find(b);
+                if (rootA === rootB) return;
+                const doisA = componentDois[rootA];
+                const doisB = componentDois[rootB];
+                // Prevent transitive description matches from merging two records
+                // that carry different explicit DOIs.
+                if (doisA.size && doisB.size && !Array.from(doisA).some(doi => doisB.has(doi))) return;
+                parents[rootB] = rootA;
+                doisB.forEach(doi => doisA.add(doi));
+            };
+            const tokenOwners = new Map();
+            records.forEach((work, index) => {
+                const identity = getDepartmentWorkIdentity(work);
+                identity.tokens.forEach(token => {
+                    const owners = tokenOwners.get(token) || [];
+                    owners.forEach(ownerIndex => union(index, ownerIndex));
+                    owners.push(index);
+                    tokenOwners.set(token, owners);
+                });
+            });
+
+            const groups = new Map();
+            records.forEach((work, index) => {
+                const root = find(index);
+                if (!groups.has(root)) groups.set(root, []);
+                groups.get(root).push(work);
+            });
+
+            return Array.from(groups.values()).map(group => {
+                const ordered = group.slice().sort((a, b) => {
+                    const aTime = Date.parse(a.updatedAt || '') || 0;
+                    const bTime = Date.parse(b.updatedAt || '') || 0;
+                    return bTime - aTime;
+                });
+                const primary = { ...ordered[0] };
+                const authors = mergeDepartmentAuthorRows([], group.flatMap(work => work.authors || []));
+                // Fill empty metadata in the newest copy from another duplicate,
+                // but do not overwrite non-empty values of the newest record.
+                ['doi', 'repoId', 'url', 'description', 'extraNote', 'totalMetric', 'hourRate', 'citationItems'].forEach(field => {
+                    const empty = primary[field] === undefined || primary[field] === null || primary[field] === '' || (Array.isArray(primary[field]) && !primary[field].length);
+                    if (empty) {
+                        const candidate = ordered.find(work => work[field] !== undefined && work[field] !== null && work[field] !== '' && (!Array.isArray(work[field]) || work[field].length));
+                        if (candidate) primary[field] = candidate[field];
+                    }
+                });
+                return { ...primary, periodId: getDepartmentWorkPeriodId(primary), authors };
+            });
+        }
+
+        function getDepartmentAuthorProfile(author) {
+            if (!author || author.profileLinkMode === 'external') return null;
+            const users = appState.users || [];
+            if (author.userId) return users.find(user => String(user.id) === String(author.userId)) || null;
+            return resolveUserByAuthorName(author.name);
+        }
+
+        function getDepartmentPeriodMetrics(user, period, works) {
+            const stored = appState.periodPlans?.[period.id]?.[user.id] || null;
+            const siblingSemester = Number(period.semesterNo) === 1 ? 2 : 1;
+            const siblingId = makePeriodId(period.academicYearStart, siblingSemester);
+            const siblingStored = appState.periodPlans?.[siblingId]?.[user.id] || null;
+            const hasPlan = Boolean(stored || siblingStored);
+            const plan = getPeriodPlan(user.id, period);
+            const periodWorks = works.filter(work => getDepartmentWorkPeriodId(work) === period.id);
+            const userWorks = periodWorks.filter(work => (work.authors || []).some(author => isAuthorRecordForUser(author, user)));
+            const fact = round2(userWorks.reduce((sum, work) => sum + (work.authors || []).reduce((authorSum, author) =>
+                authorSum + (isAuthorRecordForUser(author, user) ? Number(author.hours || 0) : 0), 0), 0));
+            const workTypeSummary = buildDepartmentCategoryRows(userWorks, new Set([String(user.id)]));
+
+            const months = stored && Array.isArray(stored.activeMonths) ? stored.activeMonths : [];
+            const tabel = stored ? (stored.tabel || {}) : {};
+            const tabelHours = round2(months.reduce((sum, monthKey) => sum + Number(tabel[monthKey] || 0), 0));
+            const monthly = months.map(monthKey => ({
+                key: monthKey,
+                name: ALL_MONTHS.find(month => month.key === monthKey)?.name || monthKey,
+                hours: round2(Number(tabel[monthKey] || 0)),
+                note: String((stored.monthNotes || {})[monthKey] || '')
+            }));
+
+            return {
+                period,
+                planHours: hasPlan ? round2(Number(plan.sciSem || 0)) : null,
+                annualPlan: hasPlan ? round2(Number(plan.sciYear || 0)) : null,
+                factHours: fact,
+                deviation: hasPlan ? round2(fact - Number(plan.sciSem || 0)) : null,
+                tabelHours: (stored && months.length) ? tabelHours : null,
+                factTabelDifference: (stored && months.length) ? round2(fact - tabelHours) : null,
+                position: plan.position || user.position || '—',
+                rate: Number(plan.rate || 1),
+                totalHours: hasPlan ? Number(plan.totalHours || 0) : null,
+                teachYear: hasPlan ? Number(plan.teachYear || 0) : null,
+                teachS1: hasPlan ? Number(plan.teachS1 || 0) : null,
+                teachS2: hasPlan ? Number(plan.teachS2 || 0) : null,
+                activeMonths: months,
+                monthly,
+                workTypeSummary,
+                worksCount: userWorks.length,
+                hasPlan,
+                hasTimesheet: Boolean(stored && months.length)
+            };
+        }
+
+        function buildDepartmentCategoryRows(works, allowedUserIds = null) {
+            const categories = getWorkCategories();
+            const categoryStats = new Map();
+            categories.forEach(category => categoryStats.set(category.id, {
+                id: category.id,
+                title: category.shortTitle || category.title || category.id,
+                mode: category.mode || 'direct_hours',
+                unitLabel: category.mode === 'sheets' ? 'д.а.' : (category.mode === 'citations' ? 'посилань' : '—'),
+                records: 0,
+                units: 0,
+                authorHours: 0,
+                contributors: new Set()
+            }));
+
+            (works || []).forEach(work => {
+                const id = work.categoryId || '__uncategorized__';
+                if (!categoryStats.has(id)) categoryStats.set(id, {
+                    id, title: 'Інші / невизначені роботи', mode: 'direct_hours', unitLabel: '—',
+                    records: 0, units: 0, authorHours: 0, contributors: new Set()
+                });
+                const stat = categoryStats.get(id);
+                // `works` has already been de-duplicated by publication identity.
+                // One shared publication therefore increments records only once.
+                stat.records += 1;
+                if (stat.mode === 'sheets') stat.units += Number(work.totalMetric || 0);
+                if (stat.mode === 'citations') {
+                    const citationCount = Array.isArray(work.citationItems) && work.citationItems.length
+                        ? work.citationItems.length
+                        : Number(work.totalMetric || 0);
+                    stat.units += citationCount;
+                }
+                (work.authors || []).forEach(author => {
+                    const profile = getDepartmentAuthorProfile(author);
+                    if (!profile) return;
+                    if (allowedUserIds && !allowedUserIds.has(String(profile.id))) return;
+                    stat.contributors.add(String(profile.id));
+                    stat.authorHours += Number(author.hours || 0);
+                });
+            });
+
+            return Array.from(categoryStats.values()).map(stat => ({
+                ...stat,
+                units: round2(stat.units),
+                authorHours: round2(stat.authorHours),
+                contributorsCount: stat.contributors.size
+            })).sort((a, b) => b.records - a.records || a.title.localeCompare(b.title, 'uk'));
+        }
+
+        function getDepartmentReportData() {
+            const periods = getSelectedReportPeriods();
+            const users = (appState.users || []).slice().sort((a, b) => String(a.shortName || a.fullName || '').localeCompare(String(b.shortName || b.fullName || ''), 'uk'));
+            const works = getUniqueDepartmentWorks(periods);
+            const rows = users.map(user => {
+                const periodMetrics = periods.map(period => getDepartmentPeriodMetrics(user, period, works));
+                const configuredPlans = periodMetrics.filter(item => item.hasPlan);
+                const configuredTables = periodMetrics.filter(item => item.hasTimesheet);
+                const plan = round2(configuredPlans.reduce((sum, item) => sum + Number(item.planHours || 0), 0));
+                const fact = round2(periodMetrics.reduce((sum, item) => sum + item.factHours, 0));
+                const deviation = configuredPlans.length === periods.length
+                    ? round2(configuredPlans.reduce((sum, item) => sum + Number(item.deviation || 0), 0))
+                    : null;
+                const tabel = round2(configuredTables.reduce((sum, item) => sum + Number(item.tabelHours || 0), 0));
+                const factTabelDifference = configuredTables.length === periods.length
+                    ? round2(configuredTables.reduce((sum, item) => sum + Number(item.factTabelDifference || 0), 0))
+                    : null;
+                // Do not calculate a completion percentage from a partial two-period plan.
+                const completion = configuredPlans.length === periods.length && plan > 0 ? fact / plan * 100 : null;
+                const linkedWorks = works.filter(work => (work.authors || []).some(author => isAuthorRecordForUser(author, user))).length;
+                return {
+                    user, periods: periodMetrics, plan, fact, deviation, tabel, factTabelDifference,
+                    completion, planPeriods: configuredPlans.length, tabelPeriods: configuredTables.length,
+                    worksCount: linkedWorks
+                };
+            });
+
+            const categoryRows = buildDepartmentCategoryRows(works);
+            let unresolvedAuthors = 0;
+            works.forEach(work => (work.authors || []).forEach(author => {
+                if (author.profileLinkMode === 'external') return;
+                if (!getDepartmentAuthorProfile(author)) unresolvedAuthors += 1;
+            }));
+
+            const totalPlan = round2(rows.reduce((sum, row) => sum + row.plan, 0));
+            const totalFact = round2(rows.reduce((sum, row) => sum + row.fact, 0));
+            const completePlanRows = rows.filter(row => row.planPeriods === periods.length).length;
+            const completeTabelRows = rows.filter(row => row.tabelPeriods === periods.length).length;
+            // Aggregate deviations are shown only when every included profile has complete data.
+            const totalDeviation = rows.length > 0 && completePlanRows === rows.length
+                ? round2(rows.reduce((sum, row) => sum + Number(row.deviation || 0), 0)) : null;
+            const totalTabel = round2(rows.reduce((sum, row) => sum + row.tabel, 0));
+            const totalFactTabelDifference = rows.length > 0 && completeTabelRows === rows.length
+                ? round2(rows.reduce((sum, row) => sum + Number(row.factTabelDifference || 0), 0)) : null;
+            const articleCount = works.filter(work => isArticlePublicationCategory(getWorkCategories().find(item => item.id === work.categoryId))).length;
+            const planPeriodCoverage = rows.reduce((sum, row) => sum + row.planPeriods, 0);
+            const tabelPeriodCoverage = rows.reduce((sum, row) => sum + row.tabelPeriods, 0);
+            const monthStats = periods.map(period => {
+                const totals = new Map();
+                rows.forEach(row => {
+                    const metric = row.periods.find(item => item.period.id === period.id);
+                    (metric?.monthly || []).forEach(month => totals.set(month.key, (totals.get(month.key) || 0) + month.hours));
+                });
+                return {
+                    period,
+                    months: ALL_MONTHS.filter(month => totals.has(month.key)).map(month => ({
+                        key: month.key, name: month.name, hours: round2(totals.get(month.key) || 0)
+                    }))
+                };
+            });
+
+            return {
+                periods, users, rows, works, uniqueWorkCount: works.length, articleCount,
+                categoryRows, totalPlan, totalFact, totalDeviation, totalTabel, totalFactTabelDifference,
+                planPeriodCoverage, tabelPeriodCoverage, completePlanRows, completeTabelRows, unresolvedAuthors, monthStats,
+                planCompletion: totalPlan > 0 && completePlanRows === rows.length ? totalFact / totalPlan * 100 : null,
+                reportCaption: getReportPeriodCaption()
+            };
+        }
+
+        function categoryRegexTest(regex, ...values) {
+            return values.some(value => regex.test(String(value || '')));
+        }
+
+        function isArticlePublicationCategory(category) {
+            if (!category) return false;
+            const mode = String(category.mode || '').toLowerCase();
+            const identity = `${category.id || ''} ${category.shortTitle || ''} ${category.title || ''}`.toLocaleLowerCase('uk-UA');
+            // Citation activity may mention articles in its title, but it is not a
+            // publication record. Exclude citation and bibliometric indicator types.
+            if (mode === 'citations' || /(цитуван|посилань|h[- ]?індекс|приріст індексу|індекс цитуван)/i.test(identity)) return false;
+            return /(статт|article|journal\s+publication|публікац.*журнал|scopus|web\s*of\s*science|фахов.*видан)/i.test(identity);
+        }
+
+        function renderDepartmentReport() {
+            const root = document.getElementById('tab-department-report');
+            if (!root) return;
+            const data = getDepartmentReportData();
+            const caption = document.getElementById('dept-report-period-caption');
+            if (caption) caption.textContent = `${data.reportCaption} · ${data.periods.map(period => period.title).join(' + ')}`;
+
+            const departmentFilter = document.getElementById('dept-report-department-filter');
+            if (departmentFilter) {
+                const current = departmentFilter.value || 'all';
+                const departments = [...new Set(data.users.map(user => String(user.dept || 'Кафедру не вказано')))].sort((a, b) => a.localeCompare(b, 'uk'));
+                departmentFilter.innerHTML = '<option value="all">Усі кафедри</option>' + departments.map(dept => `<option value="${escapeCategoryHtml(dept)}">${escapeCategoryHtml(dept)}</option>`).join('');
+                departmentFilter.value = departments.includes(current) || current === 'all' ? current : 'all';
+            }
+
+            const search = (document.getElementById('dept-report-search')?.value || '').trim().toLocaleLowerCase('uk-UA');
+            const selectedDept = departmentFilter?.value || 'all';
+            const departmentRows = data.rows.filter(row => {
+                const dept = String(row.user.dept || 'Кафедру не вказано');
+                return selectedDept === 'all' || dept === selectedDept;
+            });
+            // The name search narrows the personnel table and personnel chart;
+            // the department selector scopes the entire report (KPIs, work types, and months).
+            const visibleRows = departmentRows.filter(row => {
+                const user = row.user;
+                const haystack = [user.shortName, user.fullName, user.position, user.dept].join(' ').toLocaleLowerCase('uk-UA');
+                return !search || haystack.includes(search);
+            });
+            const scopedUserIds = new Set(departmentRows.map(row => String(row.user.id)));
+            const scopedWorks = selectedDept === 'all' ? data.works : data.works.filter(work =>
+                (work.authors || []).some(author => {
+                    const profile = getDepartmentAuthorProfile(author);
+                    return profile && scopedUserIds.has(String(profile.id));
+                })
+            );
+            const scopedCategoryRows = buildDepartmentCategoryRows(scopedWorks, selectedDept === 'all' ? null : scopedUserIds);
+            const categories = getWorkCategories();
+            const scopedArticleCount = scopedWorks.filter(work => isArticlePublicationCategory(categories.find(item => item.id === work.categoryId))).length;
+            const scopedPlan = round2(departmentRows.reduce((sum, row) => sum + row.plan, 0));
+            const scopedFact = round2(departmentRows.reduce((sum, row) => sum + row.fact, 0));
+            const scopedTabel = round2(departmentRows.reduce((sum, row) => sum + row.tabel, 0));
+            const scopedCompletePlan = departmentRows.filter(row => row.planPeriods === data.periods.length).length;
+            const scopedCompleteTabel = departmentRows.filter(row => row.tabelPeriods === data.periods.length).length;
+            const scopedDeviation = departmentRows.length > 0 && scopedCompletePlan === departmentRows.length
+                ? round2(departmentRows.reduce((sum, row) => sum + Number(row.deviation || 0), 0)) : null;
+            const scopedFactTabelDiff = departmentRows.length > 0 && scopedCompleteTabel === departmentRows.length
+                ? round2(departmentRows.reduce((sum, row) => sum + Number(row.factTabelDifference || 0), 0)) : null;
+            const scopedPlanCoverage = departmentRows.reduce((sum, row) => sum + row.planPeriods, 0);
+            const scopedTabelCoverage = departmentRows.reduce((sum, row) => sum + row.tabelPeriods, 0);
+            const scopedUnresolvedAuthors = scopedWorks.reduce((sum, work) => sum + (work.authors || []).filter(author =>
+                author.profileLinkMode !== 'external' && !getDepartmentAuthorProfile(author)
+            ).length, 0);
+            const scopedMonthStats = data.periods.map(period => {
+                const totals = new Map();
+                departmentRows.forEach(row => {
+                    const metric = row.periods.find(item => item.period.id === period.id);
+                    (metric?.monthly || []).forEach(month => totals.set(month.key, (totals.get(month.key) || 0) + month.hours));
+                });
+                return {
+                    period,
+                    months: ALL_MONTHS.filter(month => totals.has(month.key)).map(month => ({
+                        key: month.key, name: month.name, hours: round2(totals.get(month.key) || 0)
+                    }))
+                };
+            });
+
+            const kpis = document.getElementById('dept-report-kpis');
+            if (kpis) {
+                const kpi = (label, value, note, icon, color = 'text-slate-900') => `
+                    <div class="dept-kpi-card">
+                        <div class="flex items-center justify-between gap-2"><span class="dept-kpi-label">${label}</span><i data-lucide="${icon}" class="w-4 h-4 text-slate-400"></i></div>
+                        <strong class="dept-kpi-value ${color}">${value}</strong>
+                        <div class="dept-kpi-note">${note}</div>
+                    </div>`;
+                const deviationColor = scopedDeviation === null ? 'text-slate-900' : (scopedDeviation >= 0 ? 'text-emerald-700' : 'text-amber-700');
+                const scopeLabel = selectedDept === 'all' ? 'Усі кафедри' : escapeCategoryHtml(selectedDept);
+                kpis.innerHTML = [
+                    kpi('Профілі НПП', formatNum(departmentRows.length), scopeLabel, 'users'),
+                    kpi('Унікальні наукові роботи', formatNum(scopedWorks.length), 'Кожен спільний запис враховано один раз', 'book-open'),
+                    kpi('Статті', formatNum(scopedArticleCount), 'Унікальні записи за категоріями статей', 'file-text'),
+                    kpi('План', `${formatNum(scopedPlan)} год.`, `Заповнено періодів: ${scopedPlanCoverage} із ${departmentRows.length * data.periods.length}`, 'clipboard-list'),
+                    kpi('Факт', `${formatNum(scopedFact)} год.`, 'Сума годин, зарахованих профілям НПП', 'activity'),
+                    kpi('Відхилення', scopedDeviation === null ? '—' : `${formatDiff(scopedDeviation)} год.`, `Повні плани у ${scopedCompletePlan} із ${departmentRows.length} профілів`, 'scale', deviationColor),
+                    kpi('Табель', `${formatNum(scopedTabel)} год.`, `Заповнено періодів: ${scopedTabelCoverage} із ${departmentRows.length * data.periods.length}`, 'calendar-check'),
+                    kpi('Автори без профілю', formatNum(scopedUnresolvedAuthors), 'Потрібно прив’язати до НПП або позначити зовнішніми', 'user-round-question', scopedUnresolvedAuthors ? 'text-amber-700' : 'text-emerald-700')
+                ].join('');
+            }
+
+            const staffChart = document.getElementById('dept-report-staff-chart');
+            if (staffChart) {
+                const chartRows = departmentRows.filter(row => row.completion !== null).sort((a, b) => a.completion - b.completion);
+                if (!chartRows.length) staffChart.innerHTML = '<div class="dept-report-empty">Ще немає повних планів для побудови діаграми.</div>';
+                else {
+                    staffChart.innerHTML = chartRows.map(row => {
+                        const width = Math.max(0, Math.min(100, row.completion));
+                        const fillClass = row.completion >= 100 ? '' : (row.completion >= 60 ? 'is-warning' : 'is-low');
+                        return `<div class="dept-chart-item" title="${escapeCategoryHtml(row.user.shortName || row.user.fullName)}: ${formatNum(row.completion)}%">
+                            <span class="dept-chart-name">${escapeCategoryHtml(row.user.shortName || row.user.fullName)}</span>
+                            <span class="dept-chart-track"><span class="dept-chart-fill ${fillClass}" style="display:block;width:${width}%"></span></span>
+                            <strong class="dept-chart-value">${formatNum(row.completion)}%</strong>
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            const categoryChart = document.getElementById('dept-report-category-chart');
+            if (categoryChart) {
+                const top = scopedCategoryRows.filter(row => row.records > 0).slice(0, 10);
+                const max = Math.max(1, ...top.map(row => row.records));
+                categoryChart.innerHTML = top.length ? top.map(row => `<div class="dept-chart-item">
+                    <span class="dept-chart-name" title="${escapeCategoryHtml(row.title)}">${escapeCategoryHtml(row.title)}</span>
+                    <span class="dept-chart-track"><span class="dept-chart-fill" style="display:block;width:${Math.max(0, row.records / max * 100)}%"></span></span>
+                    <strong class="dept-chart-value">${row.records}</strong>
+                </div>`).join('') : '<div class="dept-report-empty">У вибраному періоді наукових робіт поки немає.</div>';
+            }
+
+            const categoryTable = document.getElementById('dept-report-category-table');
+            if (categoryTable) {
+                categoryTable.innerHTML = scopedCategoryRows.map(row => {
+                    const unitText = row.unitLabel === '—' ? '—' : `${formatNum(row.units)} ${row.unitLabel}`;
+                    return `<tr class="${row.records ? '' : 'dept-category-row-zero'}">
+                        <td class="dept-category-name">${escapeCategoryHtml(row.title)}</td>
+                        <td>${formatNum(row.records)}</td><td>${unitText}</td>
+                        <td>${formatNum(row.authorHours)} год.</td><td>${row.contributorsCount}</td>
+                    </tr>`;
+                }).join('') || '<tr><td colspan="5">Немає даних.</td></tr>';
+            }
+
+            const staffCount = document.getElementById('dept-report-staff-count');
+            if (staffCount) staffCount.textContent = `${visibleRows.length} із ${departmentRows.length} НПП`;
+            const staffTable = document.getElementById('dept-report-staff-table');
+            const staffTotal = document.getElementById('dept-report-staff-total');
+            if (staffTable) {
+                staffTable.innerHTML = visibleRows.map((row, index) => {
+                    const user = row.user;
+                    const deviation = row.deviation === null ? '—' : `${formatDiff(row.deviation)} год.`;
+                    const tableDiff = row.factTabelDifference === null ? '—' : `${formatDiff(row.factTabelDifference)} год.`;
+                    const completion = row.completion === null ? '—' : `${formatNum(row.completion)}%`;
+                    const detailId = `dept-user-detail-${index}`;
+                    const periodDetails = row.periods.map(periodMetric => {
+                        const period = periodMetric.period;
+                        const planText = periodMetric.planHours === null ? 'Не внесено' : `${formatNum(periodMetric.planHours)} год.`;
+                        const tabelText = periodMetric.tabelHours === null ? 'Не заповнено' : `${formatNum(periodMetric.tabelHours)} год.`;
+                        const monthsHtml = periodMetric.monthly.length
+                            ? periodMetric.monthly.map(month => `<span class="dept-month-chip" title="${escapeCategoryHtml(month.note || month.name)}">${escapeCategoryHtml(month.name)} <strong>${formatNum(month.hours)}</strong>${month.note ? `<span class="text-slate-400">${escapeCategoryHtml(month.note)}</span>` : ''}</span>`).join('')
+                            : '<span class="text-[10px] text-slate-400">Місячні дані табеля не внесені.</span>';
+                        const workTypeRows = (periodMetric.workTypeSummary || []).filter(item => item.records > 0);
+                        const workTypeHtml = workTypeRows.length ? `<div class="dept-person-work-types"><div class="text-[9px] font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">Наукові роботи за видами</div><div class="overflow-x-auto"><table><thead><tr><th>Вид роботи</th><th>Записів</th><th>Одиниць</th><th>Години</th></tr></thead><tbody>${workTypeRows.map(item => `<tr><td>${escapeCategoryHtml(item.title)}</td><td>${item.records}</td><td>${item.unitLabel === '—' ? '—' : `${formatNum(item.units)} ${item.unitLabel}`}</td><td>${formatNum(item.authorHours)}</td></tr>`).join('')}</tbody></table></div></div>` : '<div class="mt-2 text-[10px] text-slate-400">Наукових робіт у цьому періоді немає.</div>';
+                        const periodDiffClass = periodMetric.deviation === null ? 'text-slate-400' : (periodMetric.deviation >= 0 ? 'text-emerald-700' : 'text-amber-700');
+                        const tableDiffClass = periodMetric.factTabelDifference === null ? 'text-slate-400' : (Math.abs(periodMetric.factTabelDifference) < 0.01 ? 'text-emerald-700' : 'text-amber-700');
+                        return `<div class="dept-period-detail">
+                            <h4>${escapeCategoryHtml(period.title)}</h4>
+                            <div class="dept-period-metrics">
+                                <div class="dept-period-metric"><span>План</span><strong>${planText}</strong></div>
+                                <div class="dept-period-metric"><span>Факт</span><strong>${formatNum(periodMetric.factHours)} год.</strong></div>
+                                <div class="dept-period-metric"><span>Відхилення</span><strong class="${periodDiffClass}">${periodMetric.deviation === null ? '—' : `${formatDiff(periodMetric.deviation)} год.`}</strong></div>
+                                <div class="dept-period-metric"><span>Табель</span><strong>${tabelText}</strong></div>
+                                <div class="dept-period-metric"><span>Факт − табель</span><strong class="${tableDiffClass}">${periodMetric.factTabelDifference === null ? '—' : `${formatDiff(periodMetric.factTabelDifference)} год.`}</strong></div>
+                            </div>
+                            <div class="dept-period-metrics mt-2">
+                                <div class="dept-period-metric"><span>Загальне навантаження за рік</span><strong>${periodMetric.totalHours === null ? '—' : `${formatNum(periodMetric.totalHours)} год.`}</strong></div>
+                                <div class="dept-period-metric"><span>Навчальне навантаження за рік</span><strong>${periodMetric.teachYear === null ? '—' : `${formatNum(periodMetric.teachYear)} год.`}</strong></div>
+                                <div class="dept-period-metric"><span>Науковий план за рік</span><strong>${periodMetric.annualPlan === null ? '—' : `${formatNum(periodMetric.annualPlan)} год.`}</strong></div>
+                                <div class="dept-period-metric"><span>Навчальне навантаження · І сем.</span><strong>${periodMetric.teachS1 === null ? '—' : `${formatNum(periodMetric.teachS1)} год.`}</strong></div>
+                                <div class="dept-period-metric"><span>Навчальне навантаження · ІІ сем.</span><strong>${periodMetric.teachS2 === null ? '—' : `${formatNum(periodMetric.teachS2)} год.`}</strong></div>
+                            </div>
+                            <div class="dept-month-list">${monthsHtml}</div>
+                            <div class="mt-2 text-[9px] text-slate-400">Наукових записів за період: ${periodMetric.worksCount} · Посада: ${escapeCategoryHtml(periodMetric.position)} · Ставка: ${formatNum(periodMetric.rate)}</div>
+                        </div>`;
+                    }).join('');
+                    return `<tr>
+                        <td><div class="dept-person-name">${escapeCategoryHtml(user.shortName || user.fullName || 'НПП')}</div><div class="dept-person-meta">${escapeCategoryHtml(user.fullName || '')}</div></td>
+                        <td>${escapeCategoryHtml(row.periods[0].position || user.position || '—')}<div class="dept-person-meta">${escapeCategoryHtml(user.dept || 'Кафедра не вказана')} · ${formatNum(row.periods[0].rate)} ст.</div></td>
+                        <td class="dept-number">${row.planPeriods ? `${formatNum(row.plan)} год. <span class="dept-muted">(${row.planPeriods}/2)</span>` : '<span class="dept-muted">Не внесено</span>'}</td>
+                        <td class="dept-number">${formatNum(row.fact)} год.</td>
+                        <td class="dept-number ${row.deviation === null ? 'dept-muted' : (row.deviation >= 0 ? 'dept-positive' : 'dept-negative')}">${deviation}</td>
+                        <td class="dept-number">${row.tabelPeriods ? `${formatNum(row.tabel)} год. <span class="dept-muted">(${row.tabelPeriods}/2)</span>` : '<span class="dept-muted">—</span>'}</td>
+                        <td class="dept-number ${row.factTabelDifference === null ? 'dept-muted' : (Math.abs(row.factTabelDifference) < .01 ? 'dept-positive' : 'dept-negative')}">${tableDiff}</td>
+                        <td class="dept-number">${completion}</td>
+                        <td><button type="button" class="dept-detail-toggle" onclick="toggleDepartmentStaffDetails('${detailId}', this)"><i data-lucide="chevron-down" class="w-3 h-3"></i> Деталі</button></td>
+                    </tr>
+                    <tr class="dept-detail-row"><td colspan="9"><div id="${detailId}" class="hidden"><div class="dept-period-detail-grid">${periodDetails}</div></div></td></tr>`;
+                }).join('') || '<tr><td colspan="9" class="text-center text-slate-400">За вибраними фільтрами НПП не знайдено.</td></tr>';
+            }
+            if (staffTotal) {
+                const filteredPlan = round2(visibleRows.reduce((sum, row) => sum + row.plan, 0));
+                const filteredFact = round2(visibleRows.reduce((sum, row) => sum + row.fact, 0));
+                const filteredDiffComplete = visibleRows.length > 0 && visibleRows.every(row => row.deviation !== null);
+                const filteredDiff = filteredDiffComplete ? round2(visibleRows.reduce((sum, row) => sum + Number(row.deviation || 0), 0)) : null;
+                const filteredTabel = round2(visibleRows.reduce((sum, row) => sum + row.tabel, 0));
+                const filteredTableComplete = visibleRows.length > 0 && visibleRows.every(row => row.factTabelDifference !== null);
+                const filteredTableDiff = filteredTableComplete ? round2(visibleRows.reduce((sum, row) => sum + Number(row.factTabelDifference || 0), 0)) : null;
+                staffTotal.innerHTML = `<tr class="bg-slate-50 font-bold"><td colspan="2">Разом за відфільтрованими НПП</td><td>${formatNum(filteredPlan)} год.</td><td>${formatNum(filteredFact)} год.</td><td class="${filteredDiff === null ? 'text-slate-400' : (filteredDiff >= 0 ? 'text-emerald-700' : 'text-amber-700')}">${filteredDiff === null ? '—' : `${formatDiff(filteredDiff)} год.`}</td><td>${formatNum(filteredTabel)} год.</td><td>${filteredTableDiff === null ? '—' : `${formatDiff(filteredTableDiff)} год.`}</td><td>—</td><td>—</td></tr>`;
+            }
+
+            const monthChart = document.getElementById('dept-report-month-chart');
+            if (monthChart) {
+                const entries = scopedMonthStats.flatMap(item => item.months.map(month => ({
+                    label: `${item.period.shortTitle} ${item.period.academicYearStart}–${item.period.academicYearStart + 1} · ${month.name}`, hours: month.hours, periodId: item.period.id
+                })));
+                const max = Math.max(1, ...entries.map(entry => entry.hours));
+                monthChart.innerHTML = entries.length ? entries.map(entry => `<div class="dept-chart-item">
+                    <span class="dept-chart-name" title="${escapeCategoryHtml(entry.label)}">${escapeCategoryHtml(entry.label)}</span>
+                    <span class="dept-chart-track"><span class="dept-chart-fill" style="display:block;width:${Math.max(0, entry.hours / max * 100)}%"></span></span>
+                    <strong class="dept-chart-value">${formatNum(entry.hours)} год.</strong>
+                </div>`).join('') : '<div class="dept-report-empty">Дані табеля за вибрані періоди ще не внесені.</div>';
+            }
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleDepartmentStaffDetails(id, button) {
+            const panel = document.getElementById(id);
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            if (button) {
+                button.innerHTML = `<i data-lucide="chevron-${willOpen ? 'up' : 'down'}" class="w-3 h-3"></i> ${willOpen ? 'Згорнути' : 'Деталі'}`;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function exportDepartmentReportCsv() {
+            const data = getDepartmentReportData();
+            const selectedDept = document.getElementById('dept-report-department-filter')?.value || 'all';
+            const scopedRows = data.rows.filter(row => selectedDept === 'all' || String(row.user.dept || 'Кафедру не вказано') === selectedDept);
+            const scopedIds = new Set(scopedRows.map(row => String(row.user.id)));
+            const scopedWorks = selectedDept === 'all' ? data.works : data.works.filter(work =>
+                (work.authors || []).some(author => {
+                    const profile = getDepartmentAuthorProfile(author);
+                    return profile && scopedIds.has(String(profile.id));
+                })
+            );
+            const categoryRows = buildDepartmentCategoryRows(scopedWorks, selectedDept === 'all' ? null : scopedIds);
+            const rows = [
+                [`ЗАГАЛЬНОКАФЕДРАЛЬНИЙ ЗВІТ`, data.reportCaption],
+                [`Кафедра`, selectedDept === 'all' ? 'Усі кафедри' : selectedDept],
+                [],
+                ['ЗВЕДЕННЯ ЗА НПП'],
+                [
+                    'ПІБ', 'Посада', 'Кафедра',
+                    `${data.periods[0].title} — план`, `${data.periods[0].title} — факт`, `${data.periods[0].title} — відхилення`, `${data.periods[0].title} — табель`,
+                    `${data.periods[1].title} — план`, `${data.periods[1].title} — факт`, `${data.periods[1].title} — відхилення`, `${data.periods[1].title} — табель`,
+                    'Загальний план', 'Загальний факт', 'Загальне відхилення', 'Загальний табель', 'Факт мінус табель', 'Кількість наукових робіт'
+                ]
+            ];
+            scopedRows.forEach(row => rows.push([
+                row.user.fullName || row.user.shortName || '', row.periods[0].position || row.user.position || '', row.user.dept || '',
+                row.periods[0].planHours ?? '', row.periods[0].factHours, row.periods[0].deviation ?? '', row.periods[0].tabelHours ?? '',
+                row.periods[1].planHours ?? '', row.periods[1].factHours, row.periods[1].deviation ?? '', row.periods[1].tabelHours ?? '',
+                row.plan, row.fact, row.deviation ?? '', row.tabel, row.factTabelDifference ?? '', row.worksCount
+            ]));
+            rows.push([], ['ЗВЕДЕННЯ ЗА ВИДАМИ НАУКОВИХ РОБІТ'], ['Вид роботи', 'Унікальних записів', 'Одиниць / обсяг', 'Години НПП', 'Авторів НПП']);
+            categoryRows.forEach(row => rows.push([
+                row.title, row.records, row.unitLabel === '—' ? '' : `${row.units} ${row.unitLabel}`, row.authorHours, row.contributorsCount
+            ]));
+            rows.push([], ['ВИДИ РОБІТ У РОЗРІЗІ НПП ТА ПЕРІОДІ'], ['ПІБ', 'Обліковий період', 'Вид роботи', 'Унікальних записів', 'Одиниць / обсяг', 'Години НПП']);
+            scopedRows.forEach(personRow => personRow.periods.forEach(periodMetric => {
+                (periodMetric.workTypeSummary || []).filter(item => item.records > 0).forEach(item => rows.push([
+                    personRow.user.fullName || personRow.user.shortName || '', periodMetric.period.title, item.title,
+                    item.records, item.unitLabel === '—' ? '' : `${item.units} ${item.unitLabel}`, item.authorHours
+                ]));
+            }));
+            rows.push([], ['Примітка', 'Одна спільна наукова робота рахується один раз незалежно від кількості співавторів. Години розподіляються за профілями НПП.']);
+
+            const csv = '\uFEFF' + rows.map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = `Загальнокафедральний_звіт_${String(appState.selectedYear)}_${appState.reportMode || 'calendar'}.csv`;
+            document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+        }
+
+        function printDepartmentReport() {
+            document.body.classList.add('printing-department-report');
+            document.querySelectorAll('#tab-department-report details').forEach(detail => detail.open = true);
+            window.print();
+            setTimeout(() => document.body.classList.remove('printing-department-report'), 700);
         }
 
         function renderSidebarProfiles() {
@@ -3117,6 +3877,7 @@
             if (activeTab === 'categories') renderCategoriesTab();
             if (activeTab === 'preview') renderOfficialDocPreview();
             if (activeTab === 'settings') loadSettingsForm();
+            if (activeTab === 'department-report') renderDepartmentReport();
             if (window.lucide) lucide.createIcons();
         }
 
