@@ -101,6 +101,43 @@
         .active-profile-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 280px; padding: 7px 11px; border: 1px solid #e5ebe7; border-radius: 999px; background: #fff; color: #475569; font-size: 11px; font-weight: 650; }
         .active-profile-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
         .main-content { max-width: none; width: 100%; margin: 0; padding: 22px 28px 36px; }
+        /* Shared verification sidebar for Works and Planning */
+        .main-content.with-verification-sidebar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(290px, 330px);
+            grid-template-rows: auto minmax(0, 1fr);
+            align-items: start;
+            column-gap: 18px;
+            row-gap: 18px;
+        }
+        .main-content.with-verification-sidebar > * { min-width: 0; margin-top: 0 !important; }
+        .main-content.with-verification-sidebar #overview-kpi-section {
+            grid-column: 1;
+            grid-row: 1;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .main-content.with-verification-sidebar #verification-panel {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            position: sticky;
+            top: 18px;
+            align-self: start;
+            max-height: calc(100vh - 36px);
+            overflow-y: auto;
+            padding: 15px;
+            border-color: #e2eae4;
+            box-shadow: 0 5px 18px rgba(15, 23, 42, .045);
+        }
+        .main-content.with-verification-sidebar #tab-works,
+        .main-content.with-verification-sidebar #tab-planning {
+            grid-column: 1;
+            grid-row: 2;
+        }
+        #verification-panel h2 { font-size: 13px; }
+        #verification-panel .verification-subtitle { margin-top: 3px; font-size: 10px; line-height: 1.4; color: #94a3b8; }
+        #verification-checks-grid { display: grid; grid-template-columns: 1fr; gap: 9px; padding-top: 12px; }
+        #verification-checks-grid .verification-check-card { padding: 11px 12px; border-radius: 12px; }
+        #verification-checks-grid .verification-check-card p { line-height: 1.45; }
         .period-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-left: 13px; border-left: 1px solid #e8edf0; }
         .period-filter-label { color: #94a3b8; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-right: 3px; }
         .sem-pill { border-radius: 8px; padding: 7px 10px; font-size: 11px; }
@@ -142,7 +179,25 @@
             .content-topbar { padding: 13px 16px; }
             .main-content { padding: 16px; }
         }
+        @media (max-width: 1120px) {
+            .main-content.with-verification-sidebar {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto auto auto;
+                row-gap: 15px;
+            }
+            .main-content.with-verification-sidebar #overview-kpi-section { grid-column: 1; grid-row: 1; }
+            .main-content.with-verification-sidebar #tab-works,
+            .main-content.with-verification-sidebar #tab-planning { grid-column: 1; grid-row: 2; }
+            .main-content.with-verification-sidebar #verification-panel {
+                grid-column: 1;
+                grid-row: 3;
+                position: static;
+                max-height: none;
+                overflow: visible;
+            }
+        }
         @media (max-width: 560px) {
+            .main-content.with-verification-sidebar #overview-kpi-section { grid-template-columns: minmax(0, 1fr); }
             .content-topbar { align-items: flex-start; flex-direction: column; }
             .active-profile-chip { max-width: 100%; }
             .period-filter { padding-left: 0; border-left: 0; }
@@ -364,15 +419,15 @@
                 <div class="flex items-center gap-2">
                     <i data-lucide="shield-check" id="verification-header-icon" class="w-5 h-5 text-vnau-700"></i>
                     <div>
-                        <h2 class="text-sm font-bold text-slate-900">Верифікація показників: План ↔ Факт ↔ Табель</h2>
-                        <p class="text-xs text-slate-500">Автоматична звірка введених планових годин, фактично виконаних робіт та табелювання</p>
+                        <h2 class="text-sm font-bold text-slate-900">Контроль показників</h2>
+                        <p class="verification-subtitle">План · Факт · Табель</p>
                     </div>
                 </div>
                 <span id="verification-overall-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
                     Перевірка виконана
                 </span>
             </div>
-            <div id="verification-checks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-3">
+            <div id="verification-checks-grid">
                 <!-- Populated dynamically via JS -->
             </div>
         </section>
@@ -2161,8 +2216,10 @@
                 if (subEl) subEl.textContent = `${title[1]} · ${appState.selectedYear} р.`;
 
                 const showOverview = ['works', 'planning'].includes(tabId);
+                const mainContent = document.querySelector('.main-content');
                 const kpiSection = document.getElementById('overview-kpi-section');
                 const verificationSection = document.getElementById('verification-panel');
+                if (mainContent) mainContent.classList.toggle('with-verification-sidebar', showOverview);
                 if (kpiSection) kpiSection.classList.toggle('hidden', !showOverview);
                 if (verificationSection) verificationSection.classList.toggle('hidden', !showOverview);
 
@@ -2874,7 +2931,7 @@
                 }[c.status];
 
                 return `
-                    <div class="p-3 rounded-xl border ${styleMap.bg} flex flex-col justify-between gap-1">
+                    <div class="verification-check-card p-3 rounded-xl border ${styleMap.bg} flex flex-col justify-between gap-1">
                         <div class="flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full ${styleMap.dot} shrink-0"></span>
                             <span class="text-xs font-bold ${styleMap.text}">${c.title}</span>
