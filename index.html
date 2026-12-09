@@ -167,17 +167,47 @@
         .staff-board-semester-value { display:block; margin-top:4px; color:#475569; font-size:11px; font-weight:650; font-variant-numeric:tabular-nums; }
         .staff-board-card-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; padding-top:11px; border-top:1px solid #f0f3f1; color:#94a3b8; font-size:10px; }
         .staff-board-empty { grid-column:1/-1; padding:48px 20px; border:1px dashed #cbd5e1; border-radius:18px; background:rgba(255,255,255,.7); text-align:center; }
+
+        /* Planning actions: balanced controls that never overlap. */
+        .planning-card-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:14px; padding-bottom:18px; border-bottom:1px solid #eef2f5; }
+        .planning-card-heading { flex:1 1 230px; min-width:0; }
+        .planning-semesters-grid > * { min-width:0; }
+        .planning-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; flex:1 1 360px; width:min(100%,560px); min-width:0; }
+        .planning-actions > button { min-width:0; min-height:40px; justify-content:center; white-space:normal; line-height:1.25; text-align:center; }
+        .planning-actions > button:first-child { order:1; }
+        .planning-actions > button:last-child { order:2; }
+        .planning-actions #plan-draft-status { order:3; flex:1 0 100%; justify-content:flex-end; min-width:0; }
+
+        /* Narrow screens use an off-canvas navigation drawer. */
+        .content-topbar-title-group { display:flex; align-items:center; gap:10px; flex:1 1 220px; min-width:0; }
+        .mobile-menu-toggle { display:none; width:40px; height:40px; flex:0 0 40px; align-items:center; justify-content:center; border:1px solid #e2e8f0; border-radius:11px; background:#fff; color:#334155; }
+        .sidebar-backdrop { display:none; }
+        body.sidebar-open { overflow:hidden; }
+        #app-shell, .app-main, .main-content, .main-content > *, .main-content .grid > * { min-width:0; }
+        img, svg, canvas { max-width:100%; }
+        input, select, textarea { max-width:100%; min-width:0; }
+        .staff-board-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); }
+        .doc-preview-page { min-width:0; }
+
+        @media (min-width: 981px) and (max-width: 1180px) {
+            .app-sidebar { width:238px; flex-basis:238px; padding-left:12px; padding-right:12px; }
+            .main-content { padding-left:16px; padding-right:16px; }
+        }
         @media (max-width: 980px) {
             #app-shell { display: block; }
-            .app-sidebar { width: 100%; height: auto; position: relative; padding: 12px 14px; gap: 11px; border-right: 0; border-bottom: 1px solid #e2e8f0; }
-            .sidebar-brand { padding-bottom: 10px; }
-            .profile-stack { flex-direction: row; max-height: none; overflow-x: auto; }
-            .profile-card { width: 190px; min-width: 190px; }
-            .sidebar-nav { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
-            .sidebar-nav-btn { width: auto; flex: 0 0 auto; white-space: nowrap; }
-            .sidebar-bottom { margin-top: 0; padding-top: 10px; flex-direction: row; flex-wrap: wrap; align-items: center; }
-            .content-topbar { padding: 13px 16px; }
-            .main-content { padding: 16px; }
+            .app-sidebar { width:min(86vw,310px); max-width:310px; height:100vh; height:100dvh; position:fixed; z-index:90; left:0; top:0; bottom:0; transform:translateX(-105%); transition:transform .22s ease; box-shadow:0 18px 50px rgba(15,23,42,.18); border-right:1px solid #e2e8f0; border-bottom:0; padding:18px 15px 16px; gap:18px; }
+            .app-sidebar.is-open { transform:translateX(0); }
+            .sidebar-brand { padding-bottom:15px; }
+            .profile-stack { flex-direction:column; max-height:30vh; overflow-y:auto; overflow-x:hidden; }
+            .profile-card { width:100%; min-width:0; }
+            .sidebar-nav { flex-direction:column; overflow:visible; padding-bottom:0; }
+            .sidebar-nav-btn { width:100%; flex:initial; white-space:normal; }
+            .sidebar-bottom { margin-top:auto; padding-top:14px; flex-direction:column; flex-wrap:nowrap; align-items:stretch; }
+            .mobile-menu-toggle { display:inline-flex; }
+            .sidebar-backdrop.is-visible { display:block; position:fixed; inset:0; z-index:80; background:rgba(15,23,42,.42); }
+            .content-topbar { padding:13px 16px; flex-wrap:wrap; }
+            .main-content { padding:16px; }
+            .planning-actions { flex:1 1 100%; width:100%; max-width:none; }
         }
         @media (max-width: 1120px) {
             .main-content.with-verification-sidebar {
@@ -197,10 +227,34 @@
             }
         }
         @media (max-width: 560px) {
-            .main-content.with-verification-sidebar #overview-kpi-section { grid-template-columns: minmax(0, 1fr); }
-            .content-topbar { align-items: flex-start; flex-direction: column; }
-            .active-profile-chip { max-width: 100%; }
-            .period-filter { padding-left: 0; border-left: 0; }
+            .main-content { padding:12px; }
+            .main-content.with-verification-sidebar #overview-kpi-section { grid-template-columns:minmax(0,1fr); }
+            .content-topbar { align-items:flex-start; flex-direction:row; padding:11px 12px; gap:9px; }
+            .content-topbar-title-group { flex:1 1 100%; }
+            .content-topbar h1 { font-size:17px; }
+            .active-profile-chip { max-width:100%; font-size:10px; padding:6px 9px; }
+            .period-filter { padding-left:0; border-left:0; width:100%; }
+            .planning-card-header { gap:11px; padding-bottom:14px; }
+            .planning-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+            .planning-actions > button { width:100%; }
+            .planning-actions #plan-draft-status { grid-column:1; justify-self:start; }
+            #tab-planning > .bg-white { padding:14px !important; }
+            #tab-planning .grid.grid-cols-2 { grid-template-columns:minmax(0,1fr); }
+            #tab-planning .border.rounded-2xl.p-5 { padding:13px; }
+            #tab-planning .planning-semesters-grid { grid-template-columns:minmax(0,1fr); }
+            #verification-panel { padding:12px !important; }
+            #verification-overall-badge { max-width:100%; white-space:normal; text-align:center; }
+            .staff-board-grid { grid-template-columns:minmax(0,1fr); gap:11px; }
+            .staff-board-card { padding:14px; }
+        }
+        @media (max-width: 380px) {
+            .main-content { padding:9px; }
+            .content-topbar h1 { font-size:16px; }
+            .staff-board-metric-value { font-size:16px; }
+            .doc-preview-page { padding:16px !important; }
+            .work-modal-content { padding:14px !important; }
+            #work-modal > div { width:100%; max-width:100%; max-height:calc(100dvh - 18px); }
+            #work-modal .grid { min-width:0; }
         }
     </style>
 </head>
@@ -286,12 +340,18 @@
                 </a>
             </div>
         </aside>
+        <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeMobileSidebar()" aria-hidden="true"></div>
 
         <div class="app-main">
             <div class="content-topbar">
-                <div class="min-w-0">
-                    <h1 id="page-title">Наукові роботи</h1>
-                    <p id="page-subtitle">Оберіть профіль у боковій панелі</p>
+                <div class="content-topbar-title-group">
+                    <button type="button" id="mobile-menu-toggle" class="mobile-menu-toggle" onclick="toggleMobileSidebar()" aria-label="Відкрити меню" aria-controls="app-sidebar" aria-expanded="false">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 id="page-title">Наукові роботи</h1>
+                        <p id="page-subtitle">Оберіть профіль у боковій панелі</p>
+                    </div>
                 </div>
                 <div class="active-profile-chip"><span class="active-profile-dot"></span><span id="active-profile-name">Профіль не обрано</span></div>
             </div>
@@ -472,12 +532,12 @@
         <!-- TAB 2: WORKLOAD PLANNING & TIMESHEET -->
         <section id="tab-planning" class="tab-content hidden space-y-6">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                    <div>
+                <div class="planning-card-header">
+                    <div class="planning-card-heading">
                         <h2 class="text-lg font-bold text-slate-900">План навантаження і табель</h2>
-                        <p class="text-sm text-slate-500">Зміни зберігаються як локальна чернетка. Для синхронізації натисніть «Зберегти».</p>
+                        <p class="text-sm text-slate-500">Чернетка зберігається автоматично.</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="planning-actions">
                         <button type="button" onclick="copyPlanFromPreviousYear()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-xl transition cursor-pointer">
                             <i data-lucide="copy" class="w-4 h-4"></i>
                             <span>Скопіювати з минулого року</span>
@@ -518,7 +578,7 @@
                 </div>
 
                 <!-- Two Semesters Split -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
+                <div class="planning-semesters-grid grid grid-cols-1 xl:grid-cols-2 gap-6 pt-6">
                     <!-- Semester 2 (Previous Academic Year) -->
                     <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 space-y-4">
                         <div class="flex items-center justify-between">
@@ -529,7 +589,7 @@
                             <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">Перше півріччя</span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs text-slate-600 mb-1">Навч. навант. (рік)</label>
                                 <input type="number" id="plan-s2-teach-year" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
@@ -573,7 +633,7 @@
                             <div id="s2-month-pills" class="flex flex-wrap gap-1.5">
                                 <!-- Interactive month toggle chips -->
                             </div>
-                            <div id="s2-month-inputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                            <div id="s2-month-inputs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
                                 <!-- Dynamic month hour inputs -->
                             </div>
                         </div>
@@ -592,7 +652,7 @@
                             <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Друге півріччя</span>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs text-slate-600 mb-1">Навч. навант. (рік)</label>
                                 <input type="number" id="plan-s1-teach-year" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
@@ -636,7 +696,7 @@
                             <div id="s1-month-pills" class="flex flex-wrap gap-1.5">
                                 <!-- Interactive month toggle chips -->
                             </div>
-                            <div id="s1-month-inputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                            <div id="s1-month-inputs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
                                 <!-- Dynamic month hour inputs -->
                             </div>
                         </div>
@@ -2190,8 +2250,38 @@
             settings: ['Підписанти', 'Реквізити кафедри та підписи']
         };
 
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const button = document.getElementById('mobile-menu-toggle');
+            if (!sidebar || !backdrop) return;
+            const willOpen = !sidebar.classList.contains('is-open');
+            sidebar.classList.toggle('is-open', willOpen);
+            backdrop.classList.toggle('is-visible', willOpen);
+            document.body.classList.toggle('sidebar-open', willOpen);
+            if (button) button.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        }
+
+        function closeMobileSidebar() {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const button = document.getElementById('mobile-menu-toggle');
+            if (sidebar) sidebar.classList.remove('is-open');
+            if (backdrop) backdrop.classList.remove('is-visible');
+            document.body.classList.remove('sidebar-open');
+            if (button) button.setAttribute('aria-expanded', 'false');
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 980) closeMobileSidebar();
+        }, { passive: true });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeMobileSidebar();
+        });
+
         function switchTab(tabId) {
             try {
+                closeMobileSidebar();
                 if (activeTab === 'planning' && tabId !== 'planning') flushPlanningDraft();
                 activeTab = tabId;
                 const profileChip = document.getElementById('active-profile-name');
@@ -2832,76 +2922,118 @@
 
         function renderVerificationPanel(m) {
             const checks = [];
+            const isPlanningDraft = activeTab === 'planning';
+            const readPlanValue = (id, fallback) => {
+                const field = document.getElementById(id);
+                return isPlanningDraft && field ? Number(field.value || 0) : Number(fallback || 0);
+            };
+            const roundMetric = value => round2(Number(value || 0));
+            const s2Plan = roundMetric(readPlanValue('plan-s2-sci-sem', m.plan.s2.sciSem));
+            const s1Plan = roundMetric(readPlanValue('plan-s1-sci-sem', m.plan.s1.sciSem));
+            const s2Fact = roundMetric(m.factS2);
+            const s1Fact = roundMetric(m.factS1);
+            const yearPlan = roundMetric(s2Plan + s1Plan);
+            const yearFact = roundMetric(m.factYear);
+            const yearDiff = roundMetric(yearFact - yearPlan);
 
-            const s2Plan = Number(m.plan.s2.sciSem || 0);
-            const s2Fact = m.factS2;
-            const s2Diff = s2Fact - s2Plan;
-            checks.push({
-                status: s2Diff >= 0 ? 'ok' : 'warn',
-                title: `ІІ сем. (${m.year - 1}-${m.year} н.р.): План vs Факт`,
-                detail: `Факт: <strong>${formatNum(s2Fact)} год.</strong> при плані <strong>${formatNum(s2Plan)} год.</strong> (${formatDiff(s2Diff)} год.)`,
-                hint: s2Diff >= 0 ? 'Семестровий науковий план виконано' : `Не вистачає ${formatNum(Math.abs(s2Diff))} год. до виконання плану`
-            });
+            const monthsS2 = isPlanningDraft ? (tempActiveMonthsS2 || []) : (m.plan.s2.activeMonths || []);
+            const monthsS1 = isPlanningDraft ? (tempActiveMonthsS1 || []) : (m.plan.s1.activeMonths || []);
+            const tabelS2 = isPlanningDraft
+                ? roundMetric(monthsS2.reduce((sum, key) => sum + Number(tempTabelValues[`s2_${key}`] || 0), 0))
+                : roundMetric(m.tabelSumS2);
+            const tabelS1 = isPlanningDraft
+                ? roundMetric(monthsS1.reduce((sum, key) => sum + Number(tempTabelValues[`s1_${key}`] || 0), 0))
+                : roundMetric(m.tabelSumS1);
 
-            const s1Plan = Number(m.plan.s1.sciSem || 0);
-            const s1Fact = m.factS1;
-            const s1Diff = s1Fact - s1Plan;
-            checks.push({
-                status: s1Diff >= 0 ? 'ok' : 'warn',
-                title: `І сем. (${m.year}-${m.year + 1} н.р.): План vs Факт`,
-                detail: `Факт: <strong>${formatNum(s1Fact)} год.</strong> при плані <strong>${formatNum(s1Plan)} год.</strong> (${formatDiff(s1Diff)} год.)`,
-                hint: s1Diff >= 0 ? 'Семестровий науковий план виконано' : `Не вистачає ${formatNum(Math.abs(s1Diff))} год. до виконання плану`
-            });
-
-            const yrDiff = m.diffYearTotal;
-            checks.push({
-                status: yrDiff >= 0 ? 'ok' : 'error',
-                title: `Річний підсумок (${m.year} р.): План vs Факт`,
-                detail: `Виконано <strong>${formatNum(m.factYear)} год.</strong> із <strong>${formatNum(m.planYearTotal)} год.</strong> (${formatDiff(yrDiff)} год.)`,
-                hint: yrDiff >= 0 ? 'Річний показник виконано в повному обсязі' : `Загальний дефіцит за рік: ${formatNum(Math.abs(yrDiff))} год.`
-            });
-
-            const t2Sum = m.tabelSumS2;
-            const t2Diff = s2Fact - t2Sum;
-            checks.push({
-                status: t2Sum === 0 && s2Fact > 0 ? 'warn' : (t2Diff >= 0 ? 'ok' : 'warn'),
-                title: `Табель ІІ сем. (${(m.plan.s2.activeMonths || []).length} міс.) vs Факт`,
-                detail: `По табелю: <strong>${formatNum(t2Sum)} год.</strong> | Факт: <strong>${formatNum(s2Fact)} год.</strong> (${formatDiff(t2Diff)} год.)`,
-                hint: t2Sum === 0 ? 'Не заповнені години у табелі першого півріччя' : (t2Diff >= 0 ? 'Факт покриває табельовані години' : 'У табелі списано більше годин, ніж підтверджено роботами')
-            });
-
-            const t1Sum = m.tabelSumS1;
-            const t1Diff = s1Fact - t1Sum;
-            checks.push({
-                status: t1Sum === 0 && s1Fact > 0 ? 'warn' : (t1Diff >= 0 ? 'ok' : 'warn'),
-                title: `Табель І сем. (${(m.plan.s1.activeMonths || []).length} міс.) vs Факт`,
-                detail: `По табелю: <strong>${formatNum(t1Sum)} год.</strong> | Факт: <strong>${formatNum(s1Fact)} год.</strong> (${formatDiff(t1Diff)} год.)`,
-                hint: t1Sum === 0 ? 'Не заповнені години у табелі другого півріччя' : (t1Diff >= 0 ? 'Факт покриває табельовані години' : 'У табелі списано більше годин, ніж підтверджено роботами')
-            });
-
-            const teachMismatchS2 = Number(m.plan.s2.teachS1 || 0) + Number(m.plan.s2.teachS2 || 0) - Number(m.plan.s2.teachYear || 0);
-            const teachMismatchS1 = Number(m.plan.s1.teachS1 || 0) + Number(m.plan.s1.teachS2 || 0) - Number(m.plan.s1.teachYear || 0);
-            const hasTeachError = Math.abs(teachMismatchS2) > 0.5 || Math.abs(teachMismatchS1) > 0.5;
-            checks.push({
-                status: hasTeachError ? 'error' : 'ok',
-                title: `Баланс навчального навантаження`,
-                detail: hasTeachError
-                    ? `Розбіжність суми семестрів із річним: ІІ сем. (${formatDiff(teachMismatchS2)}), І сем. (${formatDiff(teachMismatchS1)})`
-                    : `Сума І та ІІ семестрів точно відповідає річному навч. навантаженню`,
-                hint: hasTeachError ? 'Перевірте години 1-го та 2-го семестрів у вкладці «План»' : 'Пропорції розподілу науки розраховано коректно'
-            });
-
-            const sciYearNorm = Number(m.plan.s2.sciYear || 0);
-            const sciSemSum = Number(m.plan.s2.sciSem || 0) + Number(m.plan.s1.sciSem || 0);
-            const sciMismatch = sciSemSum - sciYearNorm;
-            if (Number(m.plan.s2.sciYear || 0) === Number(m.plan.s1.sciYear || 0)) {
+            // Semester Plan vs Fact: an unachieved plan is a warning, not a data error.
+            [
+                { key: 's2', title: `ІІ сем. (${m.year - 1}–${m.year} н.р.)`, plan: s2Plan, fact: s2Fact },
+                { key: 's1', title: `І сем. (${m.year}–${m.year + 1} н.р.)`, plan: s1Plan, fact: s1Fact }
+            ].forEach(item => {
+                const diff = roundMetric(item.fact - item.plan);
+                const noPlan = item.plan <= 0;
                 checks.push({
-                    status: Math.abs(sciMismatch) > 1 ? 'warn' : 'ok',
-                    title: `Баланс плану наукової роботи`,
-                    detail: `Сума за 2 семестри: <strong>${formatNum(sciSemSum)} год.</strong> при річній нормі <strong>${formatNum(sciYearNorm)} год.</strong> (${formatDiff(sciMismatch)} год.)`,
-                    hint: Math.abs(sciMismatch) > 1 ? 'Річний науковий план не збігається із сумою планів за семестри' : 'Семестрові наукові плани відповідають річній нормі'
+                    status: noPlan ? 'warn' : (diff >= -0.01 ? 'ok' : 'warn'),
+                    title: `${item.title}: План / Факт`,
+                    detail: `Факт: <strong>${formatNum(item.fact)} год.</strong> · План: <strong>${formatNum(item.plan)} год.</strong> · ${formatDiff(diff)} год.`,
+                    hint: noPlan ? 'Семестровий науковий план не задано' : (diff >= -0.01 ? 'План виконано' : `До виконання плану бракує ${formatNum(Math.abs(diff))} год.`)
                 });
-            }
+            });
+
+            // Annual shortfall is also a warning: it may be an in-progress reporting period.
+            checks.push({
+                status: yearPlan <= 0 ? 'warn' : (yearDiff >= -0.01 ? 'ok' : 'warn'),
+                title: `Річний підсумок (${m.year} р.)`,
+                detail: `Факт: <strong>${formatNum(yearFact)} год.</strong> · План: <strong>${formatNum(yearPlan)} год.</strong> · ${formatDiff(yearDiff)} год.`,
+                hint: yearPlan <= 0 ? 'Річний науковий план не задано' : (yearDiff >= -0.01 ? 'Річний план виконано' : `До виконання річного плану бракує ${formatNum(Math.abs(yearDiff))} год.`)
+            });
+
+            // A missing timesheet is never green, even when both fact and timesheet equal zero.
+            const addTimesheetCheck = (semesterLabel, months, tabel, fact, emptyPeriodLabel) => {
+                const diff = roundMetric(fact - tabel);
+                let status = 'ok';
+                let hint = 'Факт покриває години, внесені до табеля';
+                if (!months.length) {
+                    status = 'warn';
+                    hint = `Не обрано місяці для табелю ${emptyPeriodLabel}`;
+                } else if (tabel <= 0) {
+                    status = 'warn';
+                    hint = `Не внесено години у табель ${emptyPeriodLabel}`;
+                } else if (diff < -0.01) {
+                    status = 'error';
+                    hint = `Табель перевищує підтверджений факт на ${formatNum(Math.abs(diff))} год.`;
+                }
+                checks.push({
+                    status,
+                    title: `Табель ${semesterLabel} · ${months.length} міс.`,
+                    detail: `Табель: <strong>${formatNum(tabel)} год.</strong> · Факт: <strong>${formatNum(fact)} год.</strong> · ${formatDiff(diff)} год.`,
+                    hint
+                });
+            };
+            addTimesheetCheck('ІІ сем.', monthsS2, tabelS2, s2Fact, 'першого півріччя');
+            addTimesheetCheck('І сем.', monthsS1, tabelS1, s1Fact, 'другого півріччя');
+
+            // Teaching load: missing values are warnings; inconsistent sums are errors.
+            const teachS2Year = readPlanValue('plan-s2-teach-year', m.plan.s2.teachYear);
+            const teachS2Sem1 = readPlanValue('plan-s2-teach-s1', m.plan.s2.teachS1);
+            const teachS2Sem2 = readPlanValue('plan-s2-teach-s2', m.plan.s2.teachS2);
+            const teachS1Year = readPlanValue('plan-s1-teach-year', m.plan.s1.teachYear);
+            const teachS1Sem1 = readPlanValue('plan-s1-teach-s1', m.plan.s1.teachS1);
+            const teachS1Sem2 = readPlanValue('plan-s1-teach-s2', m.plan.s1.teachS2);
+            const teachDiffS2 = roundMetric(teachS2Sem1 + teachS2Sem2 - teachS2Year);
+            const teachDiffS1 = roundMetric(teachS1Sem1 + teachS1Sem2 - teachS1Year);
+            const teachMissing = teachS2Year <= 0 || teachS1Year <= 0;
+            const teachMismatch = Math.abs(teachDiffS2) > 0.01 || Math.abs(teachDiffS1) > 0.01;
+            checks.push({
+                status: teachMismatch ? 'error' : (teachMissing ? 'warn' : 'ok'),
+                title: 'Баланс навчального навантаження',
+                detail: teachMismatch
+                    ? `ІІ сем.: ${formatNum(teachS2Sem1)} + ${formatNum(teachS2Sem2)} − ${formatNum(teachS2Year)} = ${formatDiff(teachDiffS2)} год.; І сем.: ${formatNum(teachS1Sem1)} + ${formatNum(teachS1Sem2)} − ${formatNum(teachS1Year)} = ${formatDiff(teachDiffS1)} год.`
+                    : (teachMissing ? 'Не всі річні показники навчального навантаження заповнені' : 'Суми семестрів відповідають річним показникам'),
+                hint: teachMismatch ? 'Сума годин двох семестрів має дорівнювати річному навантаженню' : (teachMissing ? 'Заповніть річне та семестрове навчальне навантаження' : 'Баланс навчального навантаження правильний')
+            });
+
+            // Each displayed semester belongs to a different academic year.
+            // Validate each semester against its own annual norm and teaching-load share.
+            const sciYearS2 = readPlanValue('plan-s2-sci-year', m.plan.s2.sciYear);
+            const sciYearS1 = readPlanValue('plan-s1-sci-year', m.plan.s1.sciYear);
+            const expectedSciS2 = teachS2Year > 0 ? Math.round(sciYearS2 * (teachS2Sem2 / teachS2Year)) : 0;
+            const expectedSciS1 = teachS1Year > 0 ? Math.round(sciYearS1 * (teachS1Sem1 / teachS1Year)) : 0;
+            [
+                { title: 'Науковий план ІІ семестру', annual: sciYearS2, actual: s2Plan, expected: expectedSciS2, teachYear: teachS2Year },
+                { title: 'Науковий план І семестру', annual: sciYearS1, actual: s1Plan, expected: expectedSciS1, teachYear: teachS1Year }
+            ].forEach(item => {
+                const diff = roundMetric(item.actual - item.expected);
+                const missing = item.annual <= 0 || item.teachYear <= 0;
+                checks.push({
+                    status: missing ? 'warn' : (Math.abs(diff) <= 0.5 ? 'ok' : 'error'),
+                    title: item.title,
+                    detail: missing
+                        ? `Річний науковий план: ${formatNum(item.annual)} год. · Розрахунковий семестровий план поки неможливо визначити`
+                        : `Задано: <strong>${formatNum(item.actual)} год.</strong> · За часткою навчального навантаження: <strong>${formatNum(item.expected)} год.</strong> · ${formatDiff(diff)} год.`,
+                    hint: missing ? 'Заповніть річний науковий і навчальний плани' : (Math.abs(diff) <= 0.5 ? 'Семестровий науковий план відповідає розрахунковій частці' : 'Семестровий науковий план не відповідає частці річної норми')
+                });
+            });
 
             const errorCount = checks.filter(c => c.status === 'error').length;
             const warnCount = checks.filter(c => c.status === 'warn').length;
@@ -2910,11 +3042,11 @@
 
             if (errorCount > 0) {
                 overallBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800';
-                overallBadge.textContent = `Виявлено розбіжностей: ${errorCount + warnCount}`;
+                overallBadge.textContent = `Помилок: ${errorCount} · попереджень: ${warnCount}`;
                 headerIcon.className = 'w-5 h-5 text-red-600';
             } else if (warnCount > 0) {
                 overallBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
-                overallBadge.textContent = `Є зауваження (${warnCount})`;
+                overallBadge.textContent = `Потрібна увага: ${warnCount}`;
                 headerIcon.className = 'w-5 h-5 text-amber-600';
             } else {
                 overallBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
@@ -2925,22 +3057,23 @@
             const grid = document.getElementById('verification-checks-grid');
             grid.innerHTML = checks.map(c => {
                 const styleMap = {
-                    ok: { bg: 'bg-emerald-50/60 border-emerald-200', dot: 'bg-emerald-500', text: 'text-emerald-900' },
-                    warn: { bg: 'bg-amber-50/70 border-amber-200', dot: 'bg-amber-500', text: 'text-amber-900' },
-                    error: { bg: 'bg-red-50/70 border-red-200', dot: 'bg-red-500', text: 'text-red-900' }
-                }[c.status];
+                    ok: { bg: 'bg-emerald-50/60 border-emerald-200', dot: 'bg-emerald-500', text: 'text-emerald-900', icon: 'check-circle-2', iconColor: 'text-emerald-600' },
+                    warn: { bg: 'bg-amber-50/70 border-amber-200', dot: 'bg-amber-500', text: 'text-amber-900', icon: 'alert-triangle', iconColor: 'text-amber-600' },
+                    error: { bg: 'bg-red-50/70 border-red-200', dot: 'bg-red-500', text: 'text-red-900', icon: 'x-circle', iconColor: 'text-red-600' }
+                }[c.status] || { bg: 'bg-slate-50 border-slate-200', dot: 'bg-slate-400', text: 'text-slate-900', icon: 'info', iconColor: 'text-slate-500' };
 
                 return `
-                    <div class="verification-check-card p-3 rounded-xl border ${styleMap.bg} flex flex-col justify-between gap-1">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full ${styleMap.dot} shrink-0"></span>
+                    <div class="verification-check-card p-3 rounded-xl border ${styleMap.bg} flex flex-col justify-between gap-1" data-status="${c.status}">
+                        <div class="flex items-start gap-2">
+                            <i data-lucide="${styleMap.icon}" class="w-4 h-4 ${styleMap.iconColor} shrink-0 mt-0.5"></i>
                             <span class="text-xs font-bold ${styleMap.text}">${c.title}</span>
                         </div>
-                        <p class="text-xs text-slate-700 pl-4">${c.detail}</p>
-                        <p class="text-[11px] text-slate-500 pl-4">${c.hint}</p>
+                        <p class="text-xs text-slate-700 pl-6">${c.detail}</p>
+                        <p class="text-[11px] text-slate-600 pl-6">${c.hint}</p>
                     </div>
                 `;
             }).join('');
+            if (window.lucide) lucide.createIcons();
         }
 
         // =========================================================================
@@ -4098,49 +4231,75 @@
             const m = calculateReportMetrics();
             const s2PlanInput = round2(document.getElementById('plan-s2-sci-sem')?.value || 0);
             const s1PlanInput = round2(document.getElementById('plan-s1-sci-sem')?.value || 0);
-
             const sumTabel2 = round2(tempActiveMonthsS2.reduce((acc, mKey) => acc + Number(tempTabelValues[`s2_${mKey}`] || 0), 0));
             const sumTabel1 = round2(tempActiveMonthsS1.reduce((acc, mKey) => acc + Number(tempTabelValues[`s1_${mKey}`] || 0), 0));
 
-            const diffPlan2 = round2(m.factS2 - s2PlanInput);
-            const diffTabel2 = round2(m.factS2 - sumTabel2);
-            const s2Box = document.getElementById('plan-s2-live-verify');
-            if (s2Box) {
-                const ok2 = diffPlan2 >= 0;
-                s2Box.className = `p-3 rounded-xl border text-xs space-y-1 ${ok2 ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-amber-50/80 border-amber-200 text-amber-950'}`;
-                s2Box.innerHTML = `
-                    <div class="flex items-center justify-between font-semibold">
-                        <span>Звірка ІІ сем. (Факт робіт = ${formatNum(m.factS2)} год.):</span>
-                        <span>${ok2 ? '✓ План перекрито' : '⚠ Недовиконання плану'}</span>
+            const renderSemesterLiveCheck = ({ boxId, label, fact, plan, tabel, months, emptyLabel }) => {
+                const box = document.getElementById(boxId);
+                if (!box) return;
+                const planDiff = round2(fact - plan);
+                const tabelDiff = round2(fact - tabel);
+                const planStatus = plan <= 0 ? 'warn' : (planDiff >= -0.01 ? 'ok' : 'warn');
+                let tabelStatus = 'ok';
+                let tabelText = 'Факт покрива години, внесені до табеля';
+                if (!months.length) {
+                    tabelStatus = 'warn';
+                    tabelText = `Не обрано місяці для табелю ${emptyLabel}`;
+                } else if (tabel <= 0) {
+                    tabelStatus = 'warn';
+                    tabelText = `Не внесено години у табель ${emptyLabel}`;
+                } else if (tabelDiff < -0.01) {
+                    tabelStatus = 'error';
+                    tabelText = `Табель перевищує підтверджений факт на ${formatNum(Math.abs(tabelDiff))} год.`;
+                }
+                const overall = planStatus === 'error' || tabelStatus === 'error'
+                    ? 'error'
+                    : (planStatus === 'warn' || tabelStatus === 'warn' ? 'warn' : 'ok');
+                const styles = {
+                    ok: 'bg-emerald-50/70 border-emerald-200 text-emerald-950',
+                    warn: 'bg-amber-50/80 border-amber-200 text-amber-950',
+                    error: 'bg-red-50 border-red-300 text-red-950'
+                };
+                const planText = plan <= 0
+                    ? 'Семестровий план не задано'
+                    : (planDiff >= -0.01 ? 'План виконано або перевищено' : `До плану бракує ${formatNum(Math.abs(planDiff))} год.`);
+                box.className = `p-3 rounded-xl border text-xs space-y-2 ${styles[overall]}`;
+                box.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 font-semibold">
+                        <span>Звірка ${label}</span>
+                        <span>${overall === 'ok' ? '✓ Узгоджено' : (overall === 'error' ? '✕ Помилка' : '⚠ Потрібна увага')}</span>
                     </div>
-                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-700">
-                        <span>Відхилення від плану (${formatNum(s2PlanInput)} год.): <strong>${formatDiff(diffPlan2)} год.</strong></span>
-                        <span>Відхилення від табелю (${formatNum(sumTabel2)} год.): <strong>${formatDiff(diffTabel2)} год.</strong></span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-700">
+                        <div class="rounded-lg bg-white/70 p-2">
+                            <strong class="block mb-1">План / факт</strong>
+                            <span>План: ${formatNum(plan)} год. · Факт: ${formatNum(fact)} год.</span>
+                            <span class="block mt-1">${planText}</span>
+                        </div>
+                        <div class="rounded-lg bg-white/70 p-2">
+                            <strong class="block mb-1">Табель / факт</strong>
+                            <span>Табель: ${formatNum(tabel)} год. · Факт: ${formatNum(fact)} год.</span>
+                            <span class="block mt-1">${tabelText}</span>
+                        </div>
                     </div>
                 `;
-            }
+            };
 
-            const diffPlan1 = round2(m.factS1 - s1PlanInput);
-            const diffTabel1 = round2(m.factS1 - sumTabel1);
-            const s1Box = document.getElementById('plan-s1-live-verify');
-            if (s1Box) {
-                const ok1 = diffPlan1 >= 0;
-                s1Box.className = `p-3 rounded-xl border text-xs space-y-1 ${ok1 ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-amber-50/80 border-amber-200 text-amber-950'}`;
-                s1Box.innerHTML = `
-                    <div class="flex items-center justify-between font-semibold">
-                        <span>Звірка І сем. (Факт робіт = ${formatNum(m.factS1)} год.):</span>
-                        <span>${ok1 ? '✓ План перекрито' : '⚠ Недовиконання плану'}</span>
-                    </div>
-                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-700">
-                        <span>Відхилення від плану (${formatNum(s1PlanInput)} год.): <strong>${formatDiff(diffPlan1)} год.</strong></span>
-                        <span>Відхилення від табелю (${formatNum(sumTabel1)} год.): <strong>${formatDiff(diffTabel1)} год.</strong></span>
-                    </div>
-                `;
-            }
+            renderSemesterLiveCheck({
+                boxId: 'plan-s2-live-verify', label: 'ІІ семестру', fact: m.factS2,
+                plan: s2PlanInput, tabel: sumTabel2, months: tempActiveMonthsS2,
+                emptyLabel: 'першого півріччя'
+            });
+            renderSemesterLiveCheck({
+                boxId: 'plan-s1-live-verify', label: 'І семестру', fact: m.factS1,
+                plan: s1PlanInput, tabel: sumTabel1, months: tempActiveMonthsS1,
+                emptyLabel: 'другого півріччя'
+            });
 
             renderTeachSumCheck('s2');
             renderTeachSumCheck('s1');
             renderSciSumCheck();
+            // Keep the shared right-side verification panel in sync with the unsaved planning draft.
+            renderVerificationPanel(m);
         }
 
         function renderSciSumCheck() {
@@ -4151,45 +4310,36 @@
 
             const t2Year = Number(document.getElementById('plan-s2-teach-year').value || 0);
             const t2S2 = Number(document.getElementById('plan-s2-teach-s2').value || 0);
-            const expectedS2 = t2Year > 0 ? Math.round(sciY2 * (t2S2 / t2Year)) : Math.round(sciY2 * 0.5);
-
             const t1Year = Number(document.getElementById('plan-s1-teach-year').value || 0);
             const t1S1 = Number(document.getElementById('plan-s1-teach-s1').value || 0);
-            const expectedS1 = t1Year > 0 ? Math.round(sciY1 * (t1S1 / t1Year)) : Math.round(sciY1 * 0.5);
 
-            const box2 = document.getElementById('plan-s2-sci-check');
-            if (box2) {
-                const diff2 = sciS2 - expectedS2;
-                if (Math.abs(diff2) <= 0.5) {
-                    box2.className = 'px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-xs flex items-center justify-between gap-2';
-                    box2.innerHTML = `<span>✓ Наук. план ІІ сем. відповідає частці річного навантаження (<strong>${formatNum(sciS2)}</strong> із <strong>${formatNum(sciY2)} год.</strong>)</span>`;
+            const configs = [
+                { boxId: 'plan-s2-sci-check', label: 'ІІ', annual: sciY2, actual: sciS2, teachYear: t2Year, teachSemester: t2S2, fieldId: 'plan-s2-sci-sem' },
+                { boxId: 'plan-s1-sci-check', label: 'І', annual: sciY1, actual: sciS1, teachYear: t1Year, teachSemester: t1S1, fieldId: 'plan-s1-sci-sem' }
+            ];
+            configs.forEach(item => {
+                const box = document.getElementById(item.boxId);
+                if (!box) return;
+                if (item.annual <= 0 || item.teachYear <= 0) {
+                    box.className = 'px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-950 text-xs flex items-center justify-between gap-2';
+                    box.innerHTML = `<span>⚠ Неможливо перевірити науковий план ${item.label} сем.: заповніть річні показники</span>`;
+                    return;
+                }
+                const expected = Math.round(item.annual * (item.teachSemester / item.teachYear));
+                const diff = round2(item.actual - expected);
+                if (Math.abs(diff) <= 0.5) {
+                    box.className = 'px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-xs flex items-center justify-between gap-2';
+                    box.innerHTML = `<span>✓ Наук. план ${item.label} сем. відповідає частці річного навантаження (<strong>${formatNum(item.actual)}</strong> із <strong>${formatNum(item.annual)} год.</strong>)</span>`;
                 } else {
-                    box2.className = 'px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs flex flex-wrap items-center justify-between gap-2';
-                    box2.innerHTML = `
-                        <span>⚠ Наук. план ІІ сем. (<strong>${formatNum(sciS2)}</strong>) не збігається з розрахунковим за часткою (<strong>${formatNum(expectedS2)} год.</strong>, різниця: <strong>${formatDiff(diff2)}</strong>)</span>
-                        <button type="button" onclick="document.getElementById('plan-s2-sci-sem').value=${expectedS2}; updateLivePlanningVerification(); schedulePlanningDraftSave();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
-                            Вирівняти (${formatNum(expectedS2)} год.)
+                    box.className = 'px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs flex flex-wrap items-center justify-between gap-2';
+                    box.innerHTML = `
+                        <span>⚠ Наук. план ${item.label} сем. (<strong>${formatNum(item.actual)}</strong>) не збігається з розрахунковим за часткою (<strong>${formatNum(expected)} год.</strong>, різниця: <strong>${formatDiff(diff)}</strong>)</span>
+                        <button type="button" onclick="document.getElementById('${item.fieldId}').value=${expected}; updateLivePlanningVerification(); schedulePlanningDraftSave();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
+                            Вирівняти (${formatNum(expected)} год.)
                         </button>
                     `;
                 }
-            }
-
-            const box1 = document.getElementById('plan-s1-sci-check');
-            if (box1) {
-                const diff1 = sciS1 - expectedS1;
-                if (Math.abs(diff1) <= 0.5) {
-                    box1.className = 'px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-xs flex items-center justify-between gap-2';
-                    box1.innerHTML = `<span>✓ Наук. план І сем. відповідає частці річного навантаження (<strong>${formatNum(sciS1)}</strong> із <strong>${formatNum(sciY1)} год.</strong>)</span>`;
-                } else {
-                    box1.className = 'px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs flex flex-wrap items-center justify-between gap-2';
-                    box1.innerHTML = `
-                        <span>⚠ Наук. план І сем. (<strong>${formatNum(sciS1)}</strong>) не збігається з розрахунковим за часткою (<strong>${formatNum(expectedS1)} год.</strong>, різниця: <strong>${formatDiff(diff1)}</strong>)</span>
-                        <button type="button" onclick="document.getElementById('plan-s1-sci-sem').value=${expectedS1}; updateLivePlanningVerification(); schedulePlanningDraftSave();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
-                            Вирівняти (${formatNum(expectedS1)} год.)
-                        </button>
-                    `;
-                }
-            }
+            });
         }
 
         function renderTeachSumCheck(semPrefix) {
@@ -4201,7 +4351,10 @@
             const semSum = Math.round((s1Val + s2Val) * 100) / 100;
             const diff = Math.round((semSum - yVal) * 100) / 100;
 
-            if (Math.abs(diff) <= 0.01) {
+            if (yVal <= 0 && semSum <= 0) {
+                box.className = 'px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-950 text-xs flex items-center justify-between gap-2';
+                box.innerHTML = '<span>⚠ Не заповнено річне навчальне навантаження та години семестрів</span>';
+            } else if (Math.abs(diff) <= 0.01) {
                 box.className = 'px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-xs flex items-center justify-between gap-2';
                 box.innerHTML = `<span>✓ Баланс навч. навантаження: <strong>${formatNum(s1Val)} + ${formatNum(s2Val)} = ${formatNum(yVal)} год.</strong></span>`;
             } else {
