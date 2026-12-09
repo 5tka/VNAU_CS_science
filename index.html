@@ -881,6 +881,14 @@
             <!-- Modal Body -->
             <div class="p-6 overflow-y-auto space-y-4 flex-1">
                 <input type="hidden" id="work-edit-id">
+                <input type="hidden" id="work-context-user-id" value="">
+                <div id="work-profile-context" class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-3" aria-live="polite">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-emerald-900">
+                        <i data-lucide="user-check" class="h-4 w-4"></i>
+                        <span id="work-profile-context-title">Профіль обліку не визначено</span>
+                    </div>
+                    <p id="work-profile-context-detail" class="mt-1 text-[11px] text-emerald-800">Години зараховуються за полем «Профіль НПП» у рядках авторів.</p>
+                </div>
 
                 <!-- Row 1: Category & Semester -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2435,14 +2443,27 @@
         }
 
         function linkKnownAuthorsToProfiles() {
+            const validIds = new Set((appState.users || []).map(user => String(user.id)));
             (appState.works || []).forEach(work => {
                 (work.authors || []).forEach(author => {
-                    if (!author.userId && author.profileLinkMode !== 'external') {
-                        const profile = resolveUserByAuthorName(author.name);
-                        if (profile) {
-                            author.userId = profile.id;
-                            author.profileLinkMode = 'auto';
-                        }
+                    if (author.profileLinkMode === 'external') {
+                        author.userId = '';
+                        return;
+                    }
+                    const currentId = String(author.userId || '');
+                    const profile = resolveUserByAuthorName(author.name);
+
+                    // Manually assigned links are authoritative. Automatically
+                    // assigned links must keep matching the unique exact alias;
+                    // this repairs old records that were silently linked to the
+                    // previously selected profile instead of the named author.
+                    if (author.profileLinkMode === 'manual' && currentId && validIds.has(currentId)) return;
+                    if (profile) {
+                        author.userId = profile.id;
+                        author.profileLinkMode = 'auto';
+                    } else if (author.profileLinkMode === 'auto' || (currentId && !validIds.has(currentId))) {
+                        author.userId = '';
+                        author.profileLinkMode = 'unresolved';
                     }
                 });
             });
@@ -2464,8 +2485,9 @@
         }
 
         function getUserHoursInWork(work, user) {
-            const found = (work.authors || []).find(author => isAuthorRecordForUser(author, user));
-            return found ? Number(found.hours || 0) : 0;
+            return round2((work.authors || []).reduce((sum, author) =>
+                sum + (isAuthorRecordForUser(author, user) ? Number(author.hours || 0) : 0), 0
+            ));
         }
 
         function getOrCreatePlan(userId, year) {
@@ -2641,8 +2663,10 @@
             const slotFacts = periods.map(period => round2(works.reduce((sum, work) => {
                 const pid = work.periodId || legacyWorkPeriodId(work);
                 if (pid !== period.id) return sum;
-                const author = (work.authors || []).find(item => matchesTeamBoardAuthor(item, user));
-                return sum + Number(author && author.hours || 0);
+                const authorHours = (work.authors || []).reduce((authorSum, item) =>
+                    authorSum + (matchesTeamBoardAuthor(item, user) ? Number(item.hours || 0) : 0), 0
+                );
+                return sum + authorHours;
             }, 0)));
             const plan1 = Number(plan.s2.sciSem || 0);
             const plan2 = Number(plan.s1.sciSem || 0);
@@ -3764,11 +3788,13 @@
                 openUserModal();
                 return;
             }
-            if (!getSelectedActiveUser()) {
-                showToast('Спочатку оберіть свій профіль на дошці «Команда НПП». Робота буде пов’язана з авторами, яких ви вкажете нижче.', 'warning');
+            const selectedProfile = getSelectedActiveUser();
+            if (!selectedProfile) {
+                showToast('Спочатку оберіть свій профіль на дошці «Команда НПП».', 'warning');
                 switchTab('team');
                 return;
             }
+            document.getElementById('work-context-user-id').value = String(selectedProfile.id);
             document.getElementById('work-edit-id').value = '';
             document.getElementById('work-modal-title').textContent = 'Додати наукову роботу';
             const periods = getSelectedReportPeriods();
@@ -3808,6 +3834,7 @@
                     : Number(document.getElementById('work-hour-rate').value || initialCategory.defaultRate || 0))
                 : '';
             addCoauthorRow(user.shortName, initialAuthorHours, initialAuthorHours, user.id);
+            refreshWorkProfileContext();
             document.getElementById('work-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -3815,6 +3842,13 @@
         function editWork(workId) {
             const work = appState.works.find(w => w.id === workId);
             if (!work) return;
+            const selectedProfile = getSelectedActiveUser();
+            if (!selectedProfile) {
+                showToast('Спочатку оберіть профіль НПП.', 'warning');
+                switchTab('team');
+                return;
+            }
+            document.getElementById('work-context-user-id').value = String(selectedProfile.id);
             document.getElementById('work-edit-id').value = work.id;
             document.getElementById('work-modal-title').textContent = 'Редагувати науковий запис';
             const categorySelect = document.getElementById('work-category');
@@ -3894,6 +3928,7 @@
                 }
             }
             recalculateWorkHours();
+            refreshWorkProfileContext();
             document.getElementById('work-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -3991,6 +4026,33 @@
             recalculateWorkHours();
         }
 
+        function refreshWorkProfileContext() {
+            const contextUserId = document.getElementById('work-context-user-id')?.value || '';
+            const profile = (appState.users || []).find(user => String(user.id) === String(contextUserId));
+            const title = document.getElementById('work-profile-context-title');
+            const detail = document.getElementById('work-profile-context-detail');
+            if (!title || !detail) return;
+            if (!profile) {
+                title.textContent = 'Профіль обліку не визначено';
+                detail.textContent = 'Закрийте форму та виберіть картку НПП на дошці команди.';
+                return;
+            }
+            const linkedRows = Array.from(document.querySelectorAll('#coauthors-rows-container .coauthor-row')).filter(row =>
+                String(row.querySelector('.co-user-id')?.value || '') === String(profile.id)
+            );
+            title.textContent = `Профіль, для якого відкрито форму: ${profile.shortName || profile.fullName}`;
+            if (linkedRows.length) {
+                const names = linkedRows.map(row => row.querySelector('.co-name')?.value.trim()).filter(Boolean);
+                detail.textContent = `Прив’язка підтверджена: ${names.join('; ')}. Години цього автора будуть зараховані саме цьому профілю.`;
+                detail.className = 'mt-1 text-[11px] text-emerald-800';
+                title.parentElement.className = 'flex items-center gap-2 text-xs font-semibold text-emerald-900';
+            } else {
+                detail.textContent = 'Увага: профіль ще не прив’язаний до жодного автора. У відповідному рядку виберіть його в полі «Профіль НПП». Без цього запис не буде збережено в цьому профілі.';
+                detail.className = 'mt-1 text-[11px] text-amber-800';
+                title.parentElement.className = 'flex items-center gap-2 text-xs font-semibold text-amber-900';
+            }
+        }
+
         function syncCoauthorProfileLink(input) {
             const row = input && input.closest('.coauthor-row');
             if (!row) return;
@@ -4009,6 +4071,7 @@
                     : (input.value.trim() ? 'Профіль не визначено — виберіть НПП у списку або залиште як зовнішнього автора.' : '');
                 hint.className = `co-profile-hint col-span-12 -mt-1 px-1 text-[10px] ${match ? 'text-emerald-700' : (input.value.trim() ? 'text-amber-700' : 'text-slate-400')}`;
             }
+            refreshWorkProfileContext();
         }
 
         function selectCoauthorProfile(select) {
@@ -4026,6 +4089,7 @@
                     : (row.querySelector('.co-name')?.value.trim() ? 'Зовнішній автор — не включається до звіту жодного профілю НПП.' : '');
                 hint.className = `co-profile-hint col-span-12 -mt-1 px-1 text-[10px] ${user ? 'text-emerald-700' : 'text-slate-500'}`;
             }
+            refreshWorkProfileContext();
         }
 
         function addCoauthorRow(name = '', share = '', hours = '', linkedUserId = '', savedLinkMode = '') {
@@ -4038,10 +4102,17 @@
             const initialHours = isHourAllocationMode ? initialValue : hours;
 
             const isExplicitExternal = savedLinkMode === 'external';
-            const resolvedUser = isExplicitExternal ? null : (linkedUserId
-                ? (appState.users || []).find(user => user.id === linkedUserId) || null
-                : resolveUserByAuthorName(name));
-            const initialLinkMode = isExplicitExternal ? 'external' : (linkedUserId ? 'manual' : (resolvedUser ? 'auto' : 'unresolved'));
+            const userById = linkedUserId
+                ? (appState.users || []).find(user => String(user.id) === String(linkedUserId)) || null
+                : null;
+            const userByExactName = resolveUserByAuthorName(name);
+            const shouldRefreshAutoLink = savedLinkMode === 'auto' && !!userByExactName;
+            const resolvedUser = isExplicitExternal ? null
+                : (shouldRefreshAutoLink ? userByExactName : (userById || userByExactName));
+            const initialLinkMode = isExplicitExternal ? 'external'
+                : (resolvedUser && savedLinkMode === 'manual' ? 'manual'
+                    : (resolvedUser && (savedLinkMode === 'auto' || shouldRefreshAutoLink) ? 'auto'
+                        : (resolvedUser && linkedUserId ? 'manual' : (resolvedUser ? 'auto' : 'unresolved'))));
             const row = document.createElement('div');
             row.className = 'coauthor-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
             row.innerHTML = `
@@ -4071,6 +4142,7 @@
             document.getElementById('coauthors-rows-container').appendChild(row);
             if (window.lucide) lucide.createIcons();
             recalculateWorkHours();
+            refreshWorkProfileContext();
         }
 
         function removeCoauthorRow(button) {
@@ -4079,6 +4151,7 @@
             // In citation mode the remaining hour allocations are intentionally not
             // redistributed automatically: the user controls the exact hour split.
             recalculateWorkHours();
+            refreshWorkProfileContext();
         }
 
         function recalculateWorkHours() {
@@ -4335,9 +4408,10 @@
                     const container = document.getElementById('coauthors-rows-container');
                     container.innerHTML = '';
                     authorsList.forEach(aName => addCoauthorRow(aName, '', ''));
+                    refreshWorkProfileContext();
                 }
 
-                showToast('Метадані статті та список співавторів успішно підтягнуто!', 'success');
+                showToast('Метадані статті та список співавторів успішно підтягнуто. Перевірте профіль НПП навпроти кожного автора.', 'success');
             } catch (e) {
                 showToast('Не вдалося автоматично отримати дані за цим DOI. Заповніть опис вручну.', 'error');
             } finally {
@@ -4349,10 +4423,18 @@
 
         function saveWorkEntry() {
             const selectedProfile = getSelectedActiveUser();
-            if (!selectedProfile) {
-                showToast('Роботу не збережено: спочатку оберіть свій профіль на дошці «Команда НПП».', 'error');
-                closeWorkModal();
-                switchTab('team');
+            const contextProfileId = String(document.getElementById('work-context-user-id')?.value || '');
+            if (!selectedProfile || !contextProfileId) {
+                showToast('Роботу не збережено: профіль НПП не визначено. Закрийте форму й оберіть картку викладача.', 'error');
+                return;
+            }
+            if (String(selectedProfile.id) !== contextProfileId) {
+                showToast('Профіль було змінено під час заповнення. Закрийте форму та відкрийте її з потрібної картки НПП.', 'error');
+                return;
+            }
+            const targetProfile = (appState.users || []).find(user => String(user.id) === contextProfileId);
+            if (!targetProfile) {
+                showToast('Профіль для зарахування більше не існує. Оновіть сторінку та оберіть профіль повторно.', 'error');
                 return;
             }
             const editId = document.getElementById('work-edit-id').value;
@@ -4415,6 +4497,12 @@
                 showToast('Додайте хоча б одного автора.', 'error');
                 return;
             }
+            const targetAuthorRows = authors.filter(author => String(author.userId || '') === contextProfileId);
+            if (targetAuthorRows.length === 0) {
+                refreshWorkProfileContext();
+                showToast(`Роботу НЕ збережено. Профіль ${targetProfile.shortName || targetProfile.fullName} не прив’язаний до жодного автора. У рядку відповідного автора відкрийте «Профіль НПП» і виберіть саме цей профіль.`, 'error');
+                return;
+            }
 
             const workObj = {
                 id: editId || 'w_' + Date.now(),
@@ -4434,7 +4522,8 @@
                 totalMetric,
                 hourRate,
                 extraNote,
-                createdByUserId: (appState.works || []).find(work => work.id === editId)?.createdByUserId || selectedProfile.id,
+                createdByUserId: (appState.works || []).find(work => work.id === editId)?.createdByUserId || contextProfileId,
+                enteredUnderUserId: contextProfileId,
                 createdAt: (appState.works || []).find(work => work.id === editId)?.createdAt || new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
                 authors
@@ -4449,7 +4538,7 @@
             saveDatabase();
             closeWorkModal();
             refreshAllViews();
-            showToast('Наукову роботу збережено.', 'success');
+            showToast(`Роботу збережено. Профіль ${targetProfile.shortName || targetProfile.fullName} підтверджено серед авторів; зарахування відбувається за userId кожного автора.`, 'success');
         }
 
         // =========================================================================
