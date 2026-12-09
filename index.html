@@ -380,6 +380,9 @@
                 </div>
             </div>
             <div id="team-board-summary" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500"></div>
+            <div id="team-board-selection-hint" class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-900">
+                Оберіть свою картку НПП перед внесенням наукових робіт або плану. Вибір запам’ятається в цьому браузері.
+            </div>
             <div id="team-board-grid" class="staff-board-grid" aria-live="polite"></div>
         </section>
 
@@ -1365,6 +1368,7 @@
         const GSHEETS_URL_KEY = 'vnau_gsheets_webapp_url_v1';
         const DEFAULT_GSHEETS_URL = 'https://script.google.com/macros/s/AKfycbyv_5LThrdIFxkU9WqjVoTK50TmlGkTplhgokC6qbaLXUQWUaehyNfaXt4D6sOhLh28Iw/exec';
         const ACCESS_PASS_KEY = 'vnau_dept_access_pass_v1';
+        const ACTIVE_PROFILE_KEY = 'vnau_active_profile_id_v2';
         const AUTH_SESSION_KEY = 'vnau_dept_auth_ok_v2';
         const SYNC_PENDING_KEY = 'vnau_gsheets_sync_pending_v1';
         const GSHEETS_REVISION_KEY = 'vnau_gsheets_revision_v1';
@@ -1420,6 +1424,28 @@
                 localStorage.removeItem(key);
             } catch (e) {}
         }
+
+        // Each browser/device must explicitly select the lecturer whose report it edits.
+        // This preference is local and is never uploaded to the shared database.
+        function restoreLocalActiveProfile() {
+            const users = Array.isArray(appState.users) ? appState.users : [];
+            const rememberedId = safeStorageGet(ACTIVE_PROFILE_KEY, '');
+            if (rememberedId && users.some(user => user.id === rememberedId)) {
+                appState.activeUserId = rememberedId;
+                return;
+            }
+            if (users.length === 1) {
+                appState.activeUserId = users[0].id;
+                safeStorageSet(ACTIVE_PROFILE_KEY, users[0].id);
+                return;
+            }
+            // Do not silently fall back to users[0]: this caused colleagues' new
+            // browsers to attribute every new work to the first (often admin) profile.
+            appState.activeUserId = '';
+            safeStorageRemove(ACTIVE_PROFILE_KEY);
+        }
+
+        restoreLocalActiveProfile();
 
         function getDeptAccessPassword() {
             return (safeStorageGet(ACCESS_PASS_KEY, DEFAULT_ACCESS_PASS)).trim();
@@ -2029,6 +2055,7 @@
                         if (appState.users.some(u => u.id === currentLocalUser)) {
                             appState.activeUserId = currentLocalUser;
                         }
+                        restoreLocalActiveProfile();
                         if (appState.availableYears.includes(Number(currentLocalYear))) {
                             appState.selectedYear = Number(currentLocalYear);
                         }
@@ -2109,6 +2136,8 @@
         }
 
         function saveDatabase(syncCloud = true) {
+            // Backfill stable profile IDs for legacy author rows whenever a save occurs.
+            linkKnownAuthorsToProfiles();
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             } catch (e) {
@@ -2353,31 +2382,70 @@
             appState.periodPlans[siblingId][userId] = updated;
         }
 
-        function getActiveUser() {
+        function getSelectedActiveUser() {
             const users = Array.isArray(appState.users) ? appState.users : [];
-            return users.find(u => u.id === appState.activeUserId) || users[0] || {
+            return users.find(user => user.id === appState.activeUserId) || null;
+        }
+
+        function getActiveUser() {
+            return getSelectedActiveUser() || {
                 id: '__no_profile__',
                 shortName: '—',
-                fullName: 'Профіль не створено',
+                fullName: 'Профіль не обрано',
                 aliases: [],
                 position: 'доцент',
                 dept: ''
             };
         }
 
-        function isAuthorMatch(authorEntryName, userObj) {
-            if (!authorEntryName || !userObj) return false;
-            const cleanInput = authorEntryName.trim().toLowerCase().replace(/\s+/g, ' ');
-            const candidates = [
-                userObj.shortName,
-                userObj.fullName,
-                ...(userObj.aliases || [])
-            ].map(s => s.trim().toLowerCase().replace(/\s+/g, ' '));
+        function normalizeAuthorKey(value) {
+            return String(value || '')
+                .normalize('NFKC')
+                .toLocaleLowerCase('uk-UA')
+                .replace(/[’ʼ`']/g, '')
+                .replace(/[^\p{L}\p{N}]+/gu, '');
+        }
 
-            if (candidates.includes(cleanInput)) return true;
-            const surname = userObj.shortName.split(' ')[0].toLowerCase();
-            if (surname.length >= 4 && cleanInput.startsWith(surname)) return true;
-            return false;
+        function authorNameMatchesProfile(authorEntryName, userObj) {
+            if (!authorEntryName || !userObj) return false;
+            const key = normalizeAuthorKey(authorEntryName);
+            if (!key) return false;
+            const candidates = [userObj.shortName, userObj.fullName, ...(userObj.aliases || [])]
+                .map(normalizeAuthorKey).filter(Boolean);
+            return candidates.includes(key);
+        }
+
+        function isAuthorMatch(authorEntryName, userObj) {
+            if (!authorNameMatchesProfile(authorEntryName, userObj)) return false;
+            const matches = (appState.users || []).filter(user => authorNameMatchesProfile(authorEntryName, user));
+            // If the same alias belongs to multiple profiles, do not assign the work
+            // to all of them. A unique alias or explicit userId is required.
+            return matches.length === 1 && String(matches[0].id) === String(userObj.id);
+        }
+
+        function isAuthorRecordForUser(authorRecord, userObj) {
+            if (!authorRecord || !userObj || authorRecord.profileLinkMode === 'external') return false;
+            if (authorRecord.userId) return String(authorRecord.userId) === String(userObj.id);
+            return isAuthorMatch(authorRecord.name, userObj);
+        }
+
+        function resolveUserByAuthorName(authorName) {
+            const matches = (appState.users || []).filter(user => authorNameMatchesProfile(authorName, user));
+            return matches.length === 1 ? matches[0] : null;
+        }
+
+        function linkKnownAuthorsToProfiles() {
+            (appState.works || []).forEach(work => {
+                (work.authors || []).forEach(author => {
+                    if (!author.userId && author.profileLinkMode !== 'external') {
+                        const profile = resolveUserByAuthorName(author.name);
+                        if (profile) {
+                            author.userId = profile.id;
+                            author.profileLinkMode = 'auto';
+                        }
+                    }
+                });
+            });
         }
 
         function getUserWorksForYear(user, year) {
@@ -2385,7 +2453,7 @@
             return (appState.works || []).filter(work => {
                 const periodId = work.periodId || legacyWorkPeriodId(work);
                 if (!periodIds.has(periodId)) return false;
-                return (work.authors || []).some(author => isAuthorMatch(author.name, user));
+                return (work.authors || []).some(author => isAuthorRecordForUser(author, user));
             });
         }
 
@@ -2396,7 +2464,7 @@
         }
 
         function getUserHoursInWork(work, user) {
-            const found = (work.authors || []).find(a => isAuthorMatch(a.name, user));
+            const found = (work.authors || []).find(author => isAuthorRecordForUser(author, user));
             return found ? Number(found.hours || 0) : 0;
         }
 
@@ -2494,6 +2562,11 @@
 
         function switchTab(tabId) {
             try {
+                if (['works', 'planning', 'preview'].includes(tabId) && !getSelectedActiveUser()) {
+                    showToast('Спочатку оберіть свій профіль на дошці «Команда НПП». Це потрібно, щоб роботи не записувалися до профілю іншого викладача.', 'warning');
+                    if (activeTab !== 'team') switchTab('team');
+                    return;
+                }
                 closeMobileSidebar();
                 if (activeTab === 'planning' && tabId !== 'planning') flushPlanningDraft();
                 activeTab = tabId;
@@ -2553,14 +2626,8 @@
             renderTeamBoard();
         }
 
-        function matchesTeamBoardAuthor(authorName, user) {
-            const normalize = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
-            const input = normalize(authorName);
-            if (!input || !user) return false;
-            const candidates = [user.shortName, user.fullName, ...(user.aliases || [])].map(normalize).filter(Boolean);
-            if (candidates.includes(input)) return true;
-            const surname = normalize(user.shortName || user.fullName).split(' ')[0];
-            return surname.length >= 4 && input.startsWith(surname);
+        function matchesTeamBoardAuthor(authorRecord, user) {
+            return isAuthorRecordForUser(authorRecord, user);
         }
 
         function getTeamBoardMetrics(user, year) {
@@ -2569,12 +2636,12 @@
             const works = (appState.works || []).filter(work => {
                 const pid = work.periodId || legacyWorkPeriodId(work);
                 return periods.some(period => period.id === pid) &&
-                    (work.authors || []).some(author => matchesTeamBoardAuthor(author.name, user));
+                    (work.authors || []).some(author => matchesTeamBoardAuthor(author, user));
             });
             const slotFacts = periods.map(period => round2(works.reduce((sum, work) => {
                 const pid = work.periodId || legacyWorkPeriodId(work);
                 if (pid !== period.id) return sum;
-                const author = (work.authors || []).find(item => matchesTeamBoardAuthor(item.name, user));
+                const author = (work.authors || []).find(item => matchesTeamBoardAuthor(item, user));
                 return sum + Number(author && author.hours || 0);
             }, 0)));
             const plan1 = Number(plan.s2.sciSem || 0);
@@ -2594,6 +2661,8 @@
         function renderTeamBoard() {
             const grid = document.getElementById('team-board-grid');
             if (!grid) return;
+            const selectionHint = document.getElementById('team-board-selection-hint');
+            if (selectionHint) selectionHint.classList.toggle('hidden', !!getSelectedActiveUser());
             const yearLabel = document.getElementById('team-board-year');
             if (yearLabel) yearLabel.textContent = getReportPeriodCaption();
 
@@ -2679,6 +2748,7 @@
             if (!userId || !(appState.users || []).some(u => u.id === userId)) return;
             if (activeTab === 'planning') flushPlanningDraft();
             appState.activeUserId = userId;
+            safeStorageSet(ACTIVE_PROFILE_KEY, userId);
             saveDatabase(false);
             refreshAllViews();
             const u = getActiveUser();
@@ -2991,8 +3061,10 @@
             if (modalCat) modalCat.innerHTML = activeCategories.map(c => `<option value="${escapeCategoryHtml(c.id)}">${escapeCategoryHtml(c.shortTitle)} — ${escapeCategoryHtml(c.title)}</option>`).join('');
 
             const allNames = new Set();
-            (appState.users || []).forEach(u => allNames.add(u.shortName));
-            (appState.works || []).forEach(w => (w.authors || []).forEach(a => allNames.add(a.name)));
+            (appState.users || []).forEach(user => {
+                [user.shortName, user.fullName, ...(user.aliases || [])].forEach(alias => { if (alias) allNames.add(alias); });
+            });
+            (appState.works || []).forEach(work => (work.authors || []).forEach(author => allNames.add(author.name)));
             const datalist = document.getElementById('known-authors-datalist');
             if (datalist) datalist.innerHTML = Array.from(allNames).filter(Boolean).map(name => `<option value="${escapeCategoryHtml(name)}">`).join('');
         }
@@ -3323,7 +3395,7 @@
                     rowsHtml = `<div class="divide-y divide-slate-100">` + filtered.map(work => {
                         const cat = categories.find(item => item.id === work.categoryId) || categories[0];
                         const myHours = getUserHoursInWork(work, m.user);
-                        const myAuthorObj = (work.authors || []).find(author => isAuthorMatch(author.name, m.user));
+                        const myAuthorObj = (work.authors || []).find(author => isAuthorRecordForUser(author, m.user));
                         const coauthorsBadges = (work.authors || []).map(author => `<span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-md text-[11px]">${escapeCategoryHtml(author.name)} · ${formatNum(author.hours)} год.</span>`).join('');
                         const descriptionMarkup = work.descriptionHtml ? sanitizeRichDescriptionHtml(work.descriptionHtml) : escapeCategoryHtml(work.description || '').replace(/\n/g, '<br>');
                         return `<div class="px-4 sm:px-5 py-4 hover:bg-slate-50/70 transition"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4"><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${slot.badgeColor}">${escapeCategoryHtml(cat.shortTitle)}</span><span class="text-[11px] text-slate-400">${escapeCategoryHtml(work.repoId || '')}</span></div><div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>${work.doi || work.url ? `<div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline">DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Посилання</a>` : ''}</div>` : ''}<div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div></div><div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100"><div class="text-left lg:text-right"><span class="block text-[11px] uppercase tracking-wider text-slate-400">Ваші години</span><span class="text-xl font-bold text-vnau-700">${formatNum(myHours)} <span class="text-xs font-normal text-slate-500">год.</span></span>${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}</div><div class="flex items-center gap-1"><button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div></div></div>`;
@@ -3692,6 +3764,11 @@
                 openUserModal();
                 return;
             }
+            if (!getSelectedActiveUser()) {
+                showToast('Спочатку оберіть свій профіль на дошці «Команда НПП». Робота буде пов’язана з авторами, яких ви вкажете нижче.', 'warning');
+                switchTab('team');
+                return;
+            }
             document.getElementById('work-edit-id').value = '';
             document.getElementById('work-modal-title').textContent = 'Додати наукову роботу';
             const periods = getSelectedReportPeriods();
@@ -3730,7 +3807,7 @@
                     ? round2(getCitationCount() * Number(document.getElementById('work-hour-rate').value || initialCategory.defaultRate || 20))
                     : Number(document.getElementById('work-hour-rate').value || initialCategory.defaultRate || 0))
                 : '';
-            addCoauthorRow(user.shortName, initialAuthorHours, initialAuthorHours);
+            addCoauthorRow(user.shortName, initialAuthorHours, initialAuthorHours, user.id);
             document.getElementById('work-modal').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
         }
@@ -3798,13 +3875,13 @@
                 });
                 const container = document.getElementById('coauthors-rows-container');
                 container.innerHTML = '';
-                authors.forEach(a => addCoauthorRow(a.name, a.hours, a.hours));
+                authors.forEach(a => addCoauthorRow(a.name, a.hours, a.hours, a.userId || '', a.profileLinkMode || ''));
                 if (!authors.length) addCoauthorRow(getActiveUser().shortName, totalHours, totalHours);
                 recalculateWorkHours();
             } else {
                 const container = document.getElementById('coauthors-rows-container');
                 container.innerHTML = '';
-                (work.authors || []).forEach(a => addCoauthorRow(a.name, a.share, a.hours));
+                (work.authors || []).forEach(a => addCoauthorRow(a.name, a.share, a.hours, a.userId || '', a.profileLinkMode || ''));
             }
             const editedCategory = getWorkCategories().find(c => c.id === work.categoryId);
             if (editedCategory?.mode === 'citations') {
@@ -3899,10 +3976,12 @@
                 const authorDrafts = Array.from(container.querySelectorAll('.coauthor-row')).map(row => ({
                     name: row.querySelector('.co-name')?.value || '',
                     share: row.querySelector('.co-share')?.value ?? '',
-                    hours: row.querySelector('.co-hours')?.value ?? ''
+                    hours: row.querySelector('.co-hours')?.value ?? '',
+                    userId: row.querySelector('.co-user-id')?.value || '',
+                    profileLinkMode: row.querySelector('.co-profile-link-mode')?.value || ''
                 }));
                 container.innerHTML = '';
-                authorDrafts.forEach(author => addCoauthorRow(author.name, author.share, author.hours));
+                authorDrafts.forEach(author => addCoauthorRow(author.name, author.share, author.hours, author.userId, author.profileLinkMode));
                 if (cat.mode === 'direct_hours' && previousMode !== 'direct_hours') {
                     const firstAllocation = container.querySelector('.coauthor-row .co-share');
                     if (firstAllocation && !Number(firstAllocation.value || 0)) firstAllocation.value = Number(rateInput.value || 0);
@@ -3912,7 +3991,44 @@
             recalculateWorkHours();
         }
 
-        function addCoauthorRow(name = '', share = '', hours = '') {
+        function syncCoauthorProfileLink(input) {
+            const row = input && input.closest('.coauthor-row');
+            if (!row) return;
+            const hidden = row.querySelector('.co-user-id');
+            const modeInput = row.querySelector('.co-profile-link-mode');
+            const profileSelect = row.querySelector('.co-profile-select');
+            const hint = row.querySelector('.co-profile-hint');
+            const match = resolveUserByAuthorName(input.value);
+            const linkedId = match ? match.id : '';
+            if (hidden) hidden.value = linkedId;
+            if (modeInput) modeInput.value = match ? 'auto' : 'unresolved';
+            if (profileSelect) profileSelect.value = linkedId;
+            if (hint) {
+                hint.textContent = match
+                    ? `Зарахування: ${match.shortName || match.fullName}`
+                    : (input.value.trim() ? 'Профіль не визначено — виберіть НПП у списку або залиште як зовнішнього автора.' : '');
+                hint.className = `co-profile-hint col-span-12 -mt-1 px-1 text-[10px] ${match ? 'text-emerald-700' : (input.value.trim() ? 'text-amber-700' : 'text-slate-400')}`;
+            }
+        }
+
+        function selectCoauthorProfile(select) {
+            const row = select && select.closest('.coauthor-row');
+            if (!row) return;
+            const user = (appState.users || []).find(item => String(item.id) === String(select.value)) || null;
+            const hidden = row.querySelector('.co-user-id');
+            const modeInput = row.querySelector('.co-profile-link-mode');
+            const hint = row.querySelector('.co-profile-hint');
+            if (hidden) hidden.value = user ? user.id : '';
+            if (modeInput) modeInput.value = user ? 'manual' : 'external';
+            if (hint) {
+                hint.textContent = user
+                    ? `Зарахування: ${user.shortName || user.fullName}`
+                    : (row.querySelector('.co-name')?.value.trim() ? 'Зовнішній автор — не включається до звіту жодного профілю НПП.' : '');
+                hint.className = `co-profile-hint col-span-12 -mt-1 px-1 text-[10px] ${user ? 'text-emerald-700' : 'text-slate-500'}`;
+            }
+        }
+
+        function addCoauthorRow(name = '', share = '', hours = '', linkedUserId = '', savedLinkMode = '') {
             const categories = getWorkCategories();
             const catId = document.getElementById('work-category').value;
             const cat = categories.find(c => c.id === catId) || categories[0];
@@ -3921,11 +4037,18 @@
             const initialValue = isHourAllocationMode ? (share === '' ? Number(hours || 0) : Number(share || 0)) : share;
             const initialHours = isHourAllocationMode ? initialValue : hours;
 
+            const isExplicitExternal = savedLinkMode === 'external';
+            const resolvedUser = isExplicitExternal ? null : (linkedUserId
+                ? (appState.users || []).find(user => user.id === linkedUserId) || null
+                : resolveUserByAuthorName(name));
+            const initialLinkMode = isExplicitExternal ? 'external' : (linkedUserId ? 'manual' : (resolvedUser ? 'auto' : 'unresolved'));
             const row = document.createElement('div');
             row.className = 'coauthor-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
             row.innerHTML = `
+                <input type="hidden" class="co-user-id" value="${escapeCategoryHtml(resolvedUser ? resolvedUser.id : '')}">
+                <input type="hidden" class="co-profile-link-mode" value="${initialLinkMode}">
                 <div class="${isHourAllocationMode ? 'col-span-7' : 'col-span-6 sm:col-span-6'}">
-                    <input type="text" list="known-authors-datalist" value="${escapeCategoryHtml(name)}" placeholder="П.І.Б. автора" class="co-name w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
+                    <input type="text" list="known-authors-datalist" value="${escapeCategoryHtml(name)}" oninput="syncCoauthorProfileLink(this)" onchange="syncCoauthorProfileLink(this)" placeholder="П.І.Б. автора" class="co-name w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
                 </div>
                 <div class="${isHourAllocationMode ? 'col-span-4' : 'col-span-3 sm:col-span-3'}">
                     <input type="number" min="0" step="${isHourAllocationMode ? '0.01' : '0.001'}" value="${initialValue === '' ? '' : initialValue}" oninput="recalculateWorkHours()" placeholder="${sharePlaceholder}" class="co-share w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center">
@@ -3936,7 +4059,15 @@
                 <div class="col-span-1 flex justify-end">
                     <button type="button" onclick="removeCoauthorRow(this)" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg" title="Прибрати автора"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
                 </div>
-                ${isHourAllocationMode ? `<div class="col-span-11 -mt-1 px-1 text-[10px] text-slate-400">Кількість годин, яку отримує цей автор</div>` : `<div class="col-span-12 -mt-1 px-1 text-[10px] text-slate-400">${cat.mode === 'sheets' ? 'Частка у друкованих аркушах · години розраховуються автоматично' : 'Коефіцієнт · години розраховуються автоматично'}</div>`}`;
+                ${isHourAllocationMode ? `<div class="col-span-11 -mt-1 px-1 text-[10px] text-slate-400">Кількість годин, яку отримує цей автор</div>` : `<div class="col-span-12 -mt-1 px-1 text-[10px] text-slate-400">${cat.mode === 'sheets' ? 'Частка у друкованих аркушах · години розраховуються автоматично' : 'Коефіцієнт · години розраховуються автоматично'}</div>`}
+                <div class="col-span-12 -mt-1 grid grid-cols-1 sm:grid-cols-[auto_1fr] items-center gap-1.5 px-1">
+                    <label class="text-[10px] text-slate-500">Профіль НПП:</label>
+                    <select class="co-profile-select w-full min-w-0 px-2 py-1 bg-white border border-slate-200 rounded-md text-[11px] text-slate-700" onchange="selectCoauthorProfile(this)">
+                        <option value="">Зовнішній автор / не зараховувати</option>
+                        ${(appState.users || []).map(user => `<option value="${escapeCategoryHtml(user.id)}" ${resolvedUser && resolvedUser.id === user.id ? 'selected' : ''}>${escapeCategoryHtml(user.shortName || user.fullName)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="co-profile-hint col-span-12 -mt-1 px-1 text-[10px] ${resolvedUser ? 'text-emerald-700' : (isExplicitExternal ? 'text-slate-500' : 'text-amber-700')}">${resolvedUser ? `Зарахування: ${escapeCategoryHtml(resolvedUser.shortName || resolvedUser.fullName)}` : (isExplicitExternal ? 'Зовнішній автор — не зараховується до профілів НПП.' : (name ? 'Профіль не визначено — за потреби виберіть НПП у списку.' : ''))}</div>`;
             document.getElementById('coauthors-rows-container').appendChild(row);
             if (window.lucide) lucide.createIcons();
             recalculateWorkHours();
@@ -4217,6 +4348,13 @@
         }
 
         function saveWorkEntry() {
+            const selectedProfile = getSelectedActiveUser();
+            if (!selectedProfile) {
+                showToast('Роботу не збережено: спочатку оберіть свій профіль на дошці «Команда НПП».', 'error');
+                closeWorkModal();
+                switchTab('team');
+                return;
+            }
             const editId = document.getElementById('work-edit-id').value;
             const categoryId = document.getElementById('work-category').value;
             const category = getWorkCategories().find(c => c.id === categoryId) || getWorkCategories()[0];
@@ -4262,9 +4400,15 @@
                 const name = row.querySelector('.co-name').value.trim();
                 const enteredValue = Number(row.querySelector('.co-share').value || 0);
                 const hours = Number(row.querySelector('.co-hours').value || 0);
+                const linkedUserId = row.querySelector('.co-user-id')?.value || '';
+                const profileLinkMode = row.querySelector('.co-profile-link-mode')?.value || (linkedUserId ? 'manual' : 'unresolved');
+                const authorRecord = { name, userId: linkedUserId || '', profileLinkMode, share: enteredValue, hours };
                 if (name) {
-                    if (category.mode === 'citations' || category.mode === 'direct_hours') authors.push({ name, share: round2(enteredValue), hours: round2(enteredValue) });
-                    else authors.push({ name, share: enteredValue, hours });
+                    if (category.mode === 'citations' || category.mode === 'direct_hours') {
+                        authorRecord.share = round2(enteredValue);
+                        authorRecord.hours = round2(enteredValue);
+                    }
+                    authors.push(authorRecord);
                 }
             });
             if (authors.length === 0) {
@@ -4290,6 +4434,9 @@
                 totalMetric,
                 hourRate,
                 extraNote,
+                createdByUserId: (appState.works || []).find(work => work.id === editId)?.createdByUserId || selectedProfile.id,
+                createdAt: (appState.works || []).find(work => work.id === editId)?.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
                 authors
             };
 
@@ -4923,6 +5070,14 @@
             }
 
             const aliasesSet = new Set([shortName, fullName]);
+            if (editId) {
+                const previousUser = (appState.users || []).find(user => user.id === editId);
+                if (previousUser) {
+                    if (previousUser.shortName) aliasesSet.add(previousUser.shortName);
+                    if (previousUser.fullName) aliasesSet.add(previousUser.fullName);
+                    (previousUser.aliases || []).forEach(alias => { if (alias) aliasesSet.add(alias); });
+                }
+            }
             if (latinRaw) {
                 latinRaw.split(',').forEach(s => {
                     if (s.trim()) aliasesSet.add(s.trim());
@@ -4945,9 +5100,11 @@
 
                 // Sync position in plans for this user if present
                 Object.keys(appState.plans || {}).forEach(planKey => {
-                    if (planKey.startsWith(`${editId}_`)) {
-                        appState.plans[planKey].position = position;
-                    }
+                    if (planKey.startsWith(`${editId}_`)) appState.plans[planKey].position = position;
+                });
+                Object.keys(appState.periodPlans || {}).forEach(periodId => {
+                    const periodMap = appState.periodPlans[periodId];
+                    if (periodMap && periodMap[editId]) periodMap[editId].position = position;
                 });
 
                 saveDatabase();
@@ -4965,6 +5122,7 @@
                     dept
                 });
                 appState.activeUserId = newId;
+                safeStorageSet(ACTIVE_PROFILE_KEY, newId);
                 saveDatabase();
                 closeUserModal();
                 refreshAllViews();
@@ -4986,8 +5144,22 @@
             }
 
             appState.users = users.filter(u => u.id !== userId);
+            Object.keys(appState.periodPlans || {}).forEach(periodId => {
+                const periodMap = appState.periodPlans[periodId];
+                if (periodMap && Object.prototype.hasOwnProperty.call(periodMap, userId)) delete periodMap[userId];
+                if (periodMap && !Object.keys(periodMap).length) delete appState.periodPlans[periodId];
+            });
+            Object.keys(appState.plans || {}).forEach(planKey => {
+                if (planKey.startsWith(`${userId}_`)) delete appState.plans[planKey];
+            });
             if (appState.activeUserId === userId) {
-                appState.activeUserId = appState.users[0].id;
+                if (appState.users.length === 1) {
+                    appState.activeUserId = appState.users[0].id;
+                    safeStorageSet(ACTIVE_PROFILE_KEY, appState.activeUserId);
+                } else {
+                    appState.activeUserId = '';
+                    safeStorageRemove(ACTIVE_PROFILE_KEY);
+                }
             }
 
             saveDatabase();
@@ -5103,7 +5275,7 @@
                 items.forEach(w => {
                     const myHours = getUserHoursInWork(w, user);
                     const coauthors = (w.authors || [])
-                        .filter(a => !isAuthorMatch(a.name, user))
+                        .filter(a => !isAuthorRecordForUser(a, user))
                         .map(a => a.name)
                         .join(', ') || '—';
 
@@ -5306,6 +5478,11 @@
         async function exportToDocx() {
             if (!appState.users || appState.users.length === 0) {
                 showToast('Спочатку створіть профіль викладача.', 'warning');
+                return;
+            }
+            if (!getSelectedActiveUser()) {
+                showToast('Спочатку оберіть свій профіль на дошці «Команда НПП», щоб сформувати персональний звіт.', 'warning');
+                switchTab('team');
                 return;
             }
             if (!window.docx) {
@@ -5565,7 +5742,7 @@
                     items.forEach(w => {
                         const myHours = getUserHoursInWork(w, m.user);
                         const coauthorsList = (w.authors || [])
-                            .filter(a => !isAuthorMatch(a.name, m.user))
+                            .filter(a => !isAuthorRecordForUser(a, m.user))
                             .map(a => a.name);
 
                         const coauthorsParas = coauthorsList.length > 0
@@ -5584,7 +5761,7 @@
                                 children: [new TextRun({ text: `${formatNum(w.totalMetric)} /`, size: 20, font: 'Times New Roman' })]
                             }));
                             (w.authors || []).forEach((a, idx) => {
-                                const isMe = isAuthorMatch(a.name, m.user);
+                                const isMe = isAuthorRecordForUser(a, m.user);
                                 const prefix = idx === 0 ? '(' : '';
                                 const suffix = idx === (w.authors.length - 1) ? ')' : ',';
                                 sheetsParas.push(new Paragraph({
@@ -5602,7 +5779,7 @@
                                 children: [new TextRun({ text: `${citationCount} посил. × ${formatNum(w.hourRate || 20)} = ${formatNum(citationTotalHours)} год.`, size: 18, font: 'Times New Roman' })]
                             }));
                             (w.authors || []).forEach((a, idx) => {
-                                const isMe = isAuthorMatch(a.name, m.user);
+                                const isMe = isAuthorRecordForUser(a, m.user);
                                 const prefix = idx === 0 ? '(' : '';
                                 const suffix = idx === (w.authors.length - 1) ? ')' : ',';
                                 const shareText = '';
