@@ -5208,18 +5208,29 @@
             container.innerHTML = suggestions.map(alias => {
                 const selected = current.includes(alias.toLowerCase());
                 const safe = escapeCategoryHtml(alias);
-                return `<button type="button" data-alias="${safe}" onclick="addLatinAliasSuggestion(this.dataset.alias)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition ${selected ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800'}" ${selected ? 'disabled' : ''}><i data-lucide="${selected ? 'check' : 'plus'}" class="w-3 h-3"></i>${safe}</button>`;
-            }).join('');
+                const action = selected ? 'Зняти вибір' : 'Додати варіант';
+                return `<button type="button" data-alias="${safe}" aria-pressed="${selected}" title="${action}" onclick="toggleLatinAliasSuggestion(this.dataset.alias)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition ${selected ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-red-300 hover:bg-red-50 hover:text-red-700' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800'}"><i data-lucide="${selected ? 'check' : 'plus'}" class="w-3 h-3"></i>${safe}${selected ? '<span class="ml-0.5 text-[9px] opacity-70">×</span>' : ''}</button>`;
+            }).join('') + `<p class="w-full text-[10px] text-slate-500 mt-1">Натисніть на вибраний зелений варіант, щоб прибрати його. Власні написання можна додати або видалити в полі вище.</p>`;
             if (window.lucide) lucide.createIcons();
         }
 
-        function addLatinAliasSuggestion(alias) {
+        function toggleLatinAliasSuggestion(alias) {
             const input = document.getElementById('new-user-latin');
             if (!input || !alias) return;
             const values = input.value.split(',').map(x => x.trim()).filter(Boolean);
-            if (!values.some(value => value.toLowerCase() === alias.toLowerCase())) values.push(alias);
+            const existingIndex = values.findIndex(value => value.toLowerCase() === alias.toLowerCase());
+            if (existingIndex >= 0) {
+                values.splice(existingIndex, 1);
+            } else {
+                values.push(alias);
+            }
             input.value = values.join(', ');
             renderLatinAliasSuggestions();
+        }
+
+        // Backward-compatible handler for older inline references.
+        function addLatinAliasSuggestion(alias) {
+            toggleLatinAliasSuggestion(alias);
         }
 
         function openMyProfileModal() {
@@ -5301,10 +5312,12 @@
             const aliasesSet = new Set([shortName, fullName]);
             if (editId) {
                 const previousUser = (appState.users || []).find(user => user.id === editId);
+                // Keep former Ukrainian display names for historical author matching.
+                // Optional Latin/Scopus/WoS aliases are controlled by the editable field:
+                // removing one there must really remove it from the profile.
                 if (previousUser) {
-                    if (previousUser.shortName) aliasesSet.add(previousUser.shortName);
-                    if (previousUser.fullName) aliasesSet.add(previousUser.fullName);
-                    (previousUser.aliases || []).forEach(alias => { if (alias) aliasesSet.add(alias); });
+                    if (previousUser.shortName && previousUser.shortName !== shortName) aliasesSet.add(previousUser.shortName);
+                    if (previousUser.fullName && previousUser.fullName !== fullName) aliasesSet.add(previousUser.fullName);
                 }
             }
             if (latinRaw) {
