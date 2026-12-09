@@ -327,7 +327,12 @@
             </nav>
 
             <div class="sidebar-bottom">
-                <label for="report-year-select" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Звітний рік</label>
+                <label for="report-mode-select" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Тип звіту</label>
+                <select id="report-mode-select" onchange="changeReportMode(this.value)" class="w-full mb-2 bg-slate-50 text-xs font-semibold text-slate-800 rounded-lg px-2.5 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-vnau-600 cursor-pointer">
+                    <option value="calendar">Календарний рік</option>
+                    <option value="academic">Навчальний рік</option>
+                </select>
+                <label for="report-year-select" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Звітний період</label>
                 <div class="flex gap-2">
                     <select id="report-year-select" onchange="changeYear(this.value)" class="min-w-0 flex-1 bg-slate-50 text-sm font-semibold text-slate-800 rounded-lg px-2.5 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-vnau-600 cursor-pointer"></select>
                     <button onclick="openPeriodsModal()" title="Керування звітними роками" class="px-3 py-2 text-slate-600 hover:text-vnau-700 hover:bg-vnau-50 rounded-lg border border-slate-200"><i data-lucide="calendar-cog" class="w-4 h-4"></i></button>
@@ -362,7 +367,7 @@
             <div class="staff-board-toolbar">
                 <div>
                     <h2 class="text-lg font-bold text-slate-900">Команда НПП</h2>
-                    <p class="text-xs text-slate-500 mt-1">План, факт і відхилення наукового навантаження за <span id="team-board-year">2026</span> рік</p>
+                    <p class="text-xs text-slate-500 mt-1">План, факт і відхилення наукового навантаження · <span id="team-board-year">календарний 2026 рік</span></p>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
                     <div class="relative w-full sm:w-64">
@@ -462,11 +467,11 @@
                         <span class="font-semibold text-slate-800"><span id="kpi-total-norm">1548</span> год.</span>
                     </div>
                     <div class="flex items-center justify-between border-t border-slate-100 pt-1">
-                        <span class="text-slate-500">Наука ІІ сем. (рік/сем):</span>
+                        <span class="text-slate-500" id="kpi-sci-s2-label">Наука · період 1 (рік/сем):</span>
                         <span class="font-semibold text-vnau-700" id="kpi-sci-s2-summary">511 / 251 год.</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-slate-500">Наука І сем. (рік/сем):</span>
+                        <span class="text-slate-500" id="kpi-sci-s1-label">Наука · період 2 (рік/сем):</span>
                         <span class="font-semibold text-vnau-700" id="kpi-sci-s1-summary">511 / 203 год.</span>
                     </div>
                 </div>
@@ -586,7 +591,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
                                 <span id="plan-s2-heading">ІІ семестр 2025–2026 н.р.</span>
                             </h3>
-                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">Перше півріччя</span>
+                            <span id="plan-s2-slot-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">Період 1 звіту</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -595,11 +600,11 @@
                                 <input type="number" id="plan-s2-teach-year" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-600 mb-1">Навч. (1 сем.)</label>
+                                <label id="plan-s2-teach-s1-label" class="block text-xs text-slate-600 mb-1">Навч. (1 сем.)</label>
                                 <input type="number" id="plan-s2-teach-s1" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-600 mb-1">Навч. (2 сем.) *</label>
+                                <label id="plan-s2-teach-s2-label" class="block text-xs text-slate-600 mb-1">Навч. (2 сем.) *</label>
                                 <input type="number" id="plan-s2-teach-s2" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-blue-400 rounded-xl text-sm font-semibold">
                             </div>
                         </div>
@@ -649,7 +654,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                                 <span id="plan-s1-heading">І семестр 2026–2027 н.р.</span>
                             </h3>
-                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Друге півріччя</span>
+                            <span id="plan-s1-slot-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Період 2 звіту</span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -658,11 +663,11 @@
                                 <input type="number" id="plan-s1-teach-year" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-600 mb-1">Навч. (1 сем.) *</label>
+                                <label id="plan-s1-teach-s1-label" class="block text-xs text-slate-600 mb-1">Навч. (1 сем.) *</label>
                                 <input type="number" id="plan-s1-teach-s1" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-amber-400 rounded-xl text-sm font-semibold">
                             </div>
                             <div>
-                                <label class="block text-xs text-slate-600 mb-1">Навч. (2 сем.)</label>
+                                <label id="plan-s1-teach-s2-label" class="block text-xs text-slate-600 mb-1">Навч. (2 сем.)</label>
                                 <input type="number" id="plan-s1-teach-s2" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
                             </div>
                         </div>
@@ -884,10 +889,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Звітний семестр *</label>
-                        <select id="work-semester" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-vnau-600 focus:outline-none">
-                            <option value="sem2_prev">ІІ сем. (весна — Лютий–Червень)</option>
-                            <option value="sem1_curr">І сем. (осінь — Липень–Грудень)</option>
-                        </select>
+                        <select id="work-semester" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-vnau-600 focus:outline-none"></select>
                     </div>
                 </div>
 
@@ -1328,8 +1330,12 @@
         const DEFAULT_DB = {
             activeUserId: '',
             selectedYear: new Date().getFullYear(),
+            reportMode: 'calendar',
             availableYears: [new Date().getFullYear()],
             yearMeta: {},
+            periodModelVersion: 2,
+            periods: {},
+            periodPlans: {},
             categories: JSON.parse(JSON.stringify(DEFAULT_WORK_CATEGORIES)),
             signatories: {
                 deptGenitive: 'комп’ютерних наук та цифрової економіки',
@@ -1369,7 +1375,7 @@
         const SYNC_DEBOUNCE_MS = 900;
         const SYNC_TIMEOUT_MS = 25000;
 
-        let appState = loadDatabase();
+        let appState = migratePeriodModel(loadDatabase());
         let categoriesSheetUrl = '';
         let activeTab = 'team';
         let semesterFilter = 'all';
@@ -1718,7 +1724,7 @@
                 merged.selectedYear = Number(localSelectedYear);
             }
 
-            appState = merged;
+            appState = migratePeriodModel(merged);
             setGoogleRevision(remoteRevision);
             rememberLastSyncedData(remoteData);
             localEditVersion += 1;
@@ -2122,6 +2128,231 @@
         // =========================================================================
         // 4. HELPER FUNCTIONS (Matching Authors Across Departments, Formatting)
         // =========================================================================
+        // =========================================================================
+        // 4. REPORT PERIOD MODEL
+        // Облікові періоди є незалежними. Звіти лише групують періоди, не копіюючи дані.
+        // calendar 2026 = AY2025_S2 + AY2026_S1
+        // academic 2026 = AY2026_S1 + AY2026_S2
+        // =========================================================================
+        function makePeriodId(academicYearStart, semesterNo) {
+            return `AY${Number(academicYearStart)}_S${Number(semesterNo)}`;
+        }
+
+        function periodTitle(period) {
+            if (!period) return 'Обліковий період';
+            const ordinal = Number(period.semesterNo) === 1 ? 'І' : 'ІІ';
+            const start = Number(period.academicYearStart);
+            const academicLabel = String(period.label || `${start}–${start + 1} н.р.`).trim();
+            return `${ordinal} семестр ${academicLabel}`;
+        }
+
+        function periodSlotForReport(year, mode, slotIndex) {
+            const y = Number(year);
+            if (mode === 'academic') {
+                return { academicYearStart: y, semesterNo: slotIndex + 1 };
+            }
+            return slotIndex === 0
+                ? { academicYearStart: y - 1, semesterNo: 2 }
+                : { academicYearStart: y, semesterNo: 1 };
+        }
+
+        function ensurePeriodRecord(state, academicYearStart, semesterNo) {
+            if (!state.periods || typeof state.periods !== 'object') state.periods = {};
+            const id = makePeriodId(academicYearStart, semesterNo);
+            if (!state.periods[id]) {
+                state.periods[id] = {
+                    id,
+                    academicYearStart: Number(academicYearStart),
+                    semesterNo: Number(semesterNo),
+                    label: '',
+                    createdAt: new Date().toISOString()
+                };
+            }
+            const period = state.periods[id];
+            period.id = id;
+            period.academicYearStart = Number(academicYearStart);
+            period.semesterNo = Number(semesterNo);
+            if (!period.label) {
+                const start = Number(academicYearStart);
+                const yearMeta = state.yearMeta || {};
+                const legacyLabel = Number(semesterNo) === 2
+                    ? yearMeta[start + 1]?.s2Label
+                    : yearMeta[start]?.s1Label;
+                period.label = legacyLabel || `${start}–${start + 1} н.р.`;
+            }
+            return period;
+        }
+
+        function defaultPeriodPlan(userId, period, userPosition = 'доцент') {
+            const position = POSITION_NORMS[String(userPosition || '').toLowerCase()] ? String(userPosition).toLowerCase() : 'доцент';
+            const baseNorm = POSITION_NORMS[position] || 511;
+            const isFirst = Number(period.semesterNo) === 1;
+            const activeMonths = isFirst
+                ? ['jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+                : ['jan', 'feb', 'mar', 'apr', 'may', 'jun'];
+            return {
+                position,
+                rate: 1,
+                totalHours: 1548,
+                teachYear: 600,
+                teachS1: 300,
+                teachS2: 300,
+                sciYear: baseNorm,
+                sciSem: Math.round(baseNorm * 0.5),
+                activeMonths: activeMonths,
+                monthNotes: {},
+                tabel: Object.fromEntries(activeMonths.map(key => [key, 0]))
+            };
+        }
+
+        function migratePeriodModel(rawState) {
+            const state = rawState && typeof rawState === 'object' ? rawState : JSON.parse(JSON.stringify(DEFAULT_DB));
+            if (!state.periods || typeof state.periods !== 'object') state.periods = {};
+            if (!state.periodPlans || typeof state.periodPlans !== 'object') state.periodPlans = {};
+            if (!state.plans || typeof state.plans !== 'object') state.plans = {};
+            if (!state.reportMode) state.reportMode = 'calendar';
+            if (state.reportMode !== 'academic' && state.reportMode !== 'calendar') state.reportMode = 'calendar';
+            if (!Array.isArray(state.availableYears) || !state.availableYears.length) state.availableYears = [...DEFAULT_DB.availableYears];
+            if (!state.yearMeta || typeof state.yearMeta !== 'object') state.yearMeta = {};
+
+            // Migrate old year-level plan pairs into independent semester period plans.
+            Object.keys(state.plans).forEach(key => {
+                const match = key.match(/^(.*)_(\d{4})$/);
+                if (!match) return;
+                const userId = match[1];
+                const calendarYear = Number(match[2]);
+                const oldPlan = state.plans[key];
+                if (!oldPlan || typeof oldPlan !== 'object') return;
+                [
+                    { slot: 's2', start: calendarYear - 1, sem: 2 },
+                    { slot: 's1', start: calendarYear, sem: 1 }
+                ].forEach(mapping => {
+                    const period = ensurePeriodRecord(state, mapping.start, mapping.sem);
+                    if (!state.periodPlans[period.id]) state.periodPlans[period.id] = {};
+                    if (!state.periodPlans[period.id][userId] && oldPlan[mapping.slot]) {
+                        state.periodPlans[period.id][userId] = {
+                            position: oldPlan.position || 'доцент',
+                            rate: Number(oldPlan.rate || 1),
+                            totalHours: Number(oldPlan.totalHours || 1548),
+                            ...JSON.parse(JSON.stringify(oldPlan[mapping.slot]))
+                        };
+                    }
+                });
+            });
+
+            // Convert each legacy work (calendar year + relative semester) to a stable period ID.
+            (state.works || []).forEach(work => {
+                if (work.periodId && state.periods[work.periodId]) return;
+                if (work.periodId && !state.periods[work.periodId]) {
+                    const match = String(work.periodId).match(/^AY(\d{4})_S([12])$/);
+                    if (match) ensurePeriodRecord(state, Number(match[1]), Number(match[2]));
+                    if (state.periods[work.periodId]) return;
+                }
+                const year = Number(work.year || state.selectedYear || new Date().getFullYear());
+                const sem = work.semester === 'sem1_curr' ? 1 : 2;
+                const start = sem === 1 ? year : year - 1;
+                const period = ensurePeriodRecord(state, start, sem);
+                work.periodId = period.id;
+                work.academicYearStart = start;
+                work.semesterNo = sem;
+            });
+
+            // Ensure both report types can be selected for every available year.
+            const years = [...new Set([...(state.availableYears || []), Number(state.selectedYear || new Date().getFullYear())])]
+                .map(Number).filter(y => y >= 2000 && y <= 2100).sort((a, b) => a - b);
+            state.availableYears = years.length ? years : [new Date().getFullYear()];
+            state.availableYears.forEach(year => {
+                ensurePeriodRecord(state, year - 1, 2);
+                ensurePeriodRecord(state, year, 1);
+                ensurePeriodRecord(state, year, 2);
+            });
+
+            state.periodModelVersion = 2;
+            return state;
+        }
+
+        function getSelectedReportPeriods(year = appState.selectedYear, mode = appState.reportMode || 'calendar') {
+            const y = Number(year);
+            const descriptors = [periodSlotForReport(y, mode, 0), periodSlotForReport(y, mode, 1)];
+            return descriptors.map(descriptor => {
+                const period = ensurePeriodRecord(appState, descriptor.academicYearStart, descriptor.semesterNo);
+                const title = periodTitle(period);
+                return { ...period, title, shortTitle: `${Number(period.semesterNo) === 1 ? 'І' : 'ІІ'} сем.` };
+            });
+        }
+
+        function getReportPeriodCaption(year = appState.selectedYear, mode = appState.reportMode || 'calendar') {
+            const y = Number(year);
+            return mode === 'academic' ? `навчальний рік ${y}–${y + 1}` : `календарний ${y} рік`;
+        }
+
+        function getPeriodPlan(userId, period) {
+            const stored = appState.periodPlans?.[period.id]?.[userId];
+            const user = (appState.users || []).find(item => item.id === userId) || getActiveUser();
+            const defaults = defaultPeriodPlan(userId, period, user.position);
+            const plan = { ...defaults, ...(stored ? JSON.parse(JSON.stringify(stored)) : {}) };
+
+            // Annual fields are shared by the two semesters of one academic year.
+            // Fill only missing annual values from the sibling; never overwrite a
+            // deliberately stored value or copy the sibling's own timesheet/months.
+            const siblingSemester = Number(period.semesterNo) === 1 ? 2 : 1;
+            const siblingId = makePeriodId(period.academicYearStart, siblingSemester);
+            const sibling = appState.periodPlans?.[siblingId]?.[userId];
+            let inheritedAnnualField = false;
+            if (sibling) {
+                ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'].forEach(field => {
+                    const missing = !stored || plan[field] === undefined || plan[field] === null || plan[field] === '';
+                    if (missing && sibling[field] !== undefined && sibling[field] !== null && sibling[field] !== '') {
+                        plan[field] = sibling[field];
+                        inheritedAnnualField = true;
+                    }
+                });
+            }
+
+            if (inheritedAnnualField || plan.sciSem === undefined || plan.sciSem === null || plan.sciSem === '') {
+                const annualTeaching = Number(plan.teachYear || 0);
+                const semesterTeaching = Number(period.semesterNo) === 1
+                    ? Number(plan.teachS1 || 0)
+                    : Number(plan.teachS2 || 0);
+                plan.sciSem = annualTeaching > 0
+                    ? Math.round(Number(plan.sciYear || 0) * semesterTeaching / annualTeaching)
+                    : Number(plan.sciSem || 0);
+            }
+
+            if (!Array.isArray(plan.activeMonths)) plan.activeMonths = defaults.activeMonths;
+            if (!plan.monthNotes) plan.monthNotes = {};
+            if (!plan.tabel) plan.tabel = {};
+            return plan;
+        }
+
+        function storePeriodPlan(userId, period, plan) {
+            if (!appState.periodPlans) appState.periodPlans = {};
+            if (!appState.periodPlans[period.id]) appState.periodPlans[period.id] = {};
+            appState.periodPlans[period.id][userId] = JSON.parse(JSON.stringify(plan));
+        }
+
+        function syncAcademicYearPlanToSibling(userId, period, sourcePlan) {
+            if (!period || !sourcePlan || !appState.periodPlans) return;
+            const siblingSemester = Number(period.semesterNo) === 1 ? 2 : 1;
+            const siblingId = makePeriodId(period.academicYearStart, siblingSemester);
+            const sibling = appState.periodPlans[siblingId]?.[userId];
+            // Do not create an unused plan. If it exists, keep its own months/timesheet,
+            // but synchronize the annual academic-year fields.
+            if (!sibling) return;
+            const updated = JSON.parse(JSON.stringify(sibling));
+            ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'].forEach(field => {
+                if (sourcePlan[field] !== undefined) updated[field] = sourcePlan[field];
+            });
+            const annualTeaching = Number(updated.teachYear || 0);
+            const semesterTeaching = Number(siblingSemester) === 1
+                ? Number(updated.teachS1 || 0)
+                : Number(updated.teachS2 || 0);
+            updated.sciSem = annualTeaching > 0
+                ? Math.round(Number(updated.sciYear || 0) * semesterTeaching / annualTeaching)
+                : 0;
+            appState.periodPlans[siblingId][userId] = updated;
+        }
+
         function getActiveUser() {
             const users = Array.isArray(appState.users) ? appState.users : [];
             return users.find(u => u.id === appState.activeUserId) || users[0] || {
@@ -2150,10 +2381,18 @@
         }
 
         function getUserWorksForYear(user, year) {
-            return appState.works.filter(w => {
-                if (Number(w.year) !== Number(year)) return false;
-                return (w.authors || []).some(a => isAuthorMatch(a.name, user));
+            const periodIds = new Set(getSelectedReportPeriods(year).map(period => period.id));
+            return (appState.works || []).filter(work => {
+                const periodId = work.periodId || legacyWorkPeriodId(work);
+                if (!periodIds.has(periodId)) return false;
+                return (work.authors || []).some(author => isAuthorMatch(author.name, user));
             });
+        }
+
+        function legacyWorkPeriodId(work) {
+            const y = Number(work.year || appState.selectedYear);
+            const sem = work.semester === 'sem1_curr' ? 1 : 2;
+            return makePeriodId(sem === 1 ? y : y - 1, sem);
         }
 
         function getUserHoursInWork(work, user) {
@@ -2162,48 +2401,22 @@
         }
 
         function getOrCreatePlan(userId, year) {
-            const key = `${userId}_${year}`;
             const user = appState.users.find(u => u.id === userId) || getActiveUser();
-            const posKey = (user?.position || 'доцент').toLowerCase();
-            const baseSciNorm = POSITION_NORMS[posKey] || 511;
-
-            if (!appState.plans[key]) {
-                const newPlan = {
-                    position: posKey in POSITION_NORMS ? posKey : 'доцент',
-                    rate: 1.0,
-                    totalHours: 1548,
-                    s2: {
-                        acadYearLabel: `${year - 1}-${year} н.р.`,
-                        teachYear: 600,
-                        teachS1: 300,
-                        teachS2: 300,
-                        sciYear: baseSciNorm,
-                        sciSem: Math.round(baseSciNorm * 0.5),
-                        activeMonths: ['feb', 'mar', 'apr', 'may', 'jun'],
-                        monthNotes: {},
-                        tabel: { feb: 0, mar: 0, apr: 0, may: 0, jun: 0 }
-                    },
-                    s1: {
-                        acadYearLabel: `${year}-${Number(year) + 1} н.р.`,
-                        teachYear: 600,
-                        teachS1: 300,
-                        teachS2: 300,
-                        sciYear: baseSciNorm,
-                        sciSem: Math.round(baseSciNorm * 0.5),
-                        activeMonths: ['jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
-                        monthNotes: {},
-                        tabel: { jul: 0, aug: 0, sep: 0, oct: 0, nov: 0, dec: 0 }
-                    }
-                };
-                if ((appState.users || []).some(u => u.id === userId)) appState.plans[key] = newPlan;
-                else return newPlan;
-            }
-            const plan = appState.plans[key];
-            if (!plan.position) plan.position = posKey in POSITION_NORMS ? posKey : 'доцент';
-            if (!Array.isArray(plan.s2.activeMonths)) plan.s2.activeMonths = ['feb', 'mar', 'apr', 'may', 'jun'];
-            if (!Array.isArray(plan.s1.activeMonths)) plan.s1.activeMonths = ['jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-            if (!plan.s2.monthNotes) plan.s2.monthNotes = {};
-            if (!plan.s1.monthNotes) plan.s1.monthNotes = {};
+            const periods = getSelectedReportPeriods(year);
+            const first = getPeriodPlan(userId, periods[0]);
+            const second = getPeriodPlan(userId, periods[1]);
+            const position = first.position || second.position || user.position || 'доцент';
+            const rate = Number(first.rate ?? second.rate ?? 1);
+            const totalHours = Number(first.totalHours ?? second.totalHours ?? 1548);
+            const plan = {
+                position, rate, totalHours,
+                s2: { ...JSON.parse(JSON.stringify(first)), acadYearLabel: `${periods[0].academicYearStart}–${periods[0].academicYearStart + 1} н.р.`, periodId: periods[0].id, semesterNo: periods[0].semesterNo },
+                s1: { ...JSON.parse(JSON.stringify(second)), acadYearLabel: `${periods[1].academicYearStart}–${periods[1].academicYearStart + 1} н.р.`, periodId: periods[1].id, semesterNo: periods[1].semesterNo },
+                _periodIds: periods.map(period => period.id)
+            };
+            const cacheKey = `${userId}_${year}_${appState.reportMode || 'calendar'}`;
+            appState.reportPlanCache = appState.reportPlanCache || {};
+            appState.reportPlanCache[cacheKey] = plan;
             return plan;
         }
 
@@ -2303,7 +2516,7 @@
                 const titleEl = document.getElementById('page-title');
                 const subEl = document.getElementById('page-subtitle');
                 if (titleEl) titleEl.textContent = title[0];
-                if (subEl) subEl.textContent = `${title[1]} · ${appState.selectedYear} р.`;
+                if (subEl) subEl.textContent = `${title[1]} · ${getReportPeriodCaption()}`;
 
                 const showOverview = ['works', 'planning'].includes(tabId);
                 const mainContent = document.querySelector('.main-content');
@@ -2351,41 +2564,30 @@
         }
 
         function getTeamBoardMetrics(user, year) {
-            const planKey = `${user.id}_${year}`;
-            const savedPlan = appState.plans && appState.plans[planKey] ? appState.plans[planKey] : null;
-            const position = String((savedPlan && savedPlan.position) || user.position || 'доцент').toLowerCase();
-            const baseNorm = POSITION_NORMS[position] || 511;
-            const rateValue = savedPlan && savedPlan.rate !== undefined ? Number(savedPlan.rate) : 1;
-            const rate = Number.isFinite(rateValue) && rateValue > 0 ? rateValue : 1;
-            const defaultScienceYear = Math.round(baseNorm * rate);
-            const planS2 = savedPlan && savedPlan.s2
-                ? Number(savedPlan.s2.sciSem ?? Math.round(defaultScienceYear * 0.5))
-                : Math.round(defaultScienceYear * 0.5);
-            const planS1 = savedPlan && savedPlan.s1
-                ? Number(savedPlan.s1.sciSem ?? Math.round(defaultScienceYear * 0.5))
-                : Math.round(defaultScienceYear * 0.5);
-
-            const works = (appState.works || []).filter(w => Number(w.year) === Number(year) &&
-                (w.authors || []).some(a => matchesTeamBoardAuthor(a.name, user)));
-            let factS2 = 0;
-            let factS1 = 0;
-            works.forEach(work => {
-                const author = (work.authors || []).find(a => matchesTeamBoardAuthor(a.name, user));
-                const hours = Number(author && author.hours || 0);
-                if (work.semester === 'sem2_prev') factS2 += hours;
-                else if (work.semester === 'sem1_curr') factS1 += hours;
+            const periods = getSelectedReportPeriods(year);
+            const plan = getOrCreatePlan(user.id, year);
+            const works = (appState.works || []).filter(work => {
+                const pid = work.periodId || legacyWorkPeriodId(work);
+                return periods.some(period => period.id === pid) &&
+                    (work.authors || []).some(author => matchesTeamBoardAuthor(author.name, user));
             });
-            factS2 = round2(factS2);
-            factS1 = round2(factS1);
-            const planYear = round2(planS2 + planS1);
-            const factYear = round2(factS2 + factS1);
+            const slotFacts = periods.map(period => round2(works.reduce((sum, work) => {
+                const pid = work.periodId || legacyWorkPeriodId(work);
+                if (pid !== period.id) return sum;
+                const author = (work.authors || []).find(item => matchesTeamBoardAuthor(item.name, user));
+                return sum + Number(author && author.hours || 0);
+            }, 0)));
+            const plan1 = Number(plan.s2.sciSem || 0);
+            const plan2 = Number(plan.s1.sciSem || 0);
+            const planYear = round2(plan1 + plan2);
+            const factYear = round2(slotFacts[0] + slotFacts[1]);
             const difference = round2(factYear - planYear);
-            const completion = planYear > 0 ? Math.max(0, Math.min(100, (factYear / planYear) * 100)) : 0;
+            const completion = planYear > 0 ? Math.max(0, Math.min(100, factYear / planYear * 100)) : 0;
             return {
-                planS2: round2(planS2), planS1: round2(planS1), planYear,
-                factS2, factS1, factYear, difference, completion,
-                position: (savedPlan && savedPlan.position) || user.position || 'НПП',
-                rate, worksCount: works.length
+                planS2: plan1, planS1: plan2, planYear,
+                factS2: slotFacts[0], factS1: slotFacts[1], factYear, difference, completion,
+                position: plan.position || user.position || 'НПП', rate: plan.rate || 1,
+                worksCount: works.length, periods
             };
         }
 
@@ -2393,7 +2595,7 @@
             const grid = document.getElementById('team-board-grid');
             if (!grid) return;
             const yearLabel = document.getElementById('team-board-year');
-            if (yearLabel) yearLabel.textContent = appState.selectedYear;
+            if (yearLabel) yearLabel.textContent = getReportPeriodCaption();
 
             const users = Array.isArray(appState.users) ? appState.users.slice() : [];
             const queryEl = document.getElementById('team-search');
@@ -2458,8 +2660,8 @@
                     </div>
                     <div class="staff-board-progress" title="Виконання річного плану: ${Math.round(m.completion)}%"><span style="width:${progressWidth}%"></span></div>
                     <div class="staff-board-semesters">
-                        <span class="staff-board-semester"><span class="staff-board-semester-label">ІІ семестр</span><span class="staff-board-semester-value">${formatNum(m.factS2)} / ${formatNum(m.planS2)} год.</span></span>
-                        <span class="staff-board-semester"><span class="staff-board-semester-label">І семестр</span><span class="staff-board-semester-value">${formatNum(m.factS1)} / ${formatNum(m.planS1)} год.</span></span>
+                        <span class="staff-board-semester"><span class="staff-board-semester-label">${m.periods[0].shortTitle}</span><span class="staff-board-semester-value">${formatNum(m.factS2)} / ${formatNum(m.planS2)} год.</span></span>
+                        <span class="staff-board-semester"><span class="staff-board-semester-label">${m.periods[1].shortTitle}</span><span class="staff-board-semester-value">${formatNum(m.factS1)} / ${formatNum(m.planS1)} год.</span></span>
                     </div>
                     <span class="staff-board-card-foot"><span>${m.worksCount} наукових записів</span><span>Відкрити профіль <i data-lucide="arrow-right" class="inline-block w-3 h-3 align-middle"></i></span></span>
                 </button>`;
@@ -2481,26 +2683,37 @@
             refreshAllViews();
             const u = getActiveUser();
             const subEl = document.getElementById('page-subtitle');
-            if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${appState.selectedYear} р.`;
+            if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${getReportPeriodCaption()}`;
             showToast(`Профіль: ${u.shortName || u.fullName}`, 'info');
         }
 
         function changeYear(yearVal) {
             if (activeTab === 'planning') flushPlanningDraft();
             appState.selectedYear = Number(yearVal);
+            migratePeriodModel(appState);
             saveDatabase(false);
             refreshAllViews();
             const subEl = document.getElementById('page-subtitle');
-            if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${appState.selectedYear} р.`;
+            if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${getReportPeriodCaption()}`;
+        }
+
+        function changeReportMode(mode) {
+            if (activeTab === 'planning') flushPlanningDraft();
+            appState.reportMode = mode === 'academic' ? 'academic' : 'calendar';
+            const years = [...(appState.availableYears || [])].map(Number).sort((a, b) => a - b);
+            if (!years.includes(Number(appState.selectedYear))) appState.selectedYear = years[years.length - 1] || new Date().getFullYear();
+            saveDatabase(false);
+            semesterFilter = 'all';
+            refreshAllViews();
+            const subEl = document.getElementById('page-subtitle');
+            if (subEl) subEl.textContent = `${(TAB_TITLES[activeTab] || ['', ''])[1]} · ${getReportPeriodCaption()}`;
         }
 
         function getYearPeriodLabels(year) {
             const y = Number(year);
-            const meta = (appState.yearMeta && appState.yearMeta[y]) ? appState.yearMeta[y] : {};
-            return {
-                s2Label: meta.s2Label || `${y - 1}-${y} н.р.`,
-                s1Label: meta.s1Label || `${y}-${y + 1} н.р.`
-            };
+            const s2 = ensurePeriodRecord(appState, y - 1, 2);
+            const s1 = ensurePeriodRecord(appState, y, 1);
+            return { s2Label: s2.label || `${y - 1}–${y} н.р.`, s1Label: s1.label || `${y}–${y + 1} н.р.` };
         }
 
         function openPeriodsModal() {
@@ -2533,19 +2746,23 @@
 
             container.innerHTML = years.map(y => {
                 const labels = getYearPeriodLabels(y);
-                const worksCount = appState.works.filter(w => Number(w.year) === Number(y)).length;
+                const reportPeriodIds = new Set([
+                    makePeriodId(Number(y) - 1, 2),
+                    makePeriodId(Number(y), 1)
+                ]);
+                const worksCount = appState.works.filter(w => reportPeriodIds.has(w.periodId || legacyWorkPeriodId(w))).length;
                 const isActive = Number(y) === activeYear;
 
                 return `
                     <div class="p-3.5 flex flex-wrap items-center justify-between gap-3 ${isActive ? 'bg-emerald-50/60' : 'hover:bg-slate-50'}">
                         <div class="space-y-0.5">
                             <div class="flex items-center gap-2">
-                                <span class="text-sm font-bold text-slate-900">${y} календарний рік</span>
+                                <span class="text-sm font-bold text-slate-900">${y} рік · календарний / ${y}–${y + 1} н.р.</span>
                                 ${isActive ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-vnau-700 text-white">Активний</span>' : ''}
                                 <span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-100 text-slate-600">Робіт у базі: ${worksCount}</span>
                             </div>
                             <p class="text-xs text-slate-500">
-                                1-ше півріччя: <strong>ІІ сем. (${labels.s2Label})</strong> • 2-ге півріччя: <strong>І сем. (${labels.s1Label})</strong>
+                                Календарний звіт: <strong>ІІ сем. ${labels.s2Label}</strong> + <strong>І сем. ${labels.s1Label}</strong>. Навчальний звіт використовує І та ІІ семестри відповідного навчального року.
                             </p>
                         </div>
                         <div class="flex items-center gap-1.5">
@@ -2592,125 +2809,104 @@
         function savePeriodYear() {
             const origYearRaw = document.getElementById('period-edit-orig-year').value;
             const newYear = Number(document.getElementById('period-year-input').value);
-            const s2Label = document.getElementById('period-s2-label-input').value.trim() || `${newYear - 1}-${newYear} н.р.`;
-            const s1Label = document.getElementById('period-s1-label-input').value.trim() || `${newYear}-${newYear + 1} н.р.`;
+            const s2Label = document.getElementById('period-s2-label-input').value.trim() || `${newYear - 1}–${newYear} н.р.`;
+            const s1Label = document.getElementById('period-s1-label-input').value.trim() || `${newYear}–${newYear + 1} н.р.`;
 
-            if (!newYear || newYear < 2000 || newYear > 2100) {
-                showToast('Введіть коректний календарний рік (наприклад, 2027)', 'error');
+            if (!Number.isInteger(newYear) || newYear < 2000 || newYear > 2100) {
+                showToast('Введіть коректний рік (наприклад, 2027).', 'error');
                 return;
             }
-
             if (!appState.yearMeta) appState.yearMeta = {};
             if (!Array.isArray(appState.availableYears)) appState.availableYears = [...DEFAULT_DB.availableYears];
 
             if (origYearRaw) {
-                const origYear = Number(origYearRaw);
-                if (origYear !== newYear && appState.availableYears.includes(newYear)) {
-                    showToast(`${newYear} рік уже існує у списку періодів`, 'error');
+                const originalYear = Number(origYearRaw);
+                if (originalYear !== newYear) {
+                    showToast('Не можна перейменовувати рік зі зміною номера: облікові періоди можуть використовуватися в інших звітах. Змініть лише підписи або додайте новий рік.', 'warning');
+                    document.getElementById('period-year-input').value = originalYear;
                     return;
                 }
-
-                appState.availableYears = appState.availableYears.map(y => Number(y) === origYear ? newYear : Number(y));
-                appState.availableYears.sort((a, b) => a - b);
-
-                if (origYear !== newYear) {
-                    const newPlans = {};
-                    Object.keys(appState.plans || {}).forEach(k => {
-                        if (k.endsWith(`_${origYear}`)) {
-                            const prefix = k.slice(0, -(`_${origYear}`.length));
-                            const pCopy = JSON.parse(JSON.stringify(appState.plans[k]));
-                            pCopy.s2.acadYearLabel = s2Label;
-                            pCopy.s1.acadYearLabel = s1Label;
-                            newPlans[`${prefix}_${newYear}`] = pCopy;
-                        } else {
-                            newPlans[k] = appState.plans[k];
-                        }
-                    });
-                    appState.plans = newPlans;
-
-                    appState.works.forEach(w => {
-                        if (Number(w.year) === origYear) w.year = newYear;
-                    });
-                    delete appState.yearMeta[origYear];
-                } else {
-                    Object.keys(appState.plans || {}).forEach(k => {
-                        if (k.endsWith(`_${newYear}`)) {
-                            appState.plans[k].s2.acadYearLabel = s2Label;
-                            appState.plans[k].s1.acadYearLabel = s1Label;
-                        }
-                    });
-                }
-
                 appState.yearMeta[newYear] = { s2Label, s1Label };
-                if (Number(appState.selectedYear) === origYear) {
-                    appState.selectedYear = newYear;
-                }
-
+                const previousS2 = ensurePeriodRecord(appState, newYear - 1, 2);
+                const currentS1 = ensurePeriodRecord(appState, newYear, 1);
+                const currentS2 = ensurePeriodRecord(appState, newYear, 2);
+                previousS2.label = s2Label;
+                currentS1.label = s1Label;
+                currentS2.label = s1Label;
+                // The same academic-year S1/S2 pair is reused by an academic-year report.
                 cancelEditPeriod();
-                saveDatabase();
+                saveDatabase(true);
                 refreshAllViews();
                 renderPeriodsList();
-                showToast(`Період ${newYear} року оновлено!`, 'success');
-            } else {
-                if (appState.availableYears.includes(newYear)) {
-                    showToast(`${newYear} рік уже є у списку`, 'error');
-                    return;
-                }
-
-                appState.availableYears.push(newYear);
-                appState.availableYears.sort((a, b) => a - b);
-                appState.yearMeta[newYear] = { s2Label, s1Label };
-
-                const shouldCopy = document.getElementById('period-copy-current').checked;
-                if (shouldCopy) {
-                    const user = getActiveUser();
-                    const currPlan = appState.plans[`${user.id}_${appState.selectedYear}`];
-                    if (currPlan) {
-                        const cloned = JSON.parse(JSON.stringify(currPlan));
-                        cloned.s2.acadYearLabel = s2Label;
-                        cloned.s1.acadYearLabel = s1Label;
-                        Object.keys(cloned.s2.tabel || {}).forEach(k => cloned.s2.tabel[k] = 0);
-                        Object.keys(cloned.s1.tabel || {}).forEach(k => cloned.s1.tabel[k] = 0);
-                        appState.plans[`${user.id}_${newYear}`] = cloned;
-                    }
-                }
-
-                appState.selectedYear = newYear;
-                saveDatabase();
-                refreshAllViews();
-                renderPeriodsList();
-                showToast(`Додано та активовано ${newYear} звітний рік!`, 'success');
+                showToast(`Підписи періодів для ${newYear} року оновлено. Дані облікових періодів не переміщувалися.`, 'success');
+                return;
             }
+
+            if (appState.availableYears.includes(newYear)) {
+                showToast(`${newYear} рік уже є у списку звітних періодів.`, 'warning');
+                return;
+            }
+
+            const previousYears = [...appState.availableYears].map(Number).sort((a, b) => a - b);
+            const previousCalendarYear = newYear - 1;
+            appState.availableYears.push(newYear);
+            appState.availableYears = [...new Set(appState.availableYears.map(Number))].sort((a, b) => a - b);
+            appState.yearMeta[newYear] = { s2Label, s1Label };
+
+            const targetS2 = ensurePeriodRecord(appState, newYear - 1, 2);
+            const targetS1 = ensurePeriodRecord(appState, newYear, 1);
+            const currentAcademicS2 = ensurePeriodRecord(appState, newYear, 2);
+            targetS2.label = s2Label;
+            targetS1.label = s1Label;
+            currentAcademicS2.label = s1Label;
+
+            // Copy only existing period plans for the active profile. Do not overwrite
+            // a period that may already have been used by another report.
+            const shouldCopy = document.getElementById('period-copy-current').checked;
+            if (shouldCopy && appState.users && appState.users.length) {
+                const user = getActiveUser();
+                const sourceDescriptors = [
+                    { id: makePeriodId(previousCalendarYear - 1, 2), target: targetS2 },
+                    { id: makePeriodId(previousCalendarYear, 1), target: targetS1 }
+                ];
+                let copied = 0;
+                sourceDescriptors.forEach(({ id, target }) => {
+                    const sourcePlan = appState.periodPlans?.[id]?.[user.id];
+                    const targetMap = appState.periodPlans[target.id] || (appState.periodPlans[target.id] = {});
+                    if (!sourcePlan || targetMap[user.id]) return;
+                    const clone = JSON.parse(JSON.stringify(sourcePlan));
+                    clone.tabel = Object.fromEntries((clone.activeMonths || []).map(month => [month, 0]));
+                    targetMap[user.id] = clone;
+                    copied++;
+                });
+                if (copied) showToast(`Скопійовано ${copied} наявні плани; години табелю обнулено.`, 'info');
+            }
+
+            appState.selectedYear = newYear;
+            cancelEditPeriod();
+            saveDatabase(true);
+            refreshAllViews();
+            renderPeriodsList();
+            showToast(`Додано ${newYear} рік. Облікові періоди створено без копіювання робіт.`, 'success');
         }
 
         function deletePeriodYear(year) {
             const y = Number(year);
             const years = appState.availableYears || [];
             if (years.length <= 1) {
-                showToast('Неможливо видалити єдиний звітний рік у системі', 'error');
+                showToast('Неможливо прибрати єдиний звітний період.', 'error');
                 return;
             }
-
+            const confirmed = confirm(`Прибрати ${y} рік зі списку доступних звітів?\n\nОблікові періоди, наукові роботи, плани й табелі НЕ видалятимуться, оскільки можуть використовуватися в інших звітах.`);
+            if (!confirmed) return;
             appState.availableYears = years.filter(item => Number(item) !== y);
-            if (appState.yearMeta) delete appState.yearMeta[y];
-
-            Object.keys(appState.plans || {}).forEach(k => {
-                if (k.endsWith(`_${y}`)) delete appState.plans[k];
-            });
-            appState.works = appState.works.filter(w => Number(w.year) !== y);
-
             if (Number(appState.selectedYear) === y) {
                 appState.selectedYear = appState.availableYears[appState.availableYears.length - 1];
             }
-
-            if (Number(document.getElementById('period-edit-orig-year').value) === y) {
-                cancelEditPeriod();
-            }
-
-            saveDatabase();
+            saveDatabase(true);
             refreshAllViews();
             renderPeriodsList();
-            showToast(`${y} звітний рік та пов'язані з ним дані видалено`, 'info');
+            showToast(`${y} рік прибрано зі списку. Облікові дані збережено.`, 'success');
         }
 
         function copyPlanFromPreviousYear() {
@@ -2718,26 +2914,31 @@
             const targetYear = Number(appState.selectedYear);
             const years = [...(appState.availableYears || [])].map(Number).sort((a, b) => a - b);
             const idx = years.indexOf(targetYear);
-            const prevYear = idx > 0 ? years[idx - 1] : (targetYear - 1);
+            const previousYear = idx > 0 ? years[idx - 1] : targetYear - 1;
+            const targetPeriods = getSelectedReportPeriods(targetYear);
+            const sourcePeriods = getSelectedReportPeriods(previousYear);
+            let copied = 0;
 
-            const prevPlan = appState.plans[`${user.id}_${prevYear}`];
-            if (!prevPlan) {
-                showToast(`Не знайдено збереженого плану за ${prevYear} рік для копіювання`, 'error');
+            targetPeriods.forEach((targetPeriod, slot) => {
+                const targetMap = appState.periodPlans[targetPeriod.id] || (appState.periodPlans[targetPeriod.id] = {});
+                if (targetMap[user.id]) return;
+                const sourcePeriod = sourcePeriods[slot];
+                const sourcePlan = appState.periodPlans?.[sourcePeriod.id]?.[user.id];
+                if (!sourcePlan) return;
+                const clone = JSON.parse(JSON.stringify(sourcePlan));
+                clone.tabel = Object.fromEntries((clone.activeMonths || []).map(month => [month, 0]));
+                targetMap[user.id] = clone;
+                copied++;
+            });
+
+            if (!copied) {
+                showToast('Немає попередніх збережених планів для копіювання або цільові періоди вже заповнені.', 'info');
                 return;
             }
-
-            const labels = getYearPeriodLabels(targetYear);
-            const cloned = JSON.parse(JSON.stringify(prevPlan));
-            cloned.s2.acadYearLabel = labels.s2Label;
-            cloned.s1.acadYearLabel = labels.s1Label;
-            Object.keys(cloned.s2.tabel || {}).forEach(k => cloned.s2.tabel[k] = 0);
-            Object.keys(cloned.s1.tabel || {}).forEach(k => cloned.s1.tabel[k] = 0);
-
-            appState.plans[`${user.id}_${targetYear}`] = cloned;
-            saveDatabase();
+            saveDatabase(true);
             loadPlanningForm();
             updateKpiDashboard();
-            showToast(`Параметри навантаження скопійовано з ${prevYear} року!`, 'success');
+            showToast(`Скопійовано ${copied} план(и) до нових облікових періодів. Табель обнулено.`, 'success');
         }
 
         function setSemesterFilter(filterKey) {
@@ -2758,40 +2959,42 @@
             const categories = getWorkCategories();
             const activeCategories = categories.filter(c => c.isActive !== false);
             const years = [...(appState.availableYears || DEFAULT_DB.availableYears)].map(Number).sort((a, b) => a - b);
-
             renderSidebarProfiles();
 
+            const modeSelect = document.getElementById('report-mode-select');
+            if (modeSelect) modeSelect.value = appState.reportMode || 'calendar';
             const yearSelect = document.getElementById('report-year-select');
-            yearSelect.innerHTML = years.map(y => {
-                const labels = getYearPeriodLabels(y);
-                return `<option value="${y}" title="ІІ сем. ${labels.s2Label}; І сем. ${labels.s1Label}" ${Number(y) === Number(appState.selectedYear) ? 'selected' : ''}>${y} рік</option>`;
-            }).join('');
+            if (yearSelect) {
+                yearSelect.innerHTML = years.map(y => {
+                    const label = appState.reportMode === 'academic' ? `${y}–${y + 1} н.р.` : `${y} рік`;
+                    return `<option value="${y}" ${Number(y) === Number(appState.selectedYear) ? 'selected' : ''}>${label}</option>`;
+                }).join('');
+            }
 
-            const yr = Number(appState.selectedYear);
-            const activeLabels = getYearPeriodLabels(yr);
-            const btnS2 = document.getElementById('sem-filter-sem2_prev');
-            const btnS1 = document.getElementById('sem-filter-sem1_curr');
-            if (btnS2) { btnS2.textContent = 'ІІ сем.'; btnS2.title = `ІІ семестр ${activeLabels.s2Label}`; }
-            if (btnS1) { btnS1.textContent = 'І сем.'; btnS1.title = `І семестр ${activeLabels.s1Label}`; }
+            const periods = getSelectedReportPeriods();
+            const filter1 = document.getElementById('sem-filter-sem2_prev');
+            const filter2 = document.getElementById('sem-filter-sem1_curr');
+            if (filter1) { filter1.textContent = periods[0].shortTitle; filter1.title = periods[0].title; }
+            if (filter2) { filter2.textContent = periods[1].shortTitle; filter2.title = periods[1].title; }
 
             const modalSemSelect = document.getElementById('work-semester');
-            if (modalSemSelect && modalSemSelect.options.length >= 2) {
-                modalSemSelect.options[0].text = `ІІ сем. (${activeLabels.s2Label} — перше півріччя)`;
-                modalSemSelect.options[1].text = `І сем. (${activeLabels.s1Label} — друге півріччя)`;
+            if (modalSemSelect) {
+                const currentValue = modalSemSelect.value;
+                modalSemSelect.innerHTML = periods.map(period => `<option value="${period.id}">${period.title}</option>`).join('');
+                if (periods.some(period => period.id === currentValue)) modalSemSelect.value = currentValue;
             }
 
             const filterCat = document.getElementById('filter-category-select');
-            filterCat.innerHTML = `<option value="all">Усі види наукових робіт</option>` +
-                activeCategories.map(c => `<option value="${c.id}">${c.shortTitle}</option>`).join('');
-
+            if (filterCat) filterCat.innerHTML = `<option value="all">Усі види наукових робіт</option>` +
+                activeCategories.map(c => `<option value="${escapeCategoryHtml(c.id)}">${escapeCategoryHtml(c.shortTitle)}</option>`).join('');
             const modalCat = document.getElementById('work-category');
-            modalCat.innerHTML = activeCategories.map(c => `<option value="${c.id}">${c.shortTitle} — ${c.title}</option>`).join('');
+            if (modalCat) modalCat.innerHTML = activeCategories.map(c => `<option value="${escapeCategoryHtml(c.id)}">${escapeCategoryHtml(c.shortTitle)} — ${escapeCategoryHtml(c.title)}</option>`).join('');
 
             const allNames = new Set();
-            appState.users.forEach(u => allNames.add(u.shortName));
-            appState.works.forEach(w => (w.authors || []).forEach(a => allNames.add(a.name)));
-            document.getElementById('known-authors-datalist').innerHTML =
-                Array.from(allNames).map(name => `<option value="${name}">`).join('');
+            (appState.users || []).forEach(u => allNames.add(u.shortName));
+            (appState.works || []).forEach(w => (w.authors || []).forEach(a => allNames.add(a.name)));
+            const datalist = document.getElementById('known-authors-datalist');
+            if (datalist) datalist.innerHTML = Array.from(allNames).filter(Boolean).map(name => `<option value="${escapeCategoryHtml(name)}">`).join('');
         }
 
         function refreshAllViews() {
@@ -2824,54 +3027,42 @@
         function calculateReportMetrics() {
             const user = getActiveUser();
             const year = Number(appState.selectedYear);
+            const reportMode = appState.reportMode || 'calendar';
+            const periods = getSelectedReportPeriods(year, reportMode);
             const plan = getOrCreatePlan(user.id, year);
-            const labels = getYearPeriodLabels(year);
+            const labels = {
+                s2Label: periods[0].label || `${periods[0].academicYearStart}–${periods[0].academicYearStart + 1} н.р.`,
+                s1Label: periods[1].label || `${periods[1].academicYearStart}–${periods[1].academicYearStart + 1} н.р.`
+            };
             const userWorks = getUserWorksForYear(user, year);
-
-            const worksS2 = userWorks.filter(w => w.semester === 'sem2_prev');
-            const worksS1 = userWorks.filter(w => w.semester === 'sem1_curr');
-
-            const factS2 = round2(worksS2.reduce((sum, w) => sum + getUserHoursInWork(w, user), 0));
-            const factS1 = round2(worksS1.reduce((sum, w) => sum + getUserHoursInWork(w, user), 0));
+            const worksS2 = userWorks.filter(work => (work.periodId || legacyWorkPeriodId(work)) === periods[0].id);
+            const worksS1 = userWorks.filter(work => (work.periodId || legacyWorkPeriodId(work)) === periods[1].id);
+            const factS2 = round2(worksS2.reduce((sum, work) => sum + getUserHoursInWork(work, user), 0));
+            const factS1 = round2(worksS1.reduce((sum, work) => sum + getUserHoursInWork(work, user), 0));
             const factYear = round2(factS2 + factS1);
-
-            const t2 = plan.s2.tabel || {};
-            const tabelSumS2 = round2((plan.s2.activeMonths || []).reduce((acc, mKey) => acc + Number(t2[mKey] || 0), 0));
-
-            const t1 = plan.s1.tabel || {};
-            const tabelSumS1 = round2((plan.s1.activeMonths || []).reduce((acc, mKey) => acc + Number(t1[mKey] || 0), 0));
-
-            const teachS2Total = Number(plan.s2.teachYear || 0) || 1;
-            const pctS2_1 = ((Number(plan.s2.teachS1 || 0) / teachS2Total) * 100).toFixed(1).replace('.', ',');
-            const pctS2_2 = ((Number(plan.s2.teachS2 || 0) / teachS2Total) * 100).toFixed(1).replace('.', ',');
-
-            const teachS1Total = Number(plan.s1.teachYear || 0) || 1;
-            const pctS1_1 = ((Number(plan.s1.teachS1 || 0) / teachS1Total) * 100).toFixed(1).replace('.', ',');
-            const pctS1_2 = ((Number(plan.s1.teachS2 || 0) / teachS1Total) * 100).toFixed(1).replace('.', ',');
-
+            const tabelSumS2 = round2((plan.s2.activeMonths || []).reduce((sum, month) => sum + Number((plan.s2.tabel || {})[month] || 0), 0));
+            const tabelSumS1 = round2((plan.s1.activeMonths || []).reduce((sum, month) => sum + Number((plan.s1.tabel || {})[month] || 0), 0));
+            const pct = (value, total) => ((Number(value || 0) / (Number(total || 0) || 1)) * 100).toFixed(1).replace('.', ',');
+            const pctS2_1 = pct(plan.s2.teachS1, plan.s2.teachYear);
+            const pctS2_2 = pct(plan.s2.teachS2, plan.s2.teachYear);
+            const pctS1_1 = pct(plan.s1.teachS1, plan.s1.teachYear);
+            const pctS1_2 = pct(plan.s1.teachS2, plan.s1.teachYear);
             const totalHours = Number(plan.totalHours || 1548) || 1;
             const sciPctS2 = Math.round((Number(plan.s2.sciYear || 0) / totalHours) * 100);
-            const sciSemPctS2 = pctS2_2;
-
             const sciPctS1 = Math.round((Number(plan.s1.sciYear || 0) / totalHours) * 100);
-            const sciSemPctS1 = pctS1_1;
-
+            const sciSemPctS2 = Number(periods[0].semesterNo) === 1 ? pctS2_1 : pctS2_2;
+            const sciSemPctS1 = Number(periods[1].semesterNo) === 1 ? pctS1_1 : pctS1_2;
             const planS2Sem = round2(plan.s2.sciSem);
             const planS1Sem = round2(plan.s1.sciSem);
             const planYearTotal = round2(planS2Sem + planS1Sem);
-
+            const reportPeriodCaption = getReportPeriodCaption(year, reportMode);
             return {
-                user, year, plan, labels, userWorks, worksS2, worksS1,
-                factS2, factS1, factYear,
-                tabelSumS2, tabelSumS1,
-                diffPlanS2: round2(factS2 - planS2Sem),
-                diffTabelS2: round2(factS2 - tabelSumS2),
-                diffPlanS1: round2(factS1 - planS1Sem),
-                diffTabelS1: round2(factS1 - tabelSumS1),
-                planYearTotal,
-                diffYearTotal: round2(factYear - planYearTotal),
-                pctS2_1, pctS2_2, pctS1_1, pctS1_2,
-                sciPctS2, sciSemPctS2, sciPctS1, sciSemPctS1
+                user, year, reportMode, reportPeriodCaption, periods, plan, labels, userWorks, worksS2, worksS1,
+                factS2, factS1, factYear, tabelSumS2, tabelSumS1,
+                diffPlanS2: round2(factS2 - planS2Sem), diffTabelS2: round2(factS2 - tabelSumS2),
+                diffPlanS1: round2(factS1 - planS1Sem), diffTabelS1: round2(factS1 - tabelSumS1),
+                planYearTotal, diffYearTotal: round2(factYear - planYearTotal),
+                pctS2_1, pctS2_2, pctS1_1, pctS1_2, sciPctS2, sciSemPctS2, sciPctS1, sciSemPctS1
             };
         }
 
@@ -2880,9 +3071,9 @@
 
             document.getElementById('badge-works-count').textContent = m.userWorks.length;
             document.getElementById('coauthor-notice-text').textContent = appState.users.length
-                ? `У звіті ${m.year} року враховано спільні роботи та частки годин профілю ${m.user.shortName || m.user.fullName}.`
+                ? `У звіті «${m.reportPeriodCaption}» враховано спільні роботи та частки годин профілю ${m.user.shortName || m.user.fullName}.`
                 : 'Додайте перший профіль, щоб розпочати роботу.';
-            document.getElementById('kpi-sem2-label').textContent = `ІІ сем. ${m.labels.s2Label}`;
+            document.getElementById('kpi-sem2-label').textContent = `${m.periods[0].shortTitle} ${m.labels.s2Label}`;
             document.getElementById('kpi-sem2-fact').textContent = formatNum(m.factS2);
             document.getElementById('kpi-sem2-plan').textContent = formatNum(m.plan.s2.sciSem);
             const elDiffS2 = document.getElementById('kpi-sem2-diff');
@@ -2893,7 +3084,7 @@
             elTabelS2.textContent = `${formatDiff(m.diffTabelS2)} год.`;
             elTabelS2.className = `font-semibold ${m.diffTabelS2 >= 0 ? 'text-emerald-600' : 'text-amber-600'}`;
 
-            document.getElementById('kpi-sem1-label').textContent = `І сем. ${m.labels.s1Label}`;
+            document.getElementById('kpi-sem1-label').textContent = `${m.periods[1].shortTitle} ${m.labels.s1Label}`;
             document.getElementById('kpi-sem1-fact').textContent = formatNum(m.factS1);
             document.getElementById('kpi-sem1-plan').textContent = formatNum(m.plan.s1.sciSem);
             const elDiffS1 = document.getElementById('kpi-sem1-diff');
@@ -2904,7 +3095,7 @@
             elTabelS1.textContent = `${formatDiff(m.diffTabelS1)} год.`;
             elTabelS1.className = `font-semibold ${m.diffTabelS1 >= 0 ? 'text-emerald-600' : 'text-amber-600'}`;
 
-            document.getElementById('kpi-year-label').textContent = `Разом за ${m.year} рік`;
+            document.getElementById('kpi-year-label').textContent = `Разом · ${m.reportPeriodCaption}`;
             document.getElementById('kpi-year-fact').textContent = formatNum(m.factYear);
             document.getElementById('kpi-year-plan').textContent = `${formatNum(m.planYearTotal)} год.`;
             const elYearDiff = document.getElementById('kpi-year-diff');
@@ -2914,6 +3105,8 @@
             document.getElementById('kpi-position').textContent = m.plan.position || m.user.position;
             document.getElementById('kpi-rate').textContent = formatNum(m.plan.rate);
             document.getElementById('kpi-total-norm').textContent = formatNum(m.plan.totalHours);
+            document.getElementById('kpi-sci-s2-label').textContent = `Наука · ${m.periods[0].shortTitle} (рік/сем):`;
+            document.getElementById('kpi-sci-s1-label').textContent = `Наука · ${m.periods[1].shortTitle} (рік/сем):`;
             document.getElementById('kpi-sci-s2-summary').textContent = `${formatNum(m.plan.s2.sciYear)} / ${formatNum(m.plan.s2.sciSem)} год.`;
             document.getElementById('kpi-sci-s1-summary').textContent = `${formatNum(m.plan.s1.sciYear)} / ${formatNum(m.plan.s1.sciSem)} год.`;
 
@@ -2947,8 +3140,8 @@
 
             // Semester Plan vs Fact: an unachieved plan is a warning, not a data error.
             [
-                { key: 's2', title: `ІІ сем. (${m.year - 1}–${m.year} н.р.)`, plan: s2Plan, fact: s2Fact },
-                { key: 's1', title: `І сем. (${m.year}–${m.year + 1} н.р.)`, plan: s1Plan, fact: s1Fact }
+                { key: 's2', title: m.periods[0].title, plan: s2Plan, fact: s2Fact },
+                { key: 's1', title: m.periods[1].title, plan: s1Plan, fact: s1Fact }
             ].forEach(item => {
                 const diff = roundMetric(item.fact - item.plan);
                 const noPlan = item.plan <= 0;
@@ -2963,7 +3156,7 @@
             // Annual shortfall is also a warning: it may be an in-progress reporting period.
             checks.push({
                 status: yearPlan <= 0 ? 'warn' : (yearDiff >= -0.01 ? 'ok' : 'warn'),
-                title: `Річний підсумок (${m.year} р.)`,
+                title: `Підсумок · ${m.reportPeriodCaption}`, 
                 detail: `Факт: <strong>${formatNum(yearFact)} год.</strong> · План: <strong>${formatNum(yearPlan)} год.</strong> · ${formatDiff(yearDiff)} год.`,
                 hint: yearPlan <= 0 ? 'Річний науковий план не задано' : (yearDiff >= -0.01 ? 'Річний план виконано' : `До виконання річного плану бракує ${formatNum(Math.abs(yearDiff))} год.`)
             });
@@ -2990,8 +3183,8 @@
                     hint
                 });
             };
-            addTimesheetCheck('ІІ сем.', monthsS2, tabelS2, s2Fact, 'першого півріччя');
-            addTimesheetCheck('І сем.', monthsS1, tabelS1, s1Fact, 'другого півріччя');
+            addTimesheetCheck(m.periods[0].shortTitle, monthsS2, tabelS2, s2Fact, m.periods[0].title);
+            addTimesheetCheck(m.periods[1].shortTitle, monthsS1, tabelS1, s1Fact, m.periods[1].title);
 
             // Teaching load: missing values are warnings; inconsistent sums are errors.
             const teachS2Year = readPlanValue('plan-s2-teach-year', m.plan.s2.teachYear);
@@ -3008,20 +3201,42 @@
                 status: teachMismatch ? 'error' : (teachMissing ? 'warn' : 'ok'),
                 title: 'Баланс навчального навантаження',
                 detail: teachMismatch
-                    ? `ІІ сем.: ${formatNum(teachS2Sem1)} + ${formatNum(teachS2Sem2)} − ${formatNum(teachS2Year)} = ${formatDiff(teachDiffS2)} год.; І сем.: ${formatNum(teachS1Sem1)} + ${formatNum(teachS1Sem2)} − ${formatNum(teachS1Year)} = ${formatDiff(teachDiffS1)} год.`
+                    ? `${m.periods[0].title}: ${formatNum(teachS2Sem1)} + ${formatNum(teachS2Sem2)} − ${formatNum(teachS2Year)} = ${formatDiff(teachDiffS2)} год.; ${m.periods[1].title}: ${formatNum(teachS1Sem1)} + ${formatNum(teachS1Sem2)} − ${formatNum(teachS1Year)} = ${formatDiff(teachDiffS1)} год.`
                     : (teachMissing ? 'Не всі річні показники навчального навантаження заповнені' : 'Суми семестрів відповідають річним показникам'),
                 hint: teachMismatch ? 'Сума годин двох семестрів має дорівнювати річному навантаженню' : (teachMissing ? 'Заповніть річне та семестрове навчальне навантаження' : 'Баланс навчального навантаження правильний')
             });
+
+            if (m.periods[0].academicYearStart === m.periods[1].academicYearStart) {
+                const sharedAnnualValues = [
+                    ['Річне навчальне навантаження', teachS2Year, teachS1Year],
+                    ['Навчальне навантаження І семестру', teachS2Sem1, teachS1Sem1],
+                    ['Навчальне навантаження ІІ семестру', teachS2Sem2, teachS1Sem2],
+                    ['Річний науковий план', readPlanValue('plan-s2-sci-year', m.plan.s2.sciYear), readPlanValue('plan-s1-sci-year', m.plan.s1.sciYear)]
+                ];
+                const mismatches = sharedAnnualValues.filter(([, first, second]) => Math.abs(Number(first || 0) - Number(second || 0)) > 0.01);
+                checks.push({
+                    status: mismatches.length ? 'error' : 'ok',
+                    title: 'Єдиний річний план навчального року',
+                    detail: mismatches.length
+                        ? mismatches.map(([label, first, second]) => `${label}: ${formatNum(first)} / ${formatNum(second)} год.`).join('; ')
+                        : 'Річні показники І та ІІ семестрів збігаються.',
+                    hint: mismatches.length
+                        ? 'Змініть річний показник у потрібній панелі. Значення обох семестрів синхронізуються автоматично.'
+                        : 'Обидва семестри використовують спільний річний план.'
+                });
+            }
 
             // Each displayed semester belongs to a different academic year.
             // Validate each semester against its own annual norm and teaching-load share.
             const sciYearS2 = readPlanValue('plan-s2-sci-year', m.plan.s2.sciYear);
             const sciYearS1 = readPlanValue('plan-s1-sci-year', m.plan.s1.sciYear);
-            const expectedSciS2 = teachS2Year > 0 ? Math.round(sciYearS2 * (teachS2Sem2 / teachS2Year)) : 0;
-            const expectedSciS1 = teachS1Year > 0 ? Math.round(sciYearS1 * (teachS1Sem1 / teachS1Year)) : 0;
+            const firstTeachSemester = Number(m.periods[0].semesterNo) === 1 ? teachS2Sem1 : teachS2Sem2;
+            const secondTeachSemester = Number(m.periods[1].semesterNo) === 1 ? teachS1Sem1 : teachS1Sem2;
+            const expectedSciS2 = teachS2Year > 0 ? Math.round(sciYearS2 * (firstTeachSemester / teachS2Year)) : 0;
+            const expectedSciS1 = teachS1Year > 0 ? Math.round(sciYearS1 * (secondTeachSemester / teachS1Year)) : 0;
             [
-                { title: 'Науковий план ІІ семестру', annual: sciYearS2, actual: s2Plan, expected: expectedSciS2, teachYear: teachS2Year },
-                { title: 'Науковий план І семестру', annual: sciYearS1, actual: s1Plan, expected: expectedSciS1, teachYear: teachS1Year }
+                { title: `Науковий план ${m.periods[0].shortTitle}`, annual: sciYearS2, actual: s2Plan, expected: expectedSciS2, teachYear: teachS2Year },
+                { title: `Науковий план ${m.periods[1].shortTitle}`, annual: sciYearS1, actual: s1Plan, expected: expectedSciS1, teachYear: teachS1Year }
             ].forEach(item => {
                 const diff = roundMetric(item.actual - item.expected);
                 const missing = item.annual <= 0 || item.teachYear <= 0;
@@ -3081,127 +3296,42 @@
         // =========================================================================
         function renderWorksList() {
             const m = calculateReportMetrics();
-            const searchQuery = (document.getElementById('search-works-input').value || '').toLowerCase().trim();
-            const catFilter = document.getElementById('filter-category-select').value;
+            const searchQuery = (document.getElementById('search-works-input')?.value || '').toLowerCase().trim();
+            const catFilter = document.getElementById('filter-category-select')?.value || 'all';
             const container = document.getElementById('works-list-container');
+            if (!container) return;
             container.innerHTML = '';
+            const slots = [
+                { key: 'sem2_prev', period: m.periods[0], items: m.worksS2, totalHours: m.factS2, plan: m.plan.s2, badgeColor: 'bg-blue-100 text-blue-800' },
+                { key: 'sem1_curr', period: m.periods[1], items: m.worksS1, totalHours: m.factS1, plan: m.plan.s1, badgeColor: 'bg-amber-100 text-amber-800' }
+            ].filter(slot => semesterFilter === 'all' || semesterFilter === slot.key);
 
-            const semestersToRender = [];
-            if (semesterFilter === 'all' || semesterFilter === 'sem2_prev') {
-                semestersToRender.push({
-                    key: 'sem2_prev',
-                    title: `ІІ семестр (${m.year - 1}–${m.year} н.р.)`,
-                    badgeColor: 'bg-blue-100 text-blue-800',
-                    items: m.worksS2,
-                    totalHours: m.factS2
-                });
-            }
-            if (semesterFilter === 'all' || semesterFilter === 'sem1_curr') {
-                semestersToRender.push({
-                    key: 'sem1_curr',
-                    title: `І семестр (${m.year}–${m.year + 1} н.р.)`,
-                    badgeColor: 'bg-amber-100 text-amber-800',
-                    items: m.worksS1,
-                    totalHours: m.factS1
-                });
-            }
-
-            const categories = getWorkCategories();
-            semestersToRender.forEach(sem => {
-                const filtered = sem.items.filter(w => {
-                    if (catFilter !== 'all' && w.categoryId !== catFilter) return false;
+            slots.forEach(slot => {
+                const filtered = slot.items.filter(work => {
+                    if (catFilter !== 'all' && work.categoryId !== catFilter) return false;
                     if (!searchQuery) return true;
-                    const textBlob = [
-                        w.repoId, w.description, w.doi, w.extraNote,
-                        ...(Array.isArray(w.citationItems) ? w.citationItems.map(x => typeof x === 'string' ? x : x.description || '') : []),
-                        ...(w.authors || []).map(a => a.name)
-                    ].join(' ').toLowerCase();
-                    return textBlob.includes(searchQuery);
+                    const blob = [work.repoId, work.description, work.doi, work.extraNote, ...(work.authors || []).map(author => author.name)].join(' ').toLowerCase();
+                    return blob.includes(searchQuery);
                 });
-
                 const sectionEl = document.createElement('div');
                 sectionEl.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden';
-
                 let rowsHtml = '';
-                if (filtered.length === 0) {
-                    const hasSemesterWorks = sem.items.length > 0;
-                    rowsHtml = `
-                        <div class="px-5 py-9 text-center">
-                            <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                                <i data-lucide="book-open" class="h-5 w-5"></i>
-                            </div>
-                            <p class="text-sm font-medium text-slate-600">${hasSemesterWorks ? 'Немає робіт, що відповідають фільтрам' : 'У цьому семестрі ще немає наукових робіт'}</p>
-                            <p class="mt-1 text-xs text-slate-400">Новий запис можна додати кнопкою нижче.</p>
-                        </div>`;
+                if (!filtered.length) {
+                    rowsHtml = `<div class="p-8 text-center text-slate-400"><p class="text-sm">Записів за обраними критеріями не знайдено.</p><button onclick="openWorkModal('${slot.period.id}')" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-vnau-700 hover:underline"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Додати першу роботу</button></div>`;
                 } else {
+                    const categories = getWorkCategories();
                     rowsHtml = `<div class="divide-y divide-slate-100">` + filtered.map(work => {
-                        const cat = categories.find(c => c.id === work.categoryId) || categories[0];
+                        const cat = categories.find(item => item.id === work.categoryId) || categories[0];
                         const myHours = getUserHoursInWork(work, m.user);
-                        const myAuthorObj = (work.authors || []).find(a => isAuthorMatch(a.name, m.user));
-                        const isShared = (work.authors || []).length > 1;
-
-                        const coauthorsBadges = (work.authors || []).map(a => {
-                            const isMe = isAuthorMatch(a.name, m.user);
-                            const unitStr = cat.mode === 'sheets'
-                                ? `${formatNum(a.share)} д.а.`
-                                : `${formatNum(a.hours)} год.`;
-                            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] ${isMe ? 'bg-vnau-100 text-vnau-900 font-semibold border border-vnau-300' : 'bg-slate-100 text-slate-600'}">${escapeCategoryHtml(a.name)} (${unitStr})</span>`;
-                        }).join('');
-
-                        const descriptionMarkup = cat.mode === 'citations' && Array.isArray(work.citationItems) && work.citationItems.length
-                            ? `<ol class="list-decimal pl-5 space-y-1 text-sm text-slate-700">${work.citationItems.map(item => `<li>${escapeCategoryHtml(typeof item === 'string' ? item : item.description || '')}</li>`).join('')}</ol>`
-                            : (work.descriptionHtml ? sanitizeRichDescriptionHtml(work.descriptionHtml) : escapeCategoryHtml(work.description || '').replace(/\n/g, '<br>'));
-
-                        return `
-                            <div class="p-4 sm:p-5 hover:bg-slate-50/80 transition flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                                <div class="space-y-2 flex-1 min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">${escapeCategoryHtml(cat.shortTitle || cat.title || '')}</span>
-                                        ${work.repoId ? `<span class="px-2 py-0.5 rounded-md text-xs font-mono bg-indigo-50 text-indigo-700">№ ${escapeCategoryHtml(work.repoId)}</span>` : ''}
-                                        ${isShared ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-50 text-purple-700"><i data-lucide="users" class="w-3 h-3"></i> Спільна робота (${work.authors.length})</span>` : ''}
-                                        ${work.extraNote ? `<span class="text-xs text-slate-500 italic">${escapeCategoryHtml(work.extraNote)}</span>` : ''}
-                                    </div>
-                                    <div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>
-                                    ${(work.doi || work.url) ? `
-                                        <div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">
-                                            ${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1"><i data-lucide="external-link" class="w-3 h-3"></i> DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}
-                                            ${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1"><i data-lucide="link" class="w-3 h-3"></i> Посилання на джерело</a>` : ''}
-                                        </div>` : ''}
-                                    <div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div>
-                                </div>
-                                <div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
-                                    <div class="text-left lg:text-right">
-                                        <span class="block text-[11px] uppercase tracking-wider text-slate-400">Ваші години</span>
-                                        <span class="text-xl font-bold text-vnau-700">${formatNum(myHours)} <span class="text-xs font-normal text-slate-500">год.</span></span>
-                                        ${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}
-                                    </div>
-                                    <div class="flex items-center gap-1">
-                                        <button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                        <button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                                    </div>
-                                </div>
-                            </div>`;
+                        const myAuthorObj = (work.authors || []).find(author => isAuthorMatch(author.name, m.user));
+                        const coauthorsBadges = (work.authors || []).map(author => `<span class="px-2 py-1 bg-slate-100 text-slate-600 rounded-md text-[11px]">${escapeCategoryHtml(author.name)} · ${formatNum(author.hours)} год.</span>`).join('');
+                        const descriptionMarkup = work.descriptionHtml ? sanitizeRichDescriptionHtml(work.descriptionHtml) : escapeCategoryHtml(work.description || '').replace(/\n/g, '<br>');
+                        return `<div class="px-4 sm:px-5 py-4 hover:bg-slate-50/70 transition"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4"><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${slot.badgeColor}">${escapeCategoryHtml(cat.shortTitle)}</span><span class="text-[11px] text-slate-400">${escapeCategoryHtml(work.repoId || '')}</span></div><div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>${work.doi || work.url ? `<div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline">DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Посилання</a>` : ''}</div>` : ''}<div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div></div><div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100"><div class="text-left lg:text-right"><span class="block text-[11px] uppercase tracking-wider text-slate-400">Ваші години</span><span class="text-xl font-bold text-vnau-700">${formatNum(myHours)} <span class="text-xs font-normal text-slate-500">год.</span></span>${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}</div><div class="flex items-center gap-1"><button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div></div></div>`;
                     }).join('') + `</div>`;
                 }
-
-                const addLabel = sem.key === 'sem2_prev' ? 'Додати роботу до ІІ семестру' : 'Додати роботу до І семестру';
-                sectionEl.innerHTML = `
-                    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5">
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${sem.badgeColor}">${sem.key === 'sem2_prev' ? 'ІІ сем.' : 'І сем.'}</span>
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800">${sem.title}</h3>
-                        </div>
-                        <div class="text-sm font-semibold text-slate-700">Разом за семестр: <span class="text-vnau-700 font-bold text-base">${formatNum(sem.totalHours)} год.</span></div>
-                    </div>
-                    ${rowsHtml}
-                    <div class="flex justify-center border-t border-slate-100 bg-white px-4 py-4">
-                        <button type="button" onclick="openWorkModal('${sem.key}')" class="inline-flex items-center justify-center gap-2 rounded-xl border border-vnau-200 bg-vnau-50 px-4 py-2.5 text-sm font-semibold text-vnau-800 transition hover:bg-vnau-100 focus:outline-none focus:ring-2 focus:ring-vnau-500">
-                            <i data-lucide="plus-circle" class="h-4 w-4"></i>${addLabel}
-                        </button>
-                    </div>`;
+                sectionEl.innerHTML = `<div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2.5"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${slot.badgeColor}">${slot.period.shortTitle}</span><h3 class="text-sm sm:text-base font-bold text-slate-800">${escapeCategoryHtml(slot.period.title)}</h3></div><div class="text-sm font-semibold text-slate-700">Факт: <span class="text-vnau-700 font-bold">${formatNum(slot.totalHours)} год.</span> · План: ${formatNum(slot.plan.sciSem)} год.</div></div>${rowsHtml}<div class="flex justify-center border-t border-slate-100 bg-white px-4 py-4"><button type="button" onclick="openWorkModal('${slot.period.id}')" class="inline-flex items-center justify-center gap-2 rounded-xl border border-vnau-200 bg-vnau-50 px-4 py-2.5 text-sm font-semibold text-vnau-800 transition hover:bg-vnau-100"><i data-lucide="plus-circle" class="h-4 w-4"></i>Додати роботу до ${slot.period.shortTitle}</button></div>`;
                 container.appendChild(sectionEl);
             });
-
             if (window.lucide) lucide.createIcons();
         }
 
@@ -3556,7 +3686,7 @@
         let legacyCitationCountOverride = 0;
         let citationItemsTouched = false;
 
-        function openWorkModal(defaultSemester = null) {
+        function openWorkModal(defaultPeriodId = null) {
             if (!appState.users || appState.users.length === 0) {
                 showToast('Спочатку створіть профіль викладача.', 'warning');
                 openUserModal();
@@ -3564,6 +3694,14 @@
             }
             document.getElementById('work-edit-id').value = '';
             document.getElementById('work-modal-title').textContent = 'Додати наукову роботу';
+            const periods = getSelectedReportPeriods();
+            const periodSelect = document.getElementById('work-semester');
+            periodSelect.innerHTML = periods.map(period => `<option value="${period.id}">${period.title}</option>`).join('');
+            const selectedPeriod = defaultPeriodId && periods.some(period => period.id === defaultPeriodId)
+                ? defaultPeriodId
+                : (semesterFilter === 'sem1_curr' ? periods[1].id : periods[0].id);
+            periodSelect.value = selectedPeriod;
+
             const activeCategories = getWorkCategories().filter(c => c.isActive !== false);
             if (!activeCategories.length) {
                 showToast('У довіднику немає активних видів наукових робіт. Зверніться до відповідальної особи.', 'error');
@@ -3571,7 +3709,6 @@
             }
             const preferredCategory = activeCategories.find(c => c.id === 'scopus_wos') || activeCategories[0];
             document.getElementById('work-category').value = preferredCategory.id;
-            document.getElementById('work-semester').value = defaultSemester || (semesterFilter !== 'all' ? semesterFilter : 'sem2_prev');
             document.getElementById('work-doi').value = '';
             document.getElementById('work-repo-id').value = '';
             document.getElementById('work-url').value = '';
@@ -3614,7 +3751,19 @@
                 }
             }
             categorySelect.value = work.categoryId;
-            document.getElementById('work-semester').value = work.semester;
+            const workPeriodId = work.periodId || legacyWorkPeriodId(work);
+            const periodSelect = document.getElementById('work-semester');
+            const reportPeriods = getSelectedReportPeriods();
+            const options = reportPeriods.slice();
+            if (!options.some(period => period.id === workPeriodId)) {
+                const match = String(workPeriodId).match(/^AY(\d{4})_S([12])$/);
+                if (match) {
+                    const extra = ensurePeriodRecord(appState, Number(match[1]), Number(match[2]));
+                    options.push({ ...extra, title: periodTitle(extra) });
+                }
+            }
+            periodSelect.innerHTML = options.map(period => `<option value="${period.id}">${period.title}</option>`).join('');
+            periodSelect.value = workPeriodId;
             document.getElementById('work-doi').value = work.doi || '';
             document.getElementById('work-repo-id').value = work.repoId || '';
             document.getElementById('work-url').value = work.url || '';
@@ -4071,7 +4220,9 @@
             const editId = document.getElementById('work-edit-id').value;
             const categoryId = document.getElementById('work-category').value;
             const category = getWorkCategories().find(c => c.id === categoryId) || getWorkCategories()[0];
-            const semester = document.getElementById('work-semester').value;
+            const periodId = document.getElementById('work-semester').value;
+            const selectedPeriod = appState.periods[periodId] || getSelectedReportPeriods().find(period => period.id === periodId);
+            if (!selectedPeriod) { showToast('Не вдалося визначити обліковий період роботи.', 'error'); return; }
             const doi = document.getElementById('work-doi').value.trim();
             const repoId = document.getElementById('work-repo-id').value.trim();
             const url = document.getElementById('work-url').value.trim();
@@ -4123,8 +4274,11 @@
 
             const workObj = {
                 id: editId || 'w_' + Date.now(),
-                year: appState.selectedYear,
-                semester,
+                year: Number(selectedPeriod.semesterNo) === 2 ? Number(selectedPeriod.academicYearStart) + 1 : Number(selectedPeriod.academicYearStart),
+                semester: Number(selectedPeriod.semesterNo) === 1 ? 'sem1_curr' : 'sem2_prev',
+                periodId: selectedPeriod.id,
+                academicYearStart: Number(selectedPeriod.academicYearStart),
+                semesterNo: Number(selectedPeriod.semesterNo),
                 categoryId,
                 repoId,
                 description,
@@ -4285,14 +4439,14 @@
             };
 
             renderSemesterLiveCheck({
-                boxId: 'plan-s2-live-verify', label: 'ІІ семестру', fact: m.factS2,
+                boxId: 'plan-s2-live-verify', label: m.periods[0].title, fact: m.factS2,
                 plan: s2PlanInput, tabel: sumTabel2, months: tempActiveMonthsS2,
-                emptyLabel: 'першого півріччя'
+                emptyLabel: m.periods[0].title
             });
             renderSemesterLiveCheck({
-                boxId: 'plan-s1-live-verify', label: 'І семестру', fact: m.factS1,
+                boxId: 'plan-s1-live-verify', label: m.periods[1].title, fact: m.factS1,
                 plan: s1PlanInput, tabel: sumTabel1, months: tempActiveMonthsS1,
-                emptyLabel: 'другого півріччя'
+                emptyLabel: m.periods[1].title
             });
 
             renderTeachSumCheck('s2');
@@ -4303,40 +4457,38 @@
         }
 
         function renderSciSumCheck() {
-            const sciY2 = Number(document.getElementById('plan-s2-sci-year').value || 0);
-            const sciS2 = Number(document.getElementById('plan-s2-sci-sem').value || 0);
-            const sciY1 = Number(document.getElementById('plan-s1-sci-year').value || 0);
-            const sciS1 = Number(document.getElementById('plan-s1-sci-sem').value || 0);
-
-            const t2Year = Number(document.getElementById('plan-s2-teach-year').value || 0);
-            const t2S2 = Number(document.getElementById('plan-s2-teach-s2').value || 0);
-            const t1Year = Number(document.getElementById('plan-s1-teach-year').value || 0);
-            const t1S1 = Number(document.getElementById('plan-s1-teach-s1').value || 0);
+            const periods = getSelectedReportPeriods();
+            const sciY1 = Number(document.getElementById('plan-s2-sci-year').value || 0);
+            const sciP1 = Number(document.getElementById('plan-s2-sci-sem').value || 0);
+            const sciY2 = Number(document.getElementById('plan-s1-sci-year').value || 0);
+            const sciP2 = Number(document.getElementById('plan-s1-sci-sem').value || 0);
 
             const configs = [
-                { boxId: 'plan-s2-sci-check', label: 'ІІ', annual: sciY2, actual: sciS2, teachYear: t2Year, teachSemester: t2S2, fieldId: 'plan-s2-sci-sem' },
-                { boxId: 'plan-s1-sci-check', label: 'І', annual: sciY1, actual: sciS1, teachYear: t1Year, teachSemester: t1S1, fieldId: 'plan-s1-sci-sem' }
+                { prefix: 's2', period: periods[0], annual: sciY1, actual: sciP1 },
+                { prefix: 's1', period: periods[1], annual: sciY2, actual: sciP2 }
             ];
             configs.forEach(item => {
-                const box = document.getElementById(item.boxId);
+                const box = document.getElementById(`plan-${item.prefix}-sci-check`);
                 if (!box) return;
-                if (item.annual <= 0 || item.teachYear <= 0) {
+                const teachYear = Number(document.getElementById(`plan-${item.prefix}-teach-year`).value || 0);
+                const sem1 = Number(document.getElementById(`plan-${item.prefix}-teach-s1`).value || 0);
+                const sem2 = Number(document.getElementById(`plan-${item.prefix}-teach-s2`).value || 0);
+                const teachingForPeriod = Number(item.period.semesterNo) === 1 ? sem1 : sem2;
+                if (item.annual <= 0 || teachYear <= 0) {
                     box.className = 'px-3 py-2 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-950 text-xs flex items-center justify-between gap-2';
-                    box.innerHTML = `<span>⚠ Неможливо перевірити науковий план ${item.label} сем.: заповніть річні показники</span>`;
+                    box.textContent = `⚠ Неможливо перевірити науковий план для ${item.period.title}: заповніть річні показники.`;
                     return;
                 }
-                const expected = Math.round(item.annual * (item.teachSemester / item.teachYear));
+                const expected = Math.round(item.annual * (teachingForPeriod / teachYear));
                 const diff = round2(item.actual - expected);
                 if (Math.abs(diff) <= 0.5) {
                     box.className = 'px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-xs flex items-center justify-between gap-2';
-                    box.innerHTML = `<span>✓ Наук. план ${item.label} сем. відповідає частці річного навантаження (<strong>${formatNum(item.actual)}</strong> із <strong>${formatNum(item.annual)} год.</strong>)</span>`;
+                    box.innerHTML = `✓ Науковий план для <strong>${item.period.title}</strong> відповідає частці річного навантаження (${formatNum(item.actual)} із ${formatNum(item.annual)} год.).`;
                 } else {
                     box.className = 'px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs flex flex-wrap items-center justify-between gap-2';
                     box.innerHTML = `
-                        <span>⚠ Наук. план ${item.label} сем. (<strong>${formatNum(item.actual)}</strong>) не збігається з розрахунковим за часткою (<strong>${formatNum(expected)} год.</strong>, різниця: <strong>${formatDiff(diff)}</strong>)</span>
-                        <button type="button" onclick="document.getElementById('${item.fieldId}').value=${expected}; updateLivePlanningVerification(); schedulePlanningDraftSave();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">
-                            Вирівняти (${formatNum(expected)} год.)
-                        </button>
+                        <span>⚠ Науковий план для <strong>${item.period.title}</strong>: задано ${formatNum(item.actual)} год., розрахункове значення — ${formatNum(expected)} год. (${formatDiff(diff)} год.).</span>
+                        <button type="button" onclick="document.getElementById('plan-${item.prefix}-sci-sem').value=${expected}; updateLivePlanningVerification(); schedulePlanningDraftSave();" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold cursor-pointer">Виправити</button>
                     `;
                 }
             });
@@ -4379,83 +4531,100 @@
         function loadPlanningForm() {
             const user = getActiveUser();
             const year = appState.selectedYear;
+            const periods = getSelectedReportPeriods(year);
             const plan = getOrCreatePlan(user.id, year);
-
-            document.getElementById('plan-user-title').textContent = `${user.fullName} (${year} р.)`;
-            document.getElementById('plan-s2-heading').textContent = `ІІ семестр ${year - 1}–${year} н.р.`;
-            document.getElementById('plan-s1-heading').textContent = `І семестр ${year}–${year + 1} н.р.`;
+            document.getElementById('plan-user-title').textContent = `${user.fullName} · ${getReportPeriodCaption()}`;
+            document.getElementById('plan-s2-heading').textContent = periods[0].title;
+            document.getElementById('plan-s1-heading').textContent = periods[1].title;
+            document.getElementById('plan-s2-slot-badge').textContent = `Період 1 · ${periods[0].shortTitle}`;
+            document.getElementById('plan-s1-slot-badge').textContent = `Період 2 · ${periods[1].shortTitle}`;
+            const firstSemIsS1 = Number(periods[0].semesterNo) === 1;
+            const secondSemIsS1 = Number(periods[1].semesterNo) === 1;
+            document.getElementById('plan-s2-teach-s1-label').textContent = `Навч. (1 сем.)${firstSemIsS1 ? ' *' : ''}`;
+            document.getElementById('plan-s2-teach-s2-label').textContent = `Навч. (2 сем.)${!firstSemIsS1 ? ' *' : ''}`;
+            document.getElementById('plan-s1-teach-s1-label').textContent = `Навч. (1 сем.)${secondSemIsS1 ? ' *' : ''}`;
+            document.getElementById('plan-s1-teach-s2-label').textContent = `Навч. (2 сем.)${!secondSemIsS1 ? ' *' : ''}`;
 
             const posSelect = document.getElementById('plan-position');
             const posKey = (plan.position || user.position || 'доцент').toLowerCase();
             posSelect.value = posKey in POSITION_NORMS ? posKey : 'доцент';
-
             document.getElementById('plan-rate').value = plan.rate;
             document.getElementById('plan-total-hours').value = plan.totalHours;
-
             document.getElementById('plan-s2-teach-year').value = plan.s2.teachYear;
             document.getElementById('plan-s2-teach-s1').value = plan.s2.teachS1;
             document.getElementById('plan-s2-teach-s2').value = plan.s2.teachS2;
             document.getElementById('plan-s2-sci-year').value = plan.s2.sciYear;
             document.getElementById('plan-s2-sci-sem').value = plan.s2.sciSem;
-
             document.getElementById('plan-s1-teach-year').value = plan.s1.teachYear;
             document.getElementById('plan-s1-teach-s1').value = plan.s1.teachS1;
             document.getElementById('plan-s1-teach-s2').value = plan.s1.teachS2;
             document.getElementById('plan-s1-sci-year').value = plan.s1.sciYear;
             document.getElementById('plan-s1-sci-sem').value = plan.s1.sciSem;
 
-            tempActiveMonthsS2 = [...(plan.s2.activeMonths || ['feb', 'mar', 'apr', 'may', 'jun'])];
-            tempActiveMonthsS1 = [...(plan.s1.activeMonths || ['jul', 'aug', 'sep', 'oct', 'nov', 'dec'])];
-            tempMonthNotes = {
-                s2: { ...(plan.s2.monthNotes || {}) },
-                s1: { ...(plan.s1.monthNotes || {}) }
-            };
+            tempActiveMonthsS2 = [...(plan.s2.activeMonths || [])];
+            tempActiveMonthsS1 = [...(plan.s1.activeMonths || [])];
+            tempMonthNotes = { s2: { ...(plan.s2.monthNotes || {}) }, s1: { ...(plan.s1.monthNotes || {}) } };
             tempTabelValues = {};
-            ALL_MONTHS.forEach(m => {
-                tempTabelValues[`s2_${m.key}`] = Number((plan.s2.tabel || {})[m.key] || 0);
-                tempTabelValues[`s1_${m.key}`] = Number((plan.s1.tabel || {})[m.key] || 0);
+            ALL_MONTHS.forEach(month => {
+                tempTabelValues[`s2_${month.key}`] = Number((plan.s2.tabel || {})[month.key] || 0);
+                tempTabelValues[`s1_${month.key}`] = Number((plan.s1.tabel || {})[month.key] || 0);
             });
-
             planningFormReady = true;
-            recalcPlanningPreview(false);
+            // Recalculate semester values from the saved annual norms without
+            // resetting a manually configured annual science norm to the position default.
+            recalcPlanningPreview(false, true);
             renderMonthSelectors('s2');
             renderMonthSelectors('s1');
             setPlanDraftStatus(false);
         }
 
+        function syncSameAcademicYearPlanFields(changedPrefix) {
+            const periods = getSelectedReportPeriods();
+            if (!periods || periods.length !== 2 || periods[0].academicYearStart !== periods[1].academicYearStart) return;
+            const activeId = document.activeElement?.id || '';
+            const activeMatch = activeId.match(/^plan-(s2|s1)-(teach-year|teach-s1|teach-s2|sci-year)$/);
+            if (!changedPrefix && !activeMatch) return;
+            const sourcePrefix = changedPrefix || activeMatch[1];
+            const targetPrefix = sourcePrefix === 's2' ? 's1' : 's2';
+            ['teach-year', 'teach-s1', 'teach-s2', 'sci-year'].forEach(suffix => {
+                const source = document.getElementById(`plan-${sourcePrefix}-${suffix}`);
+                const target = document.getElementById(`plan-${targetPrefix}-${suffix}`);
+                if (source && target) target.value = source.value;
+            });
+        }
+
         function recalcPlanningPreview(updateNormFromPosition = false, keepManualSciYear = false) {
+            syncSameAcademicYearPlanFields();
             const posKey = document.getElementById('plan-position').value;
             const rate = Number(document.getElementById('plan-rate').value || 1.0);
             const baseNorm = POSITION_NORMS[posKey] || 511;
+            const periods = getSelectedReportPeriods();
 
             document.getElementById('plan-pos-norm-hint').textContent = `Базова норма: ${baseNorm} год./рік на 1,0 ст.`;
-
             if (updateNormFromPosition) {
                 document.getElementById('plan-total-hours').value = Math.round(1548 * rate);
             }
 
             const autoSciYear = Math.round(baseNorm * rate);
             document.getElementById('plan-auto-sci-year').textContent = autoSciYear;
-
             if (!keepManualSciYear) {
                 document.getElementById('plan-s2-sci-year').value = autoSciYear;
                 document.getElementById('plan-s1-sci-year').value = autoSciYear;
             }
 
-            const t2Year = Number(document.getElementById('plan-s2-teach-year').value || 0);
-            const t2S2 = Number(document.getElementById('plan-s2-teach-s2').value || 0);
-            const sciYear2 = Number(document.getElementById('plan-s2-sci-year').value || autoSciYear);
-            const ratio2 = t2Year > 0 ? (t2S2 / t2Year) : 0.5;
-            document.getElementById('plan-s2-ratio-badge').textContent = `Частка: ${(ratio2 * 100).toFixed(1).replace('.', ',')}%`;
-            document.getElementById('plan-s2-sci-sem').value = Math.round(sciYear2 * ratio2);
+            const recalcSlot = (prefix, period) => {
+                const annualTeaching = Number(document.getElementById(`plan-${prefix}-teach-year`).value || 0);
+                const teachingS1 = Number(document.getElementById(`plan-${prefix}-teach-s1`).value || 0);
+                const teachingS2 = Number(document.getElementById(`plan-${prefix}-teach-s2`).value || 0);
+                const annualScience = Number(document.getElementById(`plan-${prefix}-sci-year`).value || autoSciYear);
+                const selectedTeaching = Number(period.semesterNo) === 1 ? teachingS1 : teachingS2;
+                const ratio = annualTeaching > 0 ? (selectedTeaching / annualTeaching) : 0;
+                document.getElementById(`plan-${prefix}-ratio-badge`).textContent = `Частка ${period.shortTitle}: ${(ratio * 100).toFixed(1).replace('.', ',')}%`;
+                document.getElementById(`plan-${prefix}-sci-sem`).value = Math.round(annualScience * ratio);
+            };
 
-            const t1Year = Number(document.getElementById('plan-s1-teach-year').value || 0);
-            const t1S1 = Number(document.getElementById('plan-s1-teach-s1').value || 0);
-            const sciYear1 = Number(document.getElementById('plan-s1-sci-year').value || autoSciYear);
-            const ratio1 = t1Year > 0 ? (t1S1 / t1Year) : 0.5;
-            document.getElementById('plan-s1-ratio-badge').textContent = `Частка: ${(ratio1 * 100).toFixed(1).replace('.', ',')}%`;
-            document.getElementById('plan-s1-sci-sem').value = Math.round(sciYear1 * ratio1);
-
+            recalcSlot('s2', periods[0]);
+            recalcSlot('s1', periods[1]);
             updateLivePlanningVerification();
         }
 
@@ -4463,8 +4632,8 @@
             if (!appState.users || appState.users.length === 0) return null;
             const user = getActiveUser();
             const year = Number(appState.selectedYear);
+            const periods = getSelectedReportPeriods(year);
             const plan = getOrCreatePlan(user.id, year);
-
             plan.position = document.getElementById('plan-position').value;
             user.position = plan.position;
             plan.rate = Number(document.getElementById('plan-rate').value || 1);
@@ -4478,7 +4647,7 @@
             plan.s2.activeMonths = [...tempActiveMonthsS2];
             plan.s2.monthNotes = { ...tempMonthNotes.s2 };
             plan.s2.tabel = {};
-            ALL_MONTHS.forEach(m => { plan.s2.tabel[m.key] = Number(tempTabelValues[`s2_${m.key}`] || 0); });
+            ALL_MONTHS.forEach(month => { plan.s2.tabel[month.key] = Number(tempTabelValues[`s2_${month.key}`] || 0); });
 
             plan.s1.teachYear = Number(document.getElementById('plan-s1-teach-year').value || 0);
             plan.s1.teachS1 = Number(document.getElementById('plan-s1-teach-s1').value || 0);
@@ -4488,10 +4657,33 @@
             plan.s1.activeMonths = [...tempActiveMonthsS1];
             plan.s1.monthNotes = { ...tempMonthNotes.s1 };
             plan.s1.tabel = {};
-            ALL_MONTHS.forEach(m => { plan.s1.tabel[m.key] = Number(tempTabelValues[`s1_${m.key}`] || 0); });
+            ALL_MONTHS.forEach(month => { plan.s1.tabel[month.key] = Number(tempTabelValues[`s1_${month.key}`] || 0); });
 
-            appState.plans[`${user.id}_${year}`] = plan;
-            return { user, year, plan };
+            const firstPeriodPlan = { position: plan.position, rate: plan.rate, totalHours: plan.totalHours, ...plan.s2 };
+            const secondPeriodPlan = { position: plan.position, rate: plan.rate, totalHours: plan.totalHours, ...plan.s1 };
+            storePeriodPlan(user.id, periods[0], firstPeriodPlan);
+            storePeriodPlan(user.id, periods[1], secondPeriodPlan);
+            const sameAcademicYear = periods[0].academicYearStart === periods[1].academicYearStart;
+            const sharedAnnualFields = ['teachYear', 'teachS1', 'teachS2', 'sciYear'];
+            const sharedFieldsMatch = sharedAnnualFields.every(field =>
+                Math.abs(Number(plan.s2[field] || 0) - Number(plan.s1[field] || 0)) <= 0.01
+            );
+            // In a calendar report the two visible periods belong to different
+            // academic years, so each plan updates its off-screen sibling. In an
+            // academic report both siblings are visible; don't overwrite a mismatch
+            // before validation has a chance to report it.
+            if (!sameAcademicYear) {
+                syncAcademicYearPlanToSibling(user.id, periods[0], firstPeriodPlan);
+                syncAcademicYearPlanToSibling(user.id, periods[1], secondPeriodPlan);
+            } else if (sharedFieldsMatch) {
+                syncAcademicYearPlanToSibling(user.id, periods[0], firstPeriodPlan);
+                syncAcademicYearPlanToSibling(user.id, periods[1], secondPeriodPlan);
+            }
+            const legacyView = { position: plan.position, rate: plan.rate, totalHours: plan.totalHours, s2: plan.s2, s1: plan.s1 };
+            appState.plans[`${user.id}_${year}`] = legacyView;
+            appState.reportPlanCache = appState.reportPlanCache || {};
+            appState.reportPlanCache[`${user.id}_${year}_${appState.reportMode || 'calendar'}`] = legacyView;
+            return { user, year, plan, periods, reportMode: appState.reportMode || 'calendar' };
         }
 
         function getPlanDrafts() {
@@ -4503,7 +4695,7 @@
             const el = document.getElementById('plan-draft-status');
             if (!el) return;
             const user = getActiveUser();
-            const key = `${user.id}_${Number(appState.selectedYear)}`;
+            const key = `${user.id}_${appState.reportMode || 'calendar'}_${Number(appState.selectedYear)}`;
             const drafts = getPlanDrafts();
             const exists = !!drafts[key];
             el.classList.toggle('hidden', !(isDraft || exists));
@@ -4519,7 +4711,7 @@
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                 const drafts = getPlanDrafts();
-                drafts[`${snapshot.user.id}_${snapshot.year}`] = { updatedAt: new Date().toISOString() };
+                drafts[`${snapshot.user.id}_${snapshot.reportMode || appState.reportMode || 'calendar'}_${snapshot.year}`] = { updatedAt: new Date().toISOString() };
                 localStorage.setItem(PLAN_DRAFTS_KEY, JSON.stringify(drafts));
                 setPlanDraftStatus(true);
             } catch (e) {
@@ -4546,7 +4738,7 @@
         function clearPlanningDraftStatus(userId, year) {
             try {
                 const drafts = getPlanDrafts();
-                delete drafts[`${userId}_${Number(year)}`];
+                delete drafts[`${userId}_${appState.reportMode || 'calendar'}_${Number(year)}`];
                 localStorage.setItem(PLAN_DRAFTS_KEY, JSON.stringify(drafts));
             } catch (e) {}
             setPlanDraftStatus(false);
@@ -4559,7 +4751,17 @@
             }
             const snapshot = readPlanningFormIntoState();
             if (!snapshot) return;
-            const { user, year, plan } = snapshot;
+            const { user, year, plan, periods } = snapshot;
+
+            if (periods[0].academicYearStart === periods[1].academicYearStart) {
+                const sharedFields = ['teachYear', 'teachS1', 'teachS2', 'sciYear'];
+                const mismatch = sharedFields.some(field => Math.abs(Number(plan.s2[field] || 0) - Number(plan.s1[field] || 0)) > 0.01);
+                if (mismatch) {
+                    persistPlanningDraftNow();
+                    showToast('У межах одного навчального року річні показники І та ІІ семестрів мають збігатися. Змініть один із річних показників — інша панель синхронізується автоматично.', 'error');
+                    return;
+                }
+            }
 
             const t2Y = Number(plan.s2.teachYear || 0);
             const t2S1 = Number(plan.s2.teachS1 || 0);
@@ -4571,11 +4773,11 @@
             // Even an invalid draft is retained locally; only cloud sync is blocked.
             persistPlanningDraftNow();
             if (Math.abs((t2S1 + t2S2) - t2Y) > 0.01) {
-                showToast(`ІІ семестр: сума навчальних годин (${formatNum(t2S1)} + ${formatNum(t2S2)}) не дорівнює річному значенню (${formatNum(t2Y)}). Чернетку збережено локально.`, 'error');
+                showToast(`${snapshot.periods[0].title}: сума навчальних годин (${formatNum(t2S1)} + ${formatNum(t2S2)}) не дорівнює річному значенню (${formatNum(t2Y)}). Чернетку збережено локально.`, 'error');
                 return;
             }
             if (Math.abs((t1S1 + t1S2) - t1Y) > 0.01) {
-                showToast(`І семестр: сума навчальних годин (${formatNum(t1S1)} + ${formatNum(t1S2)}) не дорівнює річному значенню (${formatNum(t1Y)}). Чернетку збережено локально.`, 'error');
+                showToast(`${snapshot.periods[1].title}: сума навчальних годин (${formatNum(t1S1)} + ${formatNum(t1S2)}) не дорівнює річному значенню (${formatNum(t1Y)}). Чернетку збережено локально.`, 'error');
                 return;
             }
 
@@ -4977,7 +5179,7 @@
                         про виконання наукового навантаження ${posGenitive} кафедри<br/>
                         ${s.deptGenitive || m.user.dept}<br/>
                         ${m.user.fullName}<br/>
-                        з 01.01.${m.year} р. по 31.12.${m.year} р.
+                        ${m.reportMode === 'academic' ? `за навчальний рік ${m.year}–${m.year + 1} н.р.` : `з 01.01.${m.year} р. по 31.12.${m.year} р.`}
                     </div>
 
                     <table class="doc-table" style="margin-bottom:14px;">
@@ -4996,7 +5198,7 @@
                         <tbody>
                             <tr>
                                 <td rowspan="3">${m.user.shortName}, ${m.plan.position || m.user.position}</td>
-                                <td>ІІ семестр ${m.labels.s2Label}</td>
+                                <td>${m.periods[0].title}</td>
                                 <td style="text-align:center;">${formatNum(m.plan.rate)}</td>
                                 <td style="text-align:center;">${formatNum(m.plan.totalHours)}</td>
                                 <td>${m.labels.s2Label} – ${formatNum(m.plan.s2.teachYear)}<br/>1 сем. – ${formatNum(m.plan.s2.teachS1)} (${m.pctS2_1}%)<br/>2 сем. – ${formatNum(m.plan.s2.teachS2)} (${m.pctS2_2}%)</td>
@@ -5023,7 +5225,7 @@
 
                             <tr>
                                 <td rowspan="3"></td>
-                                <td>І семестр ${m.labels.s1Label}</td>
+                                <td>${m.periods[1].title}</td>
                                 <td style="text-align:center;">${formatNum(m.plan.rate)}</td>
                                 <td style="text-align:center;">${formatNum(m.plan.totalHours)}</td>
                                 <td>${m.labels.s1Label} – ${formatNum(m.plan.s1.teachYear)}<br/>1 сем. – ${formatNum(m.plan.s1.teachS1)} (${m.pctS1_1}%)<br/>2 сем. – ${formatNum(m.plan.s1.teachS2)} (${m.pctS1_2}%)</td>
@@ -5052,7 +5254,7 @@
 
                     <table class="doc-table" style="margin-bottom:18px;">
                         <thead>
-                            <tr><th colspan="4" style="text-align:left; background:#e5e7eb;">ІІ-й сем. (${m.labels.s2Label})</th></tr>
+                            <tr><th colspan="4" style="text-align:left; background:#e5e7eb;">${m.periods[0].shortTitle} (${m.labels.s2Label})</th></tr>
                             <tr>
                                 <th style="width:48%;">Репозиторій, стаття</th>
                                 <th style="width:18%;">Співавтори</th>
@@ -5063,10 +5265,10 @@
                         <tbody>
                             ${buildSemesterWorksRowsHtml(m.worksS2, m.user)}
                             <tr>
-                                <td colspan="3" style="font-weight:bold;">Всього за ІІ-й сем. (${m.labels.s2Label}), год.</td>
+                                <td colspan="3" style="font-weight:bold;">Всього за ${m.periods[0].shortTitle} (${m.labels.s2Label}), год.</td>
                                 <td style="text-align:center; font-weight:bold;">${formatNum(m.factS2)}</td>
                             </tr>
-                            <tr><th colspan="4" style="text-align:left; background:#e5e7eb;">І-й сем. (${m.labels.s1Label})</th></tr>
+                            <tr><th colspan="4" style="text-align:left; background:#e5e7eb;">${m.periods[1].shortTitle} (${m.labels.s1Label})</th></tr>
                             <tr>
                                 <th>Репозиторій, стаття</th>
                                 <th>Співавтори</th>
@@ -5075,11 +5277,11 @@
                             </tr>
                             ${buildSemesterWorksRowsHtml(m.worksS1, m.user)}
                             <tr>
-                                <td colspan="3" style="font-weight:bold;">Всього за І-й сем. (${m.labels.s1Label}), год.</td>
+                                <td colspan="3" style="font-weight:bold;">Всього за ${m.periods[1].shortTitle} (${m.labels.s1Label}), год.</td>
                                 <td style="text-align:center; font-weight:bold;">${formatNum(m.factS1)}</td>
                             </tr>
                             <tr>
-                                <td colspan="3" style="font-weight:bold;">Всього за ${m.year} рік, год.</td>
+                                <td colspan="3" style="font-weight:bold;">Всього · ${m.reportPeriodCaption}, год.</td>
                                 <td style="text-align:center; font-weight:bold;">${formatNum(m.factYear)}</td>
                             </tr>
                         </tbody>
@@ -5206,13 +5408,13 @@
                 new TableRow({
                     children: [
                         makeCell(`${m.user.shortName}, ${m.plan.position || m.user.position}`, { rowSpan: totalPersonRowSpan, align: AlignmentType.CENTER, width: w1[0] }),
-                        makeCell(`ІІ семестр ${m.labels.s2Label}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
+                        makeCell(`${m.periods[0].title}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
                         makeCell(formatNum(m.plan.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
                         makeCell(formatNum(m.plan.totalHours), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[3] }),
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${m.labels.s2Label} – ${formatNum(m.plan.s2.teachYear)}`, size: 20, font: 'Times New Roman' })] }),
-                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `1 сем. – ${formatNum(m.plan.s2.teachS1)} (${m.pctS2_1}%)`, size: 20, font: 'Times New Roman' })] }),
-                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `2 сем. – ${formatNum(m.plan.s2.teachS2)} (${m.pctS2_2}%)`, size: 20, font: 'Times New Roman' })] })
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `1 сем. – ${formatNum(m.plan.s2.teachS1)} (${m.pctS2_1}%)`, bold: Number(m.periods[0].semesterNo) === 1, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `2 сем. – ${formatNum(m.plan.s2.teachS2)} (${m.pctS2_2}%)`, bold: Number(m.periods[0].semesterNo) === 2, size: 20, font: 'Times New Roman' })] })
                         ], { rowSpan: 2, width: w1[4] }),
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${formatNum(m.plan.s2.sciYear)} (${m.sciPctS2}%) /`, size: 20, font: 'Times New Roman' })] }),
@@ -5281,13 +5483,13 @@
             summaryRows.push(
                 new TableRow({
                     children: [
-                        makeCell(`І семестр ${m.labels.s1Label}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
+                        makeCell(`${m.periods[1].title}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
                         makeCell(formatNum(m.plan.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
                         makeCell(formatNum(m.plan.totalHours), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[3] }),
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${m.labels.s1Label} – ${formatNum(m.plan.s1.teachYear)}`, size: 20, font: 'Times New Roman' })] }),
-                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `1 сем. – ${formatNum(m.plan.s1.teachS1)} (${m.pctS1_1}%)`, bold: true, size: 20, font: 'Times New Roman' })] }),
-                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `2 сем. – ${formatNum(m.plan.s1.teachS2)} (${m.pctS1_2}%)`, size: 20, font: 'Times New Roman' })] })
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `1 сем. – ${formatNum(m.plan.s1.teachS1)} (${m.pctS1_1}%)`, bold: Number(m.periods[1].semesterNo) === 1, size: 20, font: 'Times New Roman' })] }),
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `2 сем. – ${formatNum(m.plan.s1.teachS2)} (${m.pctS1_2}%)`, bold: Number(m.periods[1].semesterNo) === 2, size: 20, font: 'Times New Roman' })] })
                         ], { rowSpan: 2, width: w1[4] }),
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${formatNum(m.plan.s1.sciYear)} (${m.sciPctS1}%) /`, size: 20, font: 'Times New Roman' })] }),
@@ -5478,7 +5680,7 @@
             };
 
             const tableS2Rows = [
-                new TableRow({ children: [makeCell(`ІІ-й сем (${m.labels.s2Label})`, { colSpan: 4, bold: true, align: AlignmentType.CENTER })] }),
+                new TableRow({ children: [makeCell(`${m.periods[0].shortTitle} (${m.labels.s2Label})`, { colSpan: 4, bold: true, align: AlignmentType.CENTER })] }),
                 new TableRow({
                     tableHeader: true,
                     children: [
@@ -5491,14 +5693,14 @@
                 ...buildWorkDocxRows(m.worksS2),
                 new TableRow({
                     children: [
-                        makeCell(`Всього за ІІ-й сем. (${m.labels.s2Label}), год.`, { colSpan: 3, bold: true }),
+                        makeCell(`Всього за ${m.periods[0].shortTitle} (${m.labels.s2Label}), год.`, { colSpan: 3, bold: true }),
                         makeSupCell(m.factS2, { bold: true, width: w2[3] })
                     ]
                 })
             ];
 
             const tableS1Rows = [
-                new TableRow({ children: [makeCell(`І-й сем (${m.labels.s1Label})`, { colSpan: 4, bold: true, align: AlignmentType.CENTER })] }),
+                new TableRow({ children: [makeCell(`${m.periods[1].shortTitle} (${m.labels.s1Label})`, { colSpan: 4, bold: true, align: AlignmentType.CENTER })] }),
                 new TableRow({
                     tableHeader: true,
                     children: [
@@ -5511,13 +5713,13 @@
                 ...buildWorkDocxRows(m.worksS1),
                 new TableRow({
                     children: [
-                        makeCell(`Всього за І-й сем. (${m.labels.s1Label}), год.`, { colSpan: 3, bold: true }),
+                        makeCell(`Всього за ${m.periods[1].shortTitle} (${m.labels.s1Label}), год.`, { colSpan: 3, bold: true }),
                         makeSupCell(m.factS1, { bold: true, width: w2[3] })
                     ]
                 }),
                 new TableRow({
                     children: [
-                        makeCell(`Всього за ${m.year} рік, год.`, { colSpan: 3, bold: true }),
+                        makeCell(`Всього · ${m.reportPeriodCaption}, год.`, { colSpan: 3, bold: true }),
                         makeSupCell(m.factYear, { bold: true, width: w2[3] })
                     ]
                 })
@@ -5581,7 +5783,7 @@
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
                             spacing: { before: 0, after: 180 },
-                            children: [new TextRun({ text: `з 01.01.${m.year} р. по 31.12.${m.year} р.`, bold: true, size: 24, font: 'Times New Roman' })]
+                            children: [new TextRun({ text: `${m.reportMode === 'academic' ? `за навчальний рік ${m.year}–${m.year + 1} н.р.` : `з 01.01.${m.year} р. по 31.12.${m.year} р.`}`, bold: true, size: 24, font: 'Times New Roman' })]
                         }),
                         new Table({
                             width: { size: cm(17.0), type: WidthType.DXA },
@@ -5622,7 +5824,8 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Звіт_наука_${m.user.shortName.replace(/\s+/g, '_')}_${m.year}.docx`;
+            const reportFilePeriod = m.reportMode === 'academic' ? `навчальний_${m.year}-${m.year + 1}` : `календарний_${m.year}`;
+            a.download = `Звіт_наука_${m.user.shortName.replace(/\s+/g, '_')}_${reportFilePeriod}.docx`;
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -5649,7 +5852,7 @@
             const pageTitleEl = document.getElementById('page-title');
             const pageSubEl = document.getElementById('page-subtitle');
             if (pageTitleEl) pageTitleEl.textContent = title[0];
-            if (pageSubEl) pageSubEl.textContent = `${title[1]} · ${appState.selectedYear} р.`;
+            if (pageSubEl) pageSubEl.textContent = `${title[1]} · ${getReportPeriodCaption()}`;
             const isUnlocked = checkAuthSession();
             updateDbStatusBadge(getGoogleSheetsUrl() ? (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')) : 'local');
             if (isUnlocked && getGoogleSheetsUrl()) {
