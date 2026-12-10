@@ -904,9 +904,9 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Кількість ставок</label>
-                        <input type="number" step="0.05" min="0.1" max="1.5" id="plan-rate" oninput="recalcPlanningPreview(true)" class="w-full px-3.5 py-2 bg-white rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-vnau-600 focus:outline-none">
-                        <span class="text-[11px] text-slate-500 mt-0.5 block">Річний план науки: <strong id="plan-auto-sci-year" class="text-slate-800">511</strong> год.</span>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Ставка (ІІ сем. / І сем.)</label>
+                        <div id="plan-rate" class="w-full px-3.5 py-2 bg-slate-50 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">—</div>
+                        <span class="text-[11px] text-slate-500 mt-0.5 block">Наука за рік: <strong id="plan-auto-sci-year" class="text-slate-800">511</strong> год.</span>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Загальне навантаження (рік), год</label>
@@ -926,7 +926,12 @@
                             <span id="plan-s2-slot-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">Період 1 звіту</span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-600 mb-1">Ставка в цьому семестрі</label>
+                                <input type="number" step="0.05" min="0.1" max="2" id="plan-s2-rate" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-vnau-300 rounded-xl text-sm font-semibold" placeholder="1,0">
+                                <span class="block text-[10px] text-slate-500 mt-0.5" id="plan-s2-norm-hint">Норма науки: 511 год.</span>
+                            </div>
                             <div>
                                 <label class="block text-xs text-slate-600 mb-1">Навч. навант. (рік)</label>
                                 <input type="number" id="plan-s2-teach-year" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
@@ -989,7 +994,12 @@
                             <span id="plan-s1-slot-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Період 2 звіту</span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-600 mb-1">Ставка в цьому семестрі</label>
+                                <input type="number" step="0.05" min="0.1" max="2" id="plan-s1-rate" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-vnau-300 rounded-xl text-sm font-semibold" placeholder="1,0">
+                                <span class="block text-[10px] text-slate-500 mt-0.5" id="plan-s1-norm-hint">Норма науки: 511 год.</span>
+                            </div>
                             <div>
                                 <label class="block text-xs text-slate-600 mb-1">Навч. навант. (рік)</label>
                                 <input type="number" id="plan-s1-teach-year" oninput="recalcPlanningPreview(false)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
@@ -1574,7 +1584,8 @@
         // мусять бути оголошені ДО `let appState = migratePeriodModel(...)`.
         // Якщо перенести їх нижче, скрипт упаде з ReferenceError (temporal dead zone).
         // =========================================================================
-        const YEAR_PLAN_FIELDS = ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'];
+        // Ставка й наукова норма сюди НЕ входять: вони семестрові (у кожного семестру свої).
+        const YEAR_PLAN_FIELDS = ['position', 'totalHours', 'teachYear', 'teachS1', 'teachS2'];
         const PERIOD_PLAN_LEGACY_FIELDS = ['acadYearLabel', 'periodId', 'semesterNo'];
         const WORK_DERIVED_FIELDS = ['year', 'semester', 'academicYearStart', 'semesterNo'];
         const WORK_OPTIONAL_STRING_FIELDS = ['doi', 'url', 'repoId', 'extraNote'];
@@ -2978,6 +2989,29 @@
                     PERIOD_PLAN_LEGACY_FIELDS.forEach(field => { delete entry[field]; });
                 });
             });
+            // Наукова норма стала семестровою: переносимо річне значення в семестри
+            // і перераховуємо за ставкою, якщо вона відома.
+            Object.keys(state.yearPlans).forEach(userId => {
+                const years = state.yearPlans[userId] || {};
+                Object.keys(years).forEach(year => {
+                    const yearPlan = years[year] || {};
+                    const annualSciYear = Number(yearPlan.sciYear);
+                    const position = yearPlan.position;
+                    ['S1', 'S2'].forEach(semester => {
+                        const periodId = `AY${year}_${semester}`;
+                        const perUser = state.periodPlans[periodId];
+                        const entry = perUser && perUser[userId];
+                        if (!entry) return;
+                        const missing = entry.sciYear === undefined || entry.sciYear === null || entry.sciYear === '';
+                        if (!missing) return;
+                        const rate = Number(entry.rate || yearPlan.rate || 0);
+                        entry.sciYear = rate > 0
+                            ? scienceNormForRate(position, rate)
+                            : (annualSciYear > 0 ? annualSciYear : scienceNormForRate(position, 1));
+                    });
+                    delete yearPlan.sciYear;
+                });
+            });
             return state;
         }
 
@@ -2994,12 +3028,20 @@
             // Річні величини беруться лише з річного плану.
             YEAR_PLAN_FIELDS.forEach(field => { plan[field] = yearPlan[field]; });
 
-            // Наукове навантаження семестру завжди виводиться з річної норми посади
-            // та частки семестру в навчальному році (див. computeScienceSplit).
-            // Збережене значення поважаємо лише тоді, коли його змінено вручну.
+            // Наукове навантаження семестру виводиться з норми ЦЬОГО семестру
+            // (у кожного семестру своя ставка й своя норма) та частки семестру
+            // в навчальному році. Збережене значення поважаємо лише тоді, коли
+            // його змінено вручну.
+            const siblingSemesterNo = Number(period.semesterNo) === 1 ? 2 : 1;
+            const siblingId = `AY${period.academicYearStart}_S${siblingSemesterNo}`;
+            const siblingStored = appState.periodPlans?.[siblingId]?.[userId] || {};
+            const semesterNoIsOne = Number(period.semesterNo) === 1;
             const split = computeScienceSplit({
                 position: plan.position,
-                sciYear: plan.sciYear,
+                rateSem1: semesterNoIsOne ? Number(plan.rate) : Number(siblingStored.rate || plan.rate),
+                rateSem2: semesterNoIsOne ? Number(siblingStored.rate || plan.rate) : Number(plan.rate),
+                sciYearSem1: semesterNoIsOne ? Number(plan.sciYear) : Number(siblingStored.sciYear || 0),
+                sciYearSem2: semesterNoIsOne ? Number(siblingStored.sciYear || 0) : Number(plan.sciYear),
                 teachS1: plan.teachS1,
                 teachS2: plan.teachS2
             });
@@ -4753,31 +4795,72 @@
             return POSITION_NORMS[key] || POSITION_NORMS['доцент'];
         }
 
+        // Норма науки для конкретної ставки: базова норма × ставка, округлення
+        // «половина вгору» (511 × 1,5 = 766,5 → 767). Саме так кафедра рахує
+        // норму при неповній ставці.
+        function scienceNormForRate(position, rate) {
+            const base = getScienceAnnualNorm(position);
+            const value = Number(rate);
+            if (!isFinite(value) || value <= 0) return base;
+            return Math.round(base * value);
+        }
+
         function computeScienceSplit(options) {
             const opts = options || {};
             const position = String(opts.position || 'доцент').toLowerCase().trim();
-            const declaredSciYear = Number(opts.sciYear);
-            const sciYear = declaredSciYear > 0 ? declaredSciYear : getScienceAnnualNorm(position);
             const teachS1 = Number(opts.teachS1 || 0);
             const teachS2 = Number(opts.teachS2 || 0);
             // Ділимо саме на суму семестрів, а не на річний показник: якщо річний
             // показник введено з помилкою, частки все одно дадуть рівно 100%.
             const teachTotal = teachS1 + teachS2;
             let percentSem1;
-            let sciSem1;
             if (teachTotal > 0) {
                 percentSem1 = teachS1 / teachTotal * 100;
-                sciSem1 = Math.round(sciYear * teachS1 / teachTotal);
             } else {
                 percentSem1 = 50;
-                sciSem1 = Math.round(sciYear / 2);
             }
             const p1 = round2(percentSem1);
             const p2 = round2(100 - p1);
-            const sciSem2 = roundHours(sciYear - sciSem1);
+            const shareSem1 = teachTotal > 0 ? teachS1 / teachTotal : 0.5;
+
+            // Ставка може бути своя в кожному семестрі (1,5 у першому, 1,0 у другому).
+            // Кожен семестр має СВОЮ норму науки — без усереднення:
+            //   норма 1 семестру = норма(ставка 1 семестру), напр. 511 × 1,5 = 767
+            //   норма 2 семестру = норма(ставка 2 семестру), напр. 511 × 1,0 = 511
+            // План семестру = норма семестру × частка його навчального навантаження.
+            const rateSem1Raw = Number(opts.rateSem1 ?? opts.rate);
+            const rateSem2Raw = Number(opts.rateSem2);
+            const rateSem1 = isFinite(rateSem1Raw) && rateSem1Raw > 0 ? rateSem1Raw : 1;
+            // Якщо ставка другого семестру ще невідома — рахуємо попередньо за першою
+            // й позначаємо це, щоб у звіті було видно «попередньо».
+            const rateSem2Provisional = !(isFinite(rateSem2Raw) && rateSem2Raw > 0);
+            const rateSem2 = rateSem2Provisional ? rateSem1 : rateSem2Raw;
+
+            // Норма семестру: ручна правка норми → ручне річне значення → норма за ставкою.
+            const pickNorm = (override, manualYear, rate) => {
+                const overrideValue = Number(override || 0);
+                if (overrideValue > 0) return overrideValue;
+                const manualValue = Number(manualYear || 0);
+                if (manualValue > 0) return manualValue;
+                return scienceNormForRate(position, rate);
+            };
+            const yearSem1 = pickNorm(opts.sciSem1Override, opts.sciYearSem1, rateSem1);
+            const yearSem2 = pickNorm(opts.sciSem2Override, opts.sciYearSem2, rateSem2);
+            const shareSem2 = teachTotal > 0 ? teachS2 / teachTotal : 0.5;
+
+            const sciSem1 = Math.round(yearSem1 * shareSem1);
+            const sciSem2 = Math.round(yearSem2 * shareSem2);
             return {
                 position,
-                sciYear: roundHours(sciYear),
+                // Річний підсумок — сума двох семестрів (норми в семестрах різні).
+                sciYear: roundHours(sciSem1 + sciSem2),
+                sciNormSem1: yearSem1,
+                sciNormSem2: yearSem2,
+                rateSem1,
+                rateSem2,
+                rateSem2Provisional,
+                sciSem1Manual: Number(opts.sciSem1Override || 0) > 0 || Number(opts.sciYearSem1 || 0) > 0,
+                sciSem2Manual: Number(opts.sciSem2Override || 0) > 0 || Number(opts.sciYearSem2 || 0) > 0,
                 teachS1, teachS2, teachTotal,
                 p1, p2,
                 p1Text: p1.toFixed(1).replace('.', ','),
@@ -5090,13 +5173,19 @@
             const tabelSumS1 = sumTabelMonths(plan.s1.tabel, plan.s1.activeMonths);
             const split2 = computeScienceSplit({
                 position: plan.s2.position || plan.position,
-                sciYear: plan.s2.sciYear,
+                rateSem1: Number(plan.s1.rate),
+                rateSem2: Number(plan.s2.rate),
+                sciYearSem1: Number(plan.s1.sciYear),
+                sciYearSem2: Number(plan.s2.sciYear),
                 teachS1: plan.s2.teachS1,
                 teachS2: plan.s2.teachS2
             });
             const split1 = computeScienceSplit({
                 position: plan.s1.position || plan.position,
-                sciYear: plan.s1.sciYear,
+                rateSem1: Number(plan.s1.rate),
+                rateSem2: Number(plan.s2.rate),
+                sciYearSem1: Number(plan.s1.sciYear),
+                sciYearSem2: Number(plan.s2.sciYear),
                 teachS1: plan.s1.teachS1,
                 teachS2: plan.s1.teachS2
             });
@@ -5106,8 +5195,8 @@
             const pctS1_1 = split1.p1Text;
             const pctS1_2 = split1.p2Text;
             const totalHours = Number(plan.totalHours || 1548) || 1;
-            const sciPctS2 = Math.round((Number(split2.sciYear || 0) / totalHours) * 100);
-            const sciPctS1 = Math.round((Number(split1.sciYear || 0) / totalHours) * 100);
+            const sciPctS2 = Math.round((Number(plan.s2.sciYear || 0) / totalHours) * 100);
+            const sciPctS1 = Math.round((Number(plan.s1.sciYear || 0) / totalHours) * 100);
             const sciSemPctS2 = scienceSemPercentTextForPeriod(split2, periods[0].semesterNo);
             const sciSemPctS1 = scienceSemPercentTextForPeriod(split1, periods[1].semesterNo);
             // План семестру беремо з плану (getPeriodPlan уже вивів його з річної
@@ -7163,7 +7252,14 @@
                     box.textContent = `⚠ Неможливо перевірити науковий план для ${item.period.title}: заповніть річні показники.`;
                     return;
                 }
-                const split = computeScienceSplit({ sciYear: item.annual, teachS1: sem1, teachS2: sem2 });
+                // Норма семестру береться з поля «Наук. навант. (план рік)» цієї картки:
+                // у кожного семестру своя норма (767 при 1,5 ставки, 511 при 1,0).
+                const split = computeScienceSplit({
+                    sciYearSem1: sciY2,
+                    sciYearSem2: sciY1,
+                    teachS1: sem1,
+                    teachS2: sem2
+                });
                 const expected = scienceSemForPeriod(split, item.period.semesterNo);
                 const percentText = scienceSemPercentTextForPeriod(split, item.period.semesterNo);
                 const diff = round2(item.actual - expected);
@@ -7234,7 +7330,9 @@
             const posSelect = document.getElementById('plan-position');
             const posKey = (plan.position || user.position || 'доцент').toLowerCase();
             posSelect.value = posKey in POSITION_NORMS ? posKey : 'доцент';
-            document.getElementById('plan-rate').value = plan.rate;
+            // Ставка тепер семестрова: беремо збережену в семестрі, інакше — річну.
+            document.getElementById('plan-s2-rate').value = Number(plan.s2.rate || plan.rate || 1);
+            document.getElementById('plan-s1-rate').value = Number(plan.s1.rate || plan.rate || 1);
             document.getElementById('plan-total-hours').value = plan.totalHours;
             document.getElementById('plan-s2-teach-year').value = plan.s2.teachYear;
             document.getElementById('plan-s2-teach-s1').value = plan.s2.teachS1;
@@ -7282,38 +7380,56 @@
         function recalcPlanningPreview(updateNormFromPosition = false, keepManualSciYear = false) {
             syncSameAcademicYearPlanFields();
             const posKey = document.getElementById('plan-position').value;
-            const rate = Number(document.getElementById('plan-rate').value || 1.0);
-            const baseNorm = POSITION_NORMS[posKey] || 511;
             const periods = getSelectedReportPeriods();
+            const rateInput = (prefix) => Number(document.getElementById(`plan-${prefix}-rate`).value || 0);
+            const rateS2 = rateInput('s2');
+            const rateS1 = rateInput('s1');
+
+            // Ставка кожного семестру — своя. У кожного семестру й своя норма науки:
+            // 1,5 → 767, 1,0 → 511. Жодного усереднення.
+            const normS2 = scienceNormForRate(posKey, rateS2 || rateS1 || 1);
+            const normS1 = scienceNormForRate(posKey, rateS1 || rateS2 || 1);
+            const rateLabel = document.getElementById('plan-rate');
+            if (rateLabel) {
+                rateLabel.textContent = `${formatNum(rateS2 || 0)} / ${formatNum(rateS1 || 0)}`;
+            }
+            document.getElementById('plan-s2-norm-hint').textContent = `Норма науки: ${normS2} год.`;
+            document.getElementById('plan-s1-norm-hint').textContent =
+                `Норма науки: ${normS1} год.` + (rateS1 > 0 ? '' : ' (попередньо)');
 
             if (updateNormFromPosition) {
-                document.getElementById('plan-total-hours').value = Math.round(1548 * rate);
+                document.getElementById('plan-total-hours').value = Math.round(774 * ((rateS2 || 1) + (rateS1 || rateS2 || 1)));
             }
 
-            const autoSciYear = Math.round(baseNorm * rate);
-            document.getElementById('plan-auto-sci-year').textContent = autoSciYear;
             if (!keepManualSciYear) {
-                document.getElementById('plan-s2-sci-year').value = autoSciYear;
-                document.getElementById('plan-s1-sci-year').value = autoSciYear;
+                document.getElementById('plan-s2-sci-year').value = normS2;
+                document.getElementById('plan-s1-sci-year').value = normS1;
             }
+            const yearS2 = Number(document.getElementById('plan-s2-sci-year').value || normS2);
+            const yearS1 = Number(document.getElementById('plan-s1-sci-year').value || normS1);
 
             const recalcSlot = (prefix, period) => {
                 const teachingS1 = Number(document.getElementById(`plan-${prefix}-teach-s1`).value || 0);
                 const teachingS2 = Number(document.getElementById(`plan-${prefix}-teach-s2`).value || 0);
-                const annualScience = Number(document.getElementById(`plan-${prefix}-sci-year`).value || autoSciYear);
                 const split = computeScienceSplit({
                     position: posKey,
-                    sciYear: annualScience,
+                    rateSem1: rateS1 > 0 ? rateS1 : undefined,
+                    rateSem2: rateS2 > 0 ? rateS2 : undefined,
+                    sciYearSem1: yearS1,
+                    sciYearSem2: yearS2,
                     teachS1: teachingS1,
                     teachS2: teachingS2
                 });
                 const percentText = scienceSemPercentTextForPeriod(split, period.semesterNo);
                 document.getElementById(`plan-${prefix}-ratio-badge`).textContent = `Частка ${period.shortTitle}: ${percentText}%`;
                 document.getElementById(`plan-${prefix}-sci-sem`).value = scienceSemForPeriod(split, period.semesterNo);
+                return split;
             };
 
-            recalcSlot('s2', periods[0]);
-            recalcSlot('s1', periods[1]);
+            const splits = [recalcSlot('s2', periods[0]), recalcSlot('s1', periods[1])];
+            const totalScience = splits[0].sciSem1 + splits[0].sciSem2;
+            document.getElementById('plan-auto-sci-year').textContent = formatNum(round2(totalScience));
+
             updateLivePlanningVerification();
         }
 
@@ -7325,16 +7441,22 @@
             const plan = getOrCreatePlan(user.id, year);
             plan.position = document.getElementById('plan-position').value;
             user.position = plan.position;
-            plan.rate = Number(document.getElementById('plan-rate').value || 1);
             plan.totalHours = Number(document.getElementById('plan-total-hours').value || 0);
             // Посада/ставка/загальне навантаження — річні величини: переносимо їх
             // у плани обох семестрів, інакше запис у yearPlans отримав би старе
             // значення з уже збереженого річного плану.
+            const rateS2 = Number(document.getElementById('plan-s2-rate').value || plan.rate || 1);
+            const rateS1 = Number(document.getElementById('plan-s1-rate').value || plan.rate || 1);
+            const ratedValues = [rateS2, rateS1].filter(value => value > 0);
+            plan.rate = ratedValues.length
+                ? round2(ratedValues.reduce((sum, value) => sum + value, 0) / ratedValues.length)
+                : 1;
             ['s2', 's1'].forEach(slot => {
                 plan[slot].position = plan.position;
-                plan[slot].rate = plan.rate;
                 plan[slot].totalHours = plan.totalHours;
             });
+            plan.s2.rate = rateS2;
+            plan.s1.rate = rateS1;
 
             plan.s2.teachYear = Number(document.getElementById('plan-s2-teach-year').value || 0);
             plan.s2.teachS1 = Number(document.getElementById('plan-s2-teach-s1').value || 0);
@@ -8134,7 +8256,7 @@
                             <tr>
                                 <td rowspan="3">${m.user.shortName}, ${m.plan.position || m.user.position}</td>
                                 <td>${m.periods[0].title}</td>
-                                <td style="text-align:center;">${formatNum(m.plan.rate)}</td>
+                                <td style="text-align:center;">${formatNum(m.plan.s2.rate)}</td>
                                 <td style="text-align:center;">${formatNum(m.plan.totalHours)}</td>
                                 <td>${m.labels.s2Label} – ${formatNum(m.plan.s2.teachYear)}<br/>1 сем. – ${formatNum(m.plan.s2.teachS1)} (${m.pctS2_1}%)<br/>2 сем. – ${formatNum(m.plan.s2.teachS2)} (${m.pctS2_2}%)</td>
                                 <td style="text-align:center;">${formatNum(m.plan.s2.sciYear)} (${m.sciPctS2}%) / ${formatNum(m.plan.s2.sciSem)} (${m.sciSemPctS2}%)</td>
@@ -8161,7 +8283,7 @@
                             <tr>
                                 <td rowspan="3"></td>
                                 <td>${m.periods[1].title}</td>
-                                <td style="text-align:center;">${formatNum(m.plan.rate)}</td>
+                                <td style="text-align:center;">${formatNum(m.plan.s1.rate)}</td>
                                 <td style="text-align:center;">${formatNum(m.plan.totalHours)}</td>
                                 <td>${m.labels.s1Label} – ${formatNum(m.plan.s1.teachYear)}<br/>1 сем. – ${formatNum(m.plan.s1.teachS1)} (${m.pctS1_1}%)<br/>2 сем. – ${formatNum(m.plan.s1.teachS2)} (${m.pctS1_2}%)</td>
                                 <td style="text-align:center;">${formatNum(m.plan.s1.sciYear)} (${m.sciPctS1}%) / ${formatNum(m.plan.s1.sciSem)} (${m.sciSemPctS1}%)</td>
@@ -8380,7 +8502,7 @@
                     children: [
                         makeCell(`${m.user.shortName}, ${m.plan.position || m.user.position}`, { rowSpan: totalPersonRowSpan, align: AlignmentType.CENTER, width: w1[0] }),
                         makeCell(`${m.periods[0].title}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
-                        makeCell(formatNum(m.plan.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
+                        makeCell(formatNum(m.plan.s2.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
                         makeCell(formatNum(m.plan.totalHours), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[3] }),
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${m.labels.s2Label} – ${formatNum(m.plan.s2.teachYear)}`, size: 20, font: 'Times New Roman' })] }),
@@ -8455,7 +8577,7 @@
                 new TableRow({
                     children: [
                         makeCell(`${m.periods[1].title}`, { rowSpan: 2, align: AlignmentType.CENTER, width: w1[1] }),
-                        makeCell(formatNum(m.plan.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
+                        makeCell(formatNum(m.plan.s1.rate), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[2] }),
                         makeCell(formatNum(m.plan.totalHours), { rowSpan: 2, align: AlignmentType.CENTER, width: w1[3] }),
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: `${m.labels.s1Label} – ${formatNum(m.plan.s1.teachYear)}`, size: 20, font: 'Times New Roman' })] }),
