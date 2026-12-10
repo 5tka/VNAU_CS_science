@@ -233,6 +233,12 @@
         .dept-chart-fill { height:100%; min-width:0; border-radius:999px; background:#5ba876; }
         .dept-chart-fill.is-warning { background:#e5ad50; }
         .dept-chart-fill.is-low { background:#d97765; }
+        .dept-chart-fill.is-missing {
+            background: repeating-linear-gradient(45deg, #e2e8f0 0 6px, #f1f5f9 6px 12px);
+            border-radius: 999px;
+        }
+        .dept-chart-item.is-missing .dept-chart-name { color:#94a3b8; }
+        .dept-chart-item.is-missing .dept-chart-value { color:#94a3b8; font-weight:600; font-size:11px; }
         .dept-chart-value { color:#334155; font-size:10px; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
         .dept-report-table-wrap { width:100%; overflow-x:auto; border:1px solid #e5ece7; border-radius:14px; background:#fff; }
         .dept-report-table { width:100%; min-width:980px; border-collapse:separate; border-spacing:0; font-size:11px; }
@@ -3708,19 +3714,37 @@
 
             const staffChart = document.getElementById('dept-report-staff-chart');
             if (staffChart) {
-                const chartRows = departmentRows.filter(row => row.completion !== null).sort((a, b) => a.completion - b.completion);
-                if (!chartRows.length) staffChart.innerHTML = '<div class="dept-report-empty">Ще немає повних планів для побудови діаграми.</div>';
-                else {
-                    staffChart.innerHTML = chartRows.map(row => {
-                        const width = Math.max(0, Math.min(100, row.completion));
-                        const fillClass = row.completion >= 100 ? '' : (row.completion >= 60 ? 'is-warning' : 'is-low');
-                        return `<div class="dept-chart-item" title="${escapeCategoryHtml(row.user.shortName || row.user.fullName)}: ${formatNum(row.completion)}%">
-                            <span class="dept-chart-name">${escapeCategoryHtml(row.user.shortName || row.user.fullName)}</span>
-                            <span class="dept-chart-track"><span class="dept-chart-fill ${fillClass}" style="display:block;width:${width}%"></span></span>
-                            <strong class="dept-chart-value">${formatNum(row.completion)}%</strong>
+                // Показуємо ВСІХ НПП, навіть без плану: інакше «зникають» колеги,
+                // які ще не зберегли план, і зведення виглядає неповним.
+                const chartRows = departmentRows.slice().sort((a, b) => {
+                    if (a.completion === null && b.completion === null) {
+                        return String(a.user.shortName || '').localeCompare(String(b.user.shortName || ''), 'uk');
+                    }
+                    if (a.completion === null) return 1;
+                    if (b.completion === null) return -1;
+                    return a.completion - b.completion;
+                });
+                const missingPlanCount = departmentRows.filter(row => row.completion === null).length;
+                const missingNote = missingPlanCount
+                    ? `<div class="dept-report-empty" style="padding:10px 12px;text-align:left;">Без плану: <strong>${missingPlanCount}</strong> із ${departmentRows.length} НПП — у списку нижче вони позначені.</div>`
+                    : '';
+                staffChart.innerHTML = chartRows.length ? missingNote + chartRows.map(row => {
+                    const name = escapeCategoryHtml(row.user.shortName || row.user.fullName || 'НПП');
+                    if (row.completion === null) {
+                        return `<div class="dept-chart-item is-missing" title="${name}: план навантаження не внесено">
+                            <span class="dept-chart-name">${name}</span>
+                            <span class="dept-chart-track"><span class="dept-chart-fill is-missing" style="display:block;width:100%"></span></span>
+                            <strong class="dept-chart-value dept-muted">немає плану</strong>
                         </div>`;
-                    }).join('');
-                }
+                    }
+                    const width = Math.max(0, Math.min(100, row.completion));
+                    const fillClass = row.completion >= 100 ? '' : (row.completion >= 60 ? 'is-warning' : 'is-low');
+                    return `<div class="dept-chart-item" title="${name}: ${formatNum(row.completion)}%">
+                        <span class="dept-chart-name">${name}</span>
+                        <span class="dept-chart-track"><span class="dept-chart-fill ${fillClass}" style="display:block;width:${width}%"></span></span>
+                        <strong class="dept-chart-value">${formatNum(row.completion)}%</strong>
+                    </div>`;
+                }).join('') : '<div class="dept-report-empty">Ще немає профілів НПП.</div>';
             }
 
             const categoryChart = document.getElementById('dept-report-category-chart');
