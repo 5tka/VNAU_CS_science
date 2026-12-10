@@ -4831,6 +4831,101 @@
                 .join(', ');
         }
 
+        // Варіанти написання П.І.Б. поточного НПП, які у звіті виділяються жирним:
+        // «Чіков І.А.», «Чіков Ілля Анатолійович», латиниця з aliases та
+        // похідні форми («Чіков ІА», «Чіков І.»).
+        function authorBoldNameVariants(user) {
+            if (!user) return [];
+            const variants = [];
+            const push = value => {
+                const text = String(value || '').replace(/\s+/g, ' ').trim();
+                if (text.length >= 4) variants.push(text);
+            };
+            push(user.shortName);
+            push(user.fullName);
+            (user.aliases || []).forEach(push);
+            const shortParts = String(user.shortName || '').replace(/\s+/g, ' ').trim().split(' ');
+            if (shortParts.length >= 2) {
+                const surname = shortParts[0];
+                const initials = shortParts.slice(1).join(' ');
+                push(`${surname} ${initials.replace(/\./g, '')}`);
+                const firstInitial = initials.match(/^[^\s.]/);
+                if (firstInitial) push(`${surname} ${firstInitial[0]}.`);
+            }
+            return Array.from(new Set(variants)).sort((a, b) => b.length - a.length);
+        }
+
+        // Розбиває текст на частини, позначаючи ті, що збігаються з П.І.Б.
+        // Межі слів перевіряються вручну (без lookbehind — він не всюди підтримується).
+        function splitTextByNames(text, names) {
+            const source = String(text || '');
+            if (!source || !Array.isArray(names) || !names.length) {
+                return source ? [{ text: source, match: false }] : [];
+            }
+            const isLetter = ch => /[A-Za-zА-Яа-яЇїІіЄєҐґ]/.test(ch);
+            const lower = source.toLocaleLowerCase('uk-UA');
+            const hits = [];
+            names.forEach(name => {
+                const needle = String(name || '').toLocaleLowerCase('uk-UA');
+                if (needle.length < 4) return;
+                let from = 0;
+                while (from <= lower.length - needle.length) {
+                    const index = lower.indexOf(needle, from);
+                    if (index === -1) break;
+                    const before = index > 0 ? source[index - 1] : '';
+                    const after = source[index + needle.length] || '';
+                    if (!isLetter(before) && !isLetter(after)) {
+                        hits.push({ start: index, end: index + needle.length });
+                    }
+                    from = index + needle.length;
+                }
+            });
+            if (!hits.length) return [{ text: source, match: false }];
+            hits.sort((a, b) => a.start - b.start || b.end - a.end);
+            const merged = [];
+            hits.forEach(hit => {
+                const last = merged[merged.length - 1];
+                if (last && hit.start < last.end) last.end = Math.max(last.end, hit.end);
+                else merged.push({ start: hit.start, end: hit.end });
+            });
+            const parts = [];
+            let cursor = 0;
+            merged.forEach(hit => {
+                if (hit.start > cursor) parts.push({ text: source.slice(cursor, hit.start), match: false });
+                parts.push({ text: source.slice(hit.start, hit.end), match: true });
+                cursor = hit.end;
+            });
+            if (cursor < source.length) parts.push({ text: source.slice(cursor), match: false });
+            return parts;
+        }
+
+        // Те саме для HTML-опису: обгортає знайдені П.І.Б. у <strong>, не ламаючи розмітку.
+        function boldAuthorNameInHtml(html, names) {
+            const source = String(html || '');
+            if (!source || !Array.isArray(names) || !names.length) return source;
+            const container = document.createElement('div');
+            container.innerHTML = source;
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            const textNodes = [];
+            while (walker.nextNode()) textNodes.push(walker.currentNode);
+            textNodes.forEach(node => {
+                const segments = splitTextByNames(node.nodeValue, names);
+                if (!segments.some(segment => segment.match)) return;
+                const fragment = document.createDocumentFragment();
+                segments.forEach(segment => {
+                    if (!segment.match) {
+                        fragment.appendChild(document.createTextNode(segment.text));
+                    } else {
+                        const strong = document.createElement('strong');
+                        strong.textContent = segment.text;
+                        fragment.appendChild(strong);
+                    }
+                });
+                node.parentNode.replaceChild(fragment, node);
+            });
+            return container.innerHTML;
+        }
+
         // Єдине джерело істини для рядка форми звіту: що йде в колонку
         // «Репозиторій, стаття» (prefix), а що — в «Друковані аркуші» (volumeLines).
         //
@@ -5636,7 +5731,7 @@
                 : enteredCount;
         }
 
-        function htmlDescriptionToDocxParagraphs(html, Paragraph, TextRun, AlignmentType, leadingText) {
+        function htmlDescriptionToDocxParagraphs(html, Paragraph, TextRun, AlignmentType, leadingText, boldNames) {
             const safe = sanitizeRichDescriptionHtml(html || '');
             if (!safe) return [];
             const parsed = new DOMParser().parseFromString(safe, 'text/html');
@@ -5671,7 +5766,17 @@
             }
             function collectRuns(node, inherited, out) {
                 if (node.nodeType === Node.TEXT_NODE) {
-                    if (node.nodeValue) out.push(new TextRun({text: node.nodeValue, ...inherited}));
+                    if (!node.nodeValue) return;
+                    // П.І.Б. поточного НПП виділяємо жирним навіть усередині
+                    // звичайного тексту опису (як у формі-еталоні).
+                    const segments = splitTextByNames(node.nodeValue, boldNames);
+                    segments.forEach(segment => {
+                        out.push(new TextRun({
+                            text: segment.text,
+                            ...inherited,
+                            bold: segment.match ? true : inherited.bold
+                        }));
+                    });
                     return;
                 }
                 if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -7912,6 +8017,8 @@
         // =========================================================================
         function buildSemesterWorksRowsHtml(worksList, user) {
             const categories = getWorkCategories();
+            // Варіанти П.І.Б. поточного НПП — для жирного виділення в описах.
+            const boldNames = authorBoldNameVariants(user);
             let html = '';
 
             categories.forEach(cat => {
@@ -7935,8 +8042,14 @@
                             .join(', ') || '—');
 
                     const formParts = buildWorkFormParts(w, cat, user);
+                    // У колонці обсягу П.І.Б. поточного НПП теж жирним — навіть
+                    // усередині рядка розподілу годин.
                     const sheetsText = formParts.volumeLines
-                        .map(line => line.bold ? `<strong>${escapeCategoryHtml(line.text)}</strong>` : escapeCategoryHtml(line.text))
+                        .map(line => splitTextByNames(line.text, boldNames)
+                            .map(segment => (line.bold || segment.match)
+                                ? `<strong>${escapeCategoryHtml(segment.text)}</strong>`
+                                : escapeCategoryHtml(segment.text))
+                            .join(''))
                         .join('<br/>');
 
                     const repoPrefix = formParts.repoPrefix ? `<strong>${escapeCategoryHtml(formParts.repoPrefix)}</strong>` : '';
@@ -7945,10 +8058,12 @@
                     const descriptionMarkup = cat.mode === 'citations' && Array.isArray(w.citationItems) && w.citationItems.length
                         ? `<ol>${w.citationItems.map(item => `<li>${escapeCategoryHtml(typeof item === 'string' ? item : item.description || '')}</li>`).join('')}</ol>`
                         : (w.descriptionHtml ? sanitizeRichDescriptionHtml(w.descriptionHtml) : escapeCategoryHtml(workPlainDescription(w)).replace(/\n/g, '<br>'));
+                    // П.І.Б. поточного НПП у звіті виділяється жирним (як у формі-еталоні).
+                    const descriptionWithMe = boldAuthorNameInHtml(descriptionMarkup, boldNames);
 
                     html += `
                         <tr>
-                            <td>${repoPrefix}${descriptionMarkup}${doiPart}${urlPart}</td>
+                            <td>${repoPrefix}${descriptionWithMe}${doiPart}${urlPart}</td>
                             <td>${coauthors}</td>
                             <td>${sheetsText}</td>
                             <td style="text-align:center; font-weight:bold;">${formatNum(myHours)}</td>
@@ -8412,6 +8527,8 @@
 
             const buildWorkDocxRows = (worksList) => {
                 const rows = [];
+                // Варіанти П.І.Б. поточного НПП — для жирного виділення в описах.
+                const docxBoldNames = authorBoldNameVariants(m.user);
                 categories.forEach(cat => {
                     const items = worksList.filter(w => w.categoryId === cat.id);
                     if (items.length === 0) return;
@@ -8439,15 +8556,18 @@
                         // Колонка «Друковані аркуші» — з єдиного джерела (див. buildWorkFormParts),
                         // щоб прев'ю й .docx не розходилися.
                         const formParts = buildWorkFormParts(w, cat, m.user);
+                        // П.І.Б. поточного НПП жирним і всередині рядка розподілу годин.
                         const sheetsParas = formParts.volumeLines.map(line => new Paragraph({
                             alignment: AlignmentType.CENTER,
                             spacing: { before: 0, after: 0 },
-                            children: [new TextRun({
-                                text: line.text,
-                                bold: Boolean(line.bold),
-                                size: line.size || 20,
-                                font: 'Times New Roman'
-                            })]
+                            children: splitTextByNames(line.text, docxBoldNames)
+                                .filter(segment => segment.text)
+                                .map(segment => new TextRun({
+                                    text: segment.text,
+                                    bold: Boolean(line.bold) || segment.match,
+                                    size: line.size || 20,
+                                    font: 'Times New Roman'
+                                }))
                         }));
 
                         const repoPrefix = formParts.repoPrefix;
@@ -8456,17 +8576,23 @@
                             descParas = w.citationItems.map((item, idx) => new Paragraph({
                                 alignment: AlignmentType.LEFT,
                                 spacing: { before: 0, after: 0, line: 240 },
-                                children: [new TextRun({ text: `${idx + 1}. `, bold: true, size: 20, font: 'Times New Roman' }), new TextRun({ text: typeof item === 'string' ? item : (item.description || ''), size: 20, font: 'Times New Roman' })]
+                                children: [
+                                    new TextRun({ text: `${idx + 1}. `, bold: true, size: 20, font: 'Times New Roman' }),
+                                    ...splitTextByNames(typeof item === 'string' ? item : (item.description || ''), docxBoldNames)
+                                        .filter(segment => segment.text)
+                                        .map(segment => new TextRun({ text: segment.text, bold: segment.match || false, size: 20, font: 'Times New Roman' }))
+                                ]
                             }));
                         } else if (w.descriptionHtml) {
-                            descParas = htmlDescriptionToDocxParagraphs(w.descriptionHtml, Paragraph, TextRun, AlignmentType, repoPrefix);
+                            descParas = htmlDescriptionToDocxParagraphs(w.descriptionHtml, Paragraph, TextRun, AlignmentType, repoPrefix, docxBoldNames);
                         } else {
+                            const plainSegments = splitTextByNames(w.description || '', docxBoldNames).filter(segment => segment.text);
                             descParas = [new Paragraph({
                                 alignment: AlignmentType.LEFT,
                                 spacing: { before: 0, after: 0 },
                                 children: [
                                     ...(repoPrefix ? [new TextRun({ text: repoPrefix, bold: true, size: 20, font: 'Times New Roman' })] : []),
-                                    new TextRun({ text: w.description || '', size: 20, font: 'Times New Roman' })
+                                    ...plainSegments.map(segment => new TextRun({ text: segment.text, bold: segment.match || false, size: 20, font: 'Times New Roman' }))
                                 ]
                             })];
                         }
