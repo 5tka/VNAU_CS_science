@@ -3068,6 +3068,12 @@
                 monthNotes: plan.monthNotes ? { ...plan.monthNotes } : {},
                 tabel: plan.tabel ? { ...plan.tabel } : {}
             };
+            // Ставка й наукова норма — семестрові величини, тому зберігаються разом
+            // із семестром (без них план після збереження втрачав би ставку).
+            const rate = Number(plan.rate);
+            if (isFinite(rate) && rate > 0) semesterOnly.rate = rate;
+            const sciYear = Number(plan.sciYear);
+            if (isFinite(sciYear) && sciYear > 0) semesterOnly.sciYear = sciYear;
             if (plan.sciSemManual === true) {
                 semesterOnly.sciSem = round2(plan.sciSem);
                 semesterOnly.sciSemManual = true;
@@ -5171,21 +5177,25 @@
             // Табель ведеться у форматі «години,хвилини», тому сума — через хвилини.
             const tabelSumS2 = sumTabelMonths(plan.s2.tabel, plan.s2.activeMonths);
             const tabelSumS1 = sumTabelMonths(plan.s1.tabel, plan.s1.activeMonths);
+            // Ставка й норма науки — семестрові; прив'язуємось до номера семестру,
+            // а не до назви слота (у навчально-річному звіті s2 — це І семестр).
+            const semesterOneSlot = Number(periods[0].semesterNo) === 1 ? 's2' : 's1';
+            const semesterTwoSlot = semesterOneSlot === 's2' ? 's1' : 's2';
+            const semesterPlanArgs = {
+                rateSem1: Number(plan[semesterOneSlot].rate),
+                rateSem2: Number(plan[semesterTwoSlot].rate),
+                sciYearSem1: Number(plan[semesterOneSlot].sciYear),
+                sciYearSem2: Number(plan[semesterTwoSlot].sciYear)
+            };
             const split2 = computeScienceSplit({
                 position: plan.s2.position || plan.position,
-                rateSem1: Number(plan.s1.rate),
-                rateSem2: Number(plan.s2.rate),
-                sciYearSem1: Number(plan.s1.sciYear),
-                sciYearSem2: Number(plan.s2.sciYear),
+                ...semesterPlanArgs,
                 teachS1: plan.s2.teachS1,
                 teachS2: plan.s2.teachS2
             });
             const split1 = computeScienceSplit({
                 position: plan.s1.position || plan.position,
-                rateSem1: Number(plan.s1.rate),
-                rateSem2: Number(plan.s2.rate),
-                sciYearSem1: Number(plan.s1.sciYear),
-                sciYearSem2: Number(plan.s2.sciYear),
+                ...semesterPlanArgs,
                 teachS1: plan.s1.teachS1,
                 teachS2: plan.s1.teachS2
             });
@@ -7252,11 +7262,15 @@
                     box.textContent = `⚠ Неможливо перевірити науковий план для ${item.period.title}: заповніть річні показники.`;
                     return;
                 }
-                // Норма семестру береться з поля «Наук. навант. (план рік)» цієї картки:
-                // у кожного семестру своя норма (767 при 1,5 ставки, 511 при 1,0).
+                // Норма семестру береться з поля «Наук. навант. (план рік)» тієї
+                // картки, яка відповідає номеру семестру (у навчально-річному
+                // звіті s2 — це І семестр, у календарному — ІІ).
+                const slotForOne = planSlotForSemester(1, periods);
+                const slotForTwo = planSlotForSemester(2, periods);
+                const normOf = (prefix) => Number(document.getElementById(`plan-${prefix}-sci-year`).value || 0);
                 const split = computeScienceSplit({
-                    sciYearSem1: sciY2,
-                    sciYearSem2: sciY1,
+                    sciYearSem1: normOf(slotForOne),
+                    sciYearSem2: normOf(slotForTwo),
                     teachS1: sem1,
                     teachS2: sem2
                 });
@@ -7362,15 +7376,25 @@
             setPlanDraftStatus(false);
         }
 
+        // Який слот форми відповідає семестру з номером n. У календарному звіті
+        // перший слот — ІІ семестр, у навчально-річному — І, тому прив'язуватись
+        // до назв «s1/s2» не можна.
+        function planSlotForSemester(semesterNo, periods) {
+            const list = periods || getSelectedReportPeriods();
+            return Number(list[0].semesterNo) === Number(semesterNo) ? 's2' : 's1';
+        }
+
         function syncSameAcademicYearPlanFields(changedPrefix) {
             const periods = getSelectedReportPeriods();
             if (!periods || periods.length !== 2 || periods[0].academicYearStart !== periods[1].academicYearStart) return;
             const activeId = document.activeElement?.id || '';
-            const activeMatch = activeId.match(/^plan-(s2|s1)-(teach-year|teach-s1|teach-s2|sci-year)$/);
+            // Синхронізуємо лише навчальне навантаження: воно річне й однакове в
+            // обох картках. Ставка й наукова норма — семестрові, їх не чіпаємо.
+            const activeMatch = activeId.match(/^plan-(s2|s1)-(teach-year|teach-s1|teach-s2)$/);
             if (!changedPrefix && !activeMatch) return;
             const sourcePrefix = changedPrefix || activeMatch[1];
             const targetPrefix = sourcePrefix === 's2' ? 's1' : 's2';
-            ['teach-year', 'teach-s1', 'teach-s2', 'sci-year'].forEach(suffix => {
+            ['teach-year', 'teach-s1', 'teach-s2'].forEach(suffix => {
                 const source = document.getElementById(`plan-${sourcePrefix}-${suffix}`);
                 const target = document.getElementById(`plan-${targetPrefix}-${suffix}`);
                 if (source && target) target.value = source.value;
@@ -7413,10 +7437,10 @@
                 const teachingS2 = Number(document.getElementById(`plan-${prefix}-teach-s2`).value || 0);
                 const split = computeScienceSplit({
                     position: posKey,
-                    rateSem1: rateS1 > 0 ? rateS1 : undefined,
-                    rateSem2: rateS2 > 0 ? rateS2 : undefined,
-                    sciYearSem1: yearS1,
-                    sciYearSem2: yearS2,
+                    rateSem1: Number(document.getElementById(`plan-${planSlotForSemester(1, periods)}-rate`).value || 0) || undefined,
+                    rateSem2: Number(document.getElementById(`plan-${planSlotForSemester(2, periods)}-rate`).value || 0) || undefined,
+                    sciYearSem1: Number(document.getElementById(`plan-${planSlotForSemester(1, periods)}-sci-year`).value || 0),
+                    sciYearSem2: Number(document.getElementById(`plan-${planSlotForSemester(2, periods)}-sci-year`).value || 0),
                     teachS1: teachingS1,
                     teachS2: teachingS2
                 });
@@ -7478,13 +7502,18 @@
             plan.s1.tabel = {};
             ALL_MONTHS.forEach(month => { plan.s1.tabel[month.key] = Number(tempTabelValues[`s1_${month.key}`] || 0); });
 
-            // Наукове навантаження семестру є похідним від річної норми посади та
+            // Наукове навантаження семестру є похідним від норми цього семестру та
             // частки семестру. Ручне значення зберігаємо лише тоді, коли воно
             // реально відрізняється від автоматичного (sciSemManual).
+            const slotForOne = planSlotForSemester(1, periods);
+            const slotForTwo = planSlotForSemester(2, periods);
             [['s2', periods[0]], ['s1', periods[1]]].forEach(([slot, period]) => {
                 const split = computeScienceSplit({
                     position: plan.position,
-                    sciYear: plan[slot].sciYear,
+                    rateSem1: Number(plan[slotForOne].rate),
+                    rateSem2: Number(plan[slotForTwo].rate),
+                    sciYearSem1: Number(plan[slotForOne].sciYear),
+                    sciYearSem2: Number(plan[slotForTwo].sciYear),
                     teachS1: plan[slot].teachS1,
                     teachS2: plan[slot].teachS2
                 });
@@ -7577,11 +7606,13 @@
             const { user, year, plan, periods } = snapshot;
 
             if (periods[0].academicYearStart === periods[1].academicYearStart) {
-                const sharedFields = ['teachYear', 'teachS1', 'teachS2', 'sciYear'];
+                // Річним є лише навчальне навантаження. Ставка й норма науки —
+                // семестрові, тому в них розбіжність нормальна.
+                const sharedFields = ['teachYear', 'teachS1', 'teachS2'];
                 const mismatch = sharedFields.some(field => Math.abs(Number(plan.s2[field] || 0) - Number(plan.s1[field] || 0)) > 0.01);
                 if (mismatch) {
                     persistPlanningDraftNow();
-                    showToast('У межах одного навчального року річні показники І та ІІ семестрів мають збігатися. Змініть один із річних показників — інша панель синхронізується автоматично.', 'error');
+                    showToast('У межах одного навчального року навчальне навантаження І та ІІ семестрів має збігатися. Змініть один із показників — інша панель синхронізується автоматично.', 'error');
                     return;
                 }
             }
