@@ -154,14 +154,15 @@
         }
         .cat-chip-inactive { background: #e2e8f0; color: #64748b; }
         .cat-chip-doi { background: #e0f2fe; color: #0369a1; }
-        /* Підрозділи «Мого звіту» */
+        /* Підрозділи «Мого звіту» — смуга під шапкою, поза сіткою контенту */
         .sidebar-nav-group { padding: 14px 10px 6px; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; }
         .my-report-subnav {
             display: flex; flex-wrap: wrap; gap: 4px;
-            padding: 5px; border-radius: 14px;
-            background: #fff; border: 1px solid #e6eae7;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
-            position: sticky; top: 8px; z-index: 20;
+            padding: 7px 28px;
+            background: rgba(255, 255, 255, .96);
+            border-bottom: 1px solid #e7ecef;
+            backdrop-filter: blur(6px);
+            position: sticky; top: 0; z-index: 30;
         }
         /* Власний display перекриває утиліту .hidden, тому глушимо явно. */
         .my-report-subnav.hidden { display: none; }
@@ -180,7 +181,7 @@
         }
         .my-report-tab.is-active .my-report-tab-count { background: #dcfce7; color: #166534; }
         @media (max-width: 640px) {
-            .my-report-subnav { overflow-x: auto; flex-wrap: nowrap; }
+            .my-report-subnav { padding: 6px 12px; overflow-x: auto; flex-wrap: nowrap; }
             .my-report-tab { flex: none; }
         }
         .period-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-left: 13px; border-left: 1px solid #e8edf0; }        .period-filter-label { color: #94a3b8; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-right: 3px; }
@@ -484,30 +485,36 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 min-w-0">
+                    <button type="button" id="verification-reopen-btn" onclick="toggleVerificationPanel()" class="hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition" title="Показати контроль показників">
+                        <i data-lucide="panel-right-open" class="w-4 h-4"></i><span>Показники</span>
+                        <span id="verification-reopen-badge" class="hidden rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">0</span>
+                    </button>
                     <div class="active-profile-chip"><span class="active-profile-dot"></span><span id="active-profile-name">Профіль не обрано</span></div>
                     <button type="button" id="my-profile-edit-btn" onclick="openMyProfileModal()" class="hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition" title="Редагувати вибраний профіль">
                         <i data-lucide="user-round-pen" class="w-4 h-4"></i><span>Мій профіль</span>
                     </button>
                 </div>
             </div>
-    <main class="main-content space-y-6">
 
-        <!-- Підрозділи розділу «Мій звіт» -->
-        <nav id="my-report-subnav" class="my-report-subnav" aria-label="Підрозділи звіту">
-            <button type="button" data-subtab="team" onclick="switchTab('team')" class="my-report-tab is-active">
-                <i data-lucide="users" class="w-3.5 h-3.5"></i><span>Огляд</span>
-            </button>
-            <button type="button" data-subtab="works" onclick="switchTab('works')" class="my-report-tab">
-                <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i><span>Мої роботи</span>
-                <span id="badge-works-count" class="my-report-tab-count">0</span>
-            </button>
-            <button type="button" data-subtab="planning" onclick="switchTab('planning')" class="my-report-tab">
-                <i data-lucide="calculator" class="w-3.5 h-3.5"></i><span>План і табель</span>
-            </button>
-            <button type="button" data-subtab="preview" onclick="switchTab('preview')" class="my-report-tab">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>Форма звіту</span>
-            </button>
-        </nav>
+            <!-- Підрозділи розділу «Мій звіт»: поза .main-content, щоб не зсувалися
+                 при перемиканні двоколонкового режиму з панеллю показників. -->
+            <nav id="my-report-subnav" class="my-report-subnav" aria-label="Підрозділи звіту">
+                <button type="button" data-subtab="team" onclick="switchTab('team')" class="my-report-tab is-active">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i><span>Огляд</span>
+                </button>
+                <button type="button" data-subtab="works" onclick="switchTab('works')" class="my-report-tab">
+                    <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i><span>Мої роботи</span>
+                    <span id="badge-works-count" class="my-report-tab-count">0</span>
+                </button>
+                <button type="button" data-subtab="planning" onclick="switchTab('planning')" class="my-report-tab">
+                    <i data-lucide="calculator" class="w-3.5 h-3.5"></i><span>План і табель</span>
+                </button>
+                <button type="button" data-subtab="preview" onclick="switchTab('preview')" class="my-report-tab">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>Форма звіту</span>
+                </button>
+            </nav>
+
+    <main class="main-content space-y-6">
 
         <!-- TEAM OVERVIEW: staff cards across the central workspace -->
         <section id="tab-team" class="tab-content space-y-5">
@@ -734,9 +741,14 @@
                         <p class="verification-subtitle">План · Факт · Табель</p>
                     </div>
                 </div>
-                <span id="verification-overall-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-                    Перевірка виконана
-                </span>
+                <div class="flex items-center gap-1.5">
+                    <span id="verification-overall-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                        Перевірка виконана
+                    </span>
+                    <button type="button" onclick="toggleVerificationPanel()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" title="Згорнути панель — звільнить місце для роботи" aria-label="Згорнути контроль показників">
+                        <i data-lucide="panel-right-close" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
             <div id="verification-checks-grid">
                 <!-- Populated dynamically via JS -->
@@ -3172,6 +3184,50 @@
             switchTab(MY_REPORT_TABS.includes(lastMyReportTab) ? lastMyReportTab : 'team');
         }
 
+        // Панель «Контроль показників» можна згорнути — тоді центральна частина
+        // займає всю ширину. Стан запам'ятовується в цьому браузері.
+        const VERIFICATION_COLLAPSED_KEY = 'vnau_verification_collapsed_v1';
+        let verificationPanelCollapsed = safeStorageGet(VERIFICATION_COLLAPSED_KEY, '') === '1';
+        let verificationCounts = { errors: 0, warns: 0 };
+
+        function toggleVerificationPanel() {
+            verificationPanelCollapsed = !verificationPanelCollapsed;
+            safeStorageSet(VERIFICATION_COLLAPSED_KEY, verificationPanelCollapsed ? '1' : '0');
+            applyVerificationLayout();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // Єдине місце, яке вирішує, чи показувати панель і яку ширину має контент.
+        function applyVerificationLayout() {
+            const showOverview = ['works', 'planning'].includes(activeTab);
+            const showPanel = showOverview && !verificationPanelCollapsed;
+            const mainContent = document.querySelector('.main-content');
+            const section = document.getElementById('verification-panel');
+            if (mainContent) mainContent.classList.toggle('with-verification-sidebar', showPanel);
+            if (section) section.classList.toggle('hidden', !showPanel);
+
+            const reopen = document.getElementById('verification-reopen-btn');
+            if (!reopen) return;
+            const showReopen = showOverview && verificationPanelCollapsed;
+            reopen.classList.toggle('hidden', !showReopen);
+            const total = (verificationCounts.errors || 0) + (verificationCounts.warns || 0);
+            const badge = document.getElementById('verification-reopen-badge');
+            if (badge) {
+                badge.textContent = String(total);
+                badge.classList.toggle('hidden', total === 0);
+            }
+            const hasErrors = (verificationCounts.errors || 0) > 0;
+            const hasWarns = total > 0;
+            reopen.className = 'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition ' +
+                (hasErrors
+                    ? 'border-red-200 bg-red-50 text-red-800 hover:bg-red-100'
+                    : (hasWarns
+                        ? 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'));
+            if (!showReopen) reopen.classList.add('hidden');
+            reopen.title = hasWarns ? `Показати контроль показників (${total})` : 'Показати контроль показників';
+        }
+
         const TAB_TITLES = {
             team: ['Команда НПП', 'Огляд наукового навантаження всіх профілів'],
             'department-report': ['Кафедра', 'Зведені показники наукової діяльності кафедри'],
@@ -3253,12 +3309,9 @@
                 if (subEl) subEl.textContent = `${title[1]} · ${getReportPeriodCaption()}`;
 
                 const showOverview = ['works', 'planning'].includes(tabId);
-                const mainContent = document.querySelector('.main-content');
                 const kpiSection = document.getElementById('overview-kpi-section');
-                const verificationSection = document.getElementById('verification-panel');
-                if (mainContent) mainContent.classList.toggle('with-verification-sidebar', showOverview);
                 if (kpiSection) kpiSection.classList.toggle('hidden', !showOverview);
-                if (verificationSection) verificationSection.classList.toggle('hidden', !showOverview);
+                applyVerificationLayout();
 
                 if (tabId === 'team') renderTeamBoard();
                 if (tabId === 'department-report') renderDepartmentReport();
@@ -4924,6 +4977,7 @@
 
             const errorCount = checks.filter(c => c.status === 'error').length;
             const warnCount = checks.filter(c => c.status === 'warn').length;
+            verificationCounts = { errors: errorCount, warns: warnCount };
             const overallBadge = document.getElementById('verification-overall-badge');
             const headerIcon = document.getElementById('verification-header-icon');
 
@@ -4979,6 +5033,7 @@
                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
                        <span class="text-[11px] font-semibold text-emerald-900">Показники узгоджено</span>
                    </div>` + passedBlock;
+            applyVerificationLayout();
             if (window.lucide) lucide.createIcons();
         }
 
