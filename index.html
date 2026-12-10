@@ -4,37 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ВНАУ Наука — Автоматизація звіту про наукове навантаження НПП</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Зібраний Tailwind CSS замість CDN-компілятора в браузері.
+         Перегенерувати після зміни класів: _build\build-css.ps1 -->
+    <link rel="stylesheet" href="styles.css">
     <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- DOCX library for real Word file generation -->
-    <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        vnau: {
-                            50: '#f0fdf4',
-                            100: '#dcfce7',
-                            600: '#16a34a',
-                            700: '#15803d',
-                            800: '#166534',
-                            900: '#14532d',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <!-- Бібліотека docx (~800 КБ) більше не блокує старт: вона підвантажується
+         лише в момент експорту в Word (див. loadDocxLibrary). -->
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; font-variant-numeric: tabular-nums; }
+        /* Помітний фокус для клавіатури (доступність) */
+        :focus-visible { outline: 2px solid #15803d; outline-offset: 2px; border-radius: 6px; }
+        .tab-content:focus-visible { outline: none; }
         /* Official document preview styling */
         .doc-preview-page {
             font-family: "Times New Roman", Times, serif;
@@ -153,8 +138,52 @@
         #verification-checks-grid { display: grid; grid-template-columns: 1fr; gap: 9px; padding-top: 12px; }
         #verification-checks-grid .verification-check-card { padding: 11px 12px; border-radius: 12px; }
         #verification-checks-grid .verification-check-card p { line-height: 1.45; }
-        .period-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-left: 13px; border-left: 1px solid #e8edf0; }
-        .period-filter-label { color: #94a3b8; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-right: 3px; }
+        /* Таблиця довідника видів робіт */
+        .cat-table { width: 100%; border-collapse: collapse; }
+        .cat-table thead th {
+            position: sticky; top: 0; z-index: 1; background: #f8fafc;
+            padding: 8px 14px; text-align: left;
+            font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+            color: #64748b; border-bottom: 1px solid #e2e8f0;
+        }
+        .cat-table tbody td { padding: 9px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+        .cat-table tbody tr:hover { background: #f8fafc; }
+        .cat-chip {
+            display: inline-block; padding: 1px 6px; border-radius: 6px;
+            font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+        }
+        .cat-chip-inactive { background: #e2e8f0; color: #64748b; }
+        .cat-chip-doi { background: #e0f2fe; color: #0369a1; }
+        /* Підрозділи «Мого звіту» */
+        .sidebar-nav-group { padding: 14px 10px 6px; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #94a3b8; }
+        .my-report-subnav {
+            display: flex; flex-wrap: wrap; gap: 4px;
+            padding: 5px; border-radius: 14px;
+            background: #fff; border: 1px solid #e6eae7;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+            position: sticky; top: 8px; z-index: 20;
+        }
+        /* Власний display перекриває утиліту .hidden, тому глушимо явно. */
+        .my-report-subnav.hidden { display: none; }
+        .my-report-tab {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 12px; border-radius: 10px;
+            font-size: 12px; font-weight: 600; color: #64748b;
+            transition: background .15s, color .15s; white-space: nowrap;
+        }
+        .my-report-tab:hover { background: #f1f5f3; color: #1e293b; }
+        .my-report-tab.is-active { background: #ecfdf3; color: #166534; }
+        .my-report-tab-count {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+            background: #e2e8f0; color: #475569; font-size: 10px; font-weight: 700;
+        }
+        .my-report-tab.is-active .my-report-tab-count { background: #dcfce7; color: #166534; }
+        @media (max-width: 640px) {
+            .my-report-subnav { overflow-x: auto; flex-wrap: nowrap; }
+            .my-report-tab { flex: none; }
+        }
+        .period-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-left: 13px; border-left: 1px solid #e8edf0; }        .period-filter-label { color: #94a3b8; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-right: 3px; }
         .sem-pill { border-radius: 8px; padding: 7px 10px; font-size: 11px; }
         .plan-draft-status { display: inline-flex; align-items: center; gap: 6px; color: #a16207; font-size: 11px; font-weight: 600; }
         .plan-draft-status.is-saved { color: #15803d; }
@@ -404,28 +433,21 @@
             </div>
 
             <nav class="sidebar-nav" aria-label="Основна навігація">
-                <button onclick="switchTab('team')" id="tab-btn-team" class="sidebar-nav-btn is-active">
-                    <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Команда НПП</span>
+                <div class="sidebar-nav-group">Робота</div>
+                <button onclick="openMyReport()" id="nav-btn-my-report" class="sidebar-nav-btn is-active">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Мій звіт</span>
                     <span id="badge-users-count" class="nav-count">0</span>
                 </button>
-                <button onclick="switchTab('department-report')" id="tab-btn-department-report" class="sidebar-nav-btn">
-                    <i data-lucide="chart-no-axes-combined" class="w-4 h-4"></i><span>Кафедральний звіт</span>
+                <button onclick="switchTab('department-report')" id="nav-btn-department-report" class="sidebar-nav-btn">
+                    <i data-lucide="chart-no-axes-combined" class="w-4 h-4"></i><span>Кафедра</span>
                 </button>
-                <button onclick="switchTab('works')" id="tab-btn-works" class="sidebar-nav-btn">
-                    <i data-lucide="book-open-check" class="w-4 h-4"></i><span>Наукові роботи</span>
-                    <span id="badge-works-count" class="nav-count">0</span>
-                </button>
-                <button onclick="switchTab('planning')" id="tab-btn-planning" class="sidebar-nav-btn">
-                    <i data-lucide="calculator" class="w-4 h-4"></i><span>План і табель</span>
-                </button>
-                <button onclick="switchTab('categories')" id="tab-btn-categories" class="sidebar-nav-btn">
+
+                <div class="sidebar-nav-group">Довідники</div>
+                <button onclick="switchTab('categories')" id="nav-btn-categories" class="sidebar-nav-btn">
                     <i data-lucide="list-checks" class="w-4 h-4"></i><span>Види робіт</span>
                 </button>
-                <button onclick="switchTab('preview')" id="tab-btn-preview" class="sidebar-nav-btn">
-                    <i data-lucide="file-text" class="w-4 h-4"></i><span>Перегляд звіту</span>
-                </button>
-                <button onclick="switchTab('settings')" id="tab-btn-settings" class="sidebar-nav-btn">
-                    <i data-lucide="settings-2" class="w-4 h-4"></i><span>Підписанти</span>
+                <button onclick="switchTab('settings')" id="nav-btn-settings" class="sidebar-nav-btn">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i><span>Налаштування</span>
                 </button>
             </nav>
 
@@ -469,6 +491,23 @@
                 </div>
             </div>
     <main class="main-content space-y-6">
+
+        <!-- Підрозділи розділу «Мій звіт» -->
+        <nav id="my-report-subnav" class="my-report-subnav" aria-label="Підрозділи звіту">
+            <button type="button" data-subtab="team" onclick="switchTab('team')" class="my-report-tab is-active">
+                <i data-lucide="users" class="w-3.5 h-3.5"></i><span>Огляд</span>
+            </button>
+            <button type="button" data-subtab="works" onclick="switchTab('works')" class="my-report-tab">
+                <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i><span>Мої роботи</span>
+                <span id="badge-works-count" class="my-report-tab-count">0</span>
+            </button>
+            <button type="button" data-subtab="planning" onclick="switchTab('planning')" class="my-report-tab">
+                <i data-lucide="calculator" class="w-3.5 h-3.5"></i><span>План і табель</span>
+            </button>
+            <button type="button" data-subtab="preview" onclick="switchTab('preview')" class="my-report-tab">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>Форма звіту</span>
+            </button>
+        </nav>
 
         <!-- TEAM OVERVIEW: staff cards across the central workspace -->
         <section id="tab-team" class="tab-content space-y-5">
@@ -769,14 +808,13 @@
                         <div class="px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800" id="plan-user-title">—</div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Посада (норма на 1,0 ст.)</label>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Посада</label>
                         <select id="plan-position" onchange="recalcPlanningPreview(true)" class="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-vnau-600 focus:outline-none">
                             <option value="професор">Професор — 542 год.</option>
                             <option value="доцент">Доцент — 511 год.</option>
                             <option value="старший викладач">Старший викладач — 480 год.</option>
                             <option value="асистент">Асистент — 464 год.</option>
                         </select>
-                        <span class="text-[11px] text-vnau-700 mt-0.5 block" id="plan-pos-norm-hint">Базова норма: 511 год./рік</span>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Кількість ставок</label>
@@ -839,10 +877,9 @@
                         <!-- Flexible Month Selector & Timesheet S2 -->
                         <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-slate-700">Місяці півріччя (табель):</span>
-                                <span class="text-xs font-bold text-blue-700">Разом: <span id="plan-s2-tabel-sum">0</span></span>
+                                <span class="text-xs font-semibold text-slate-700">Табель по місяцях <span class="font-normal text-slate-400">(ГГ,ХХ)</span></span>
+                                <span class="text-xs font-bold text-blue-700">Разом: <span id="plan-s2-tabel-sum">0,00</span></span>
                             </div>
-                            <p class="text-[11px] text-slate-500">Формат <strong>ГГ,ХХ</strong>: 13,21 означає 13 год 21 хв (а не 13,21 год). Під полем показується десятковий еквівалент.</p>
                             <div id="s2-month-pills" class="flex flex-wrap gap-1.5">
                                 <!-- Interactive month toggle chips -->
                             </div>
@@ -903,10 +940,9 @@
                         <!-- Flexible Month Selector & Timesheet S1 -->
                         <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-slate-700">Місяці півріччя (табель):</span>
-                                <span class="text-xs font-bold text-amber-700">Разом: <span id="plan-s1-tabel-sum">0</span></span>
+                                <span class="text-xs font-semibold text-slate-700">Табель по місяцях <span class="font-normal text-slate-400">(ГГ,ХХ)</span></span>
+                                <span class="text-xs font-bold text-amber-700">Разом: <span id="plan-s1-tabel-sum">0,00</span></span>
                             </div>
-                            <p class="text-[11px] text-slate-500">Формат <strong>ГГ,ХХ</strong>: 13,21 означає 13 год 21 хв (а не 13,21 год). Під полем показується десятковий еквівалент.</p>
                             <div id="s1-month-pills" class="flex flex-wrap gap-1.5">
                                 <!-- Interactive month toggle chips -->
                             </div>
@@ -924,29 +960,22 @@
 
         <!-- TAB 2.5: CENTRAL WORK CATEGORIES DIRECTORY (READ ONLY IN APP) -->
         <section id="tab-categories" class="tab-content hidden space-y-6">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div class="flex items-start gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-vnau-100 text-vnau-800 flex items-center justify-center shrink-0">
-                            <i data-lucide="book-lock" class="w-5 h-5"></i>
-                        </div>
-                        <div class="space-y-1">
-                            <h2 class="text-base font-bold text-slate-900">Централізований довідник видів наукових робіт</h2>
-                            <p class="text-sm text-slate-600">Довідник спільний для всіх викладачів. Додавати нові позиції, змінювати норми годин і деактивувати застарілі види робіт може лише призначений адміністратор через окрему адміністративну сторінку.</p>
-                            <p class="text-xs text-slate-500">Зміни зберігаються у спільній базі та стають доступними викладачам під час наступного оновлення даних. Звичайні користувачі можуть переглядати довідник, але не редагувати його.</p>
-                        </div>
-                    </div>
-
-                </div>
-
-            </div>
-
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200">
-                    <h3 class="text-base font-bold text-slate-900">Активний довідник видів наукових робіт (<span id="cat-total-count">0</span>)</h3>
-                    <p class="text-xs text-slate-500">Перелік, норми та спосіб розрахунку завантажуються зі спільної таблиці</p>
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Довідник видів наукових робіт (<span id="cat-total-count">0</span>)</h3>
+                        <p class="text-xs text-slate-500">Норми й спосіб розрахунку — зі спільної таблиці. Клік на заголовок стовпця сортує.</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        <span>Редагує лише адміністратор</span>
+                        <a id="categories-sheet-link" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1 font-semibold text-vnau-700 hover:text-vnau-800 hover:underline">
+                            <i data-lucide="external-link" class="w-3 h-3"></i>Відкрити таблицю
+                        </a>
+                        <span id="categories-sheet-link-note" class="hidden text-slate-400">Таблицю не підключено</span>
+                    </div>
                 </div>
-                <div id="categories-list-container" class="divide-y divide-slate-100 max-h-[650px] overflow-y-auto">
+                <div id="categories-list-container" class="max-h-[650px] overflow-y-auto">
                     <!-- Rendered via JS -->
                 </div>
             </div>
@@ -1071,7 +1100,7 @@
 
 
     <!-- MODAL: ADD / EDIT SCIENTIFIC WORK -->
-    <div id="work-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="work-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
             <!-- Modal Header -->
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -1298,7 +1327,7 @@
                             </div>
                         </div>
                         <div id="work-verify-checks" class="space-y-1.5"></div>
-                        <p id="work-verify-message" class="text-xs text-slate-600">Загальний обсяг і розподіл між авторами мають збігатися як за одиницями виміру, так і за годинами.</p>
+                        <p id="work-verify-message" class="text-xs text-slate-600">Заповніть обсяг і норму — години розподіляться між авторами автоматично.</p>
                     </div>
                 </div>
             </div>
@@ -1318,7 +1347,7 @@
     </div>
 
     <!-- MODAL: ADD / EDIT USER PROFILE -->
-    <div id="user-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="user-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <h3 id="user-modal-title" class="text-base font-bold text-slate-900">Додати профіль викладача (НПП)</h3>
@@ -1365,7 +1394,7 @@
     </div>
 
     <!-- MODAL: MANAGE REPORT YEARS & PERIODS (ADD / EDIT / DELETE) -->
-    <div id="periods-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="periods-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                 <div>
@@ -3135,14 +3164,22 @@
         // =========================================================================
         // 5. NAVIGATION & UI REFRESH
         // =========================================================================
+        // Розділ «Мій звіт» об'єднує чотири підрозділи: огляд, роботи, план і форму.
+        const MY_REPORT_TABS = ['team', 'works', 'planning', 'preview'];
+        let lastMyReportTab = 'team';
+
+        function openMyReport() {
+            switchTab(MY_REPORT_TABS.includes(lastMyReportTab) ? lastMyReportTab : 'team');
+        }
+
         const TAB_TITLES = {
             team: ['Команда НПП', 'Огляд наукового навантаження всіх профілів'],
-            'department-report': ['Кафедральний звіт', 'Зведені показники наукової діяльності кафедри'],
-            works: ['Наукові роботи', 'Реєстр публікацій та інших наукових результатів'],
+            'department-report': ['Кафедра', 'Зведені показники наукової діяльності кафедри'],
+            works: ['Мої роботи', 'Реєстр публікацій та інших наукових результатів'],
             planning: ['План і табель', 'Планові показники та фактичне навантаження'],
-            categories: ['Види наукових робіт', 'Довідник нормативів і способів розрахунку'],
-            preview: ['Попередній перегляд', 'Форма звіту для експорту у Word'],
-            settings: ['Підписанти', 'Реквізити кафедри та підписи']
+            categories: ['Види робіт', 'Нормативи та способи розрахунку'],
+            preview: ['Форма звіту', 'Офіційна форма для експорту у Word'],
+            settings: ['Налаштування', 'Підписанти звіту та реквізити кафедри']
         };
 
         function toggleMobileSidebar() {
@@ -3197,8 +3234,17 @@
                 if (targetTab) targetTab.classList.remove('hidden');
 
                 document.querySelectorAll('.sidebar-nav-btn').forEach(btn => btn.classList.remove('is-active'));
-                const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+                const isSubTab = MY_REPORT_TABS.includes(tabId);
+                if (isSubTab) lastMyReportTab = tabId;
+                const activeBtn = document.getElementById(`nav-btn-${isSubTab ? 'my-report' : tabId}`);
                 if (activeBtn) activeBtn.classList.add('is-active');
+
+                // Показуємо смугу підрозділів лише для «Мого звіту».
+                const subnav = document.getElementById('my-report-subnav');
+                if (subnav) subnav.classList.toggle('hidden', !isSubTab);
+                document.querySelectorAll('#my-report-subnav .my-report-tab').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.dataset.subtab === tabId);
+                });
 
                 const title = TAB_TITLES[tabId] || ['Науковий звіт', ''];
                 const titleEl = document.getElementById('page-title');
@@ -4882,38 +4928,57 @@
             const headerIcon = document.getElementById('verification-header-icon');
 
             if (errorCount > 0) {
-                overallBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800';
-                overallBadge.textContent = `Помилок: ${errorCount} · попереджень: ${warnCount}`;
+                overallBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-100 text-red-800';
+                overallBadge.textContent = `Помилок: ${errorCount}`;
                 headerIcon.className = 'w-5 h-5 text-red-600';
             } else if (warnCount > 0) {
-                overallBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
-                overallBadge.textContent = `Потрібна увага: ${warnCount}`;
+                overallBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+                overallBadge.textContent = `Попереджень: ${warnCount}`;
                 headerIcon.className = 'w-5 h-5 text-amber-600';
             } else {
-                overallBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
-                overallBadge.textContent = 'Усі показники узгоджено ✓';
+                overallBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+                overallBadge.textContent = 'Гаразд';
                 headerIcon.className = 'w-5 h-5 text-vnau-700';
             }
 
-            const grid = document.getElementById('verification-checks-grid');
-            grid.innerHTML = checks.map(c => {
-                const styleMap = {
-                    ok: { bg: 'bg-emerald-50/60 border-emerald-200', dot: 'bg-emerald-500', text: 'text-emerald-900', icon: 'check-circle-2', iconColor: 'text-emerald-600' },
-                    warn: { bg: 'bg-amber-50/70 border-amber-200', dot: 'bg-amber-500', text: 'text-amber-900', icon: 'alert-triangle', iconColor: 'text-amber-600' },
-                    error: { bg: 'bg-red-50/70 border-red-200', dot: 'bg-red-500', text: 'text-red-900', icon: 'x-circle', iconColor: 'text-red-600' }
-                }[c.status] || { bg: 'bg-slate-50 border-slate-200', dot: 'bg-slate-400', text: 'text-slate-900', icon: 'info', iconColor: 'text-slate-500' };
-
+            // Панель показує ЛИШЕ те, що потребує дії. Пройдені перевірки
+            // згортаються, щоб не заважати — деталі доступні за один клік.
+            const styles = {
+                ok: { bg: 'bg-emerald-50/60 border-emerald-200', text: 'text-emerald-900', icon: 'check-circle-2', iconColor: 'text-emerald-600' },
+                warn: { bg: 'bg-amber-50/70 border-amber-200', text: 'text-amber-900', icon: 'alert-triangle', iconColor: 'text-amber-600' },
+                error: { bg: 'bg-red-50/70 border-red-200', text: 'text-red-900', icon: 'x-circle', iconColor: 'text-red-600' }
+            };
+            const renderCheck = c => {
+                const style = styles[c.status] || styles.warn;
+                const tooltip = c.hint ? ` title="${escapeCategoryHtml(c.hint)}"` : '';
                 return `
-                    <div class="verification-check-card p-3 rounded-xl border ${styleMap.bg} flex flex-col justify-between gap-1" data-status="${c.status}">
-                        <div class="flex items-start gap-2">
-                            <i data-lucide="${styleMap.icon}" class="w-4 h-4 ${styleMap.iconColor} shrink-0 mt-0.5"></i>
-                            <span class="text-xs font-bold ${styleMap.text}">${c.title}</span>
+                    <div class="verification-check-card rounded-lg border ${style.bg} px-2.5 py-2" data-status="${c.status}"${tooltip}>
+                        <div class="flex items-start gap-1.5">
+                            <i data-lucide="${style.icon}" class="w-3.5 h-3.5 ${style.iconColor} shrink-0 mt-0.5"></i>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-bold ${style.text}">${c.title}</div>
+                                <p class="text-[11px] text-slate-700 mt-0.5 leading-snug">${c.detail}</p>
+                            </div>
                         </div>
-                        <p class="text-xs text-slate-700 pl-6">${c.detail}</p>
-                        <p class="text-[11px] text-slate-600 pl-6">${c.hint}</p>
-                    </div>
-                `;
-            }).join('');
+                    </div>`;
+            };
+
+            const issues = checks.filter(c => c.status !== 'ok');
+            const passed = checks.filter(c => c.status === 'ok');
+            const passedBlock = passed.length
+                ? `<details class="mt-1.5">
+                       <summary class="cursor-pointer select-none text-[11px] font-semibold text-slate-400 hover:text-slate-600">${issues.length ? 'Ще' : 'Усі'} ${passed.length} перевірок пройдено</summary>
+                       <div class="mt-1.5 space-y-1.5">${passed.map(renderCheck).join('')}</div>
+                   </details>`
+                : '';
+
+            const grid = document.getElementById('verification-checks-grid');
+            grid.innerHTML = issues.length
+                ? issues.map(renderCheck).join('') + passedBlock
+                : `<div class="rounded-lg border border-emerald-200 bg-emerald-50/60 px-2.5 py-2 flex items-center gap-1.5">
+                       <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                       <span class="text-[11px] font-semibold text-emerald-900">Показники узгоджено</span>
+                   </div>` + passedBlock;
             if (window.lucide) lucide.createIcons();
         }
 
@@ -6216,16 +6281,18 @@
                 detail: `Розраховано ${formatNum(expectedHours)} год.; розподілено ${formatNum(roundedHours)} год.; ${hoursMatch ? 'збігається' : (hoursDelta > 0 ? `бракує ${formatNum(hoursDelta)} год.` : `надлишок ${formatNum(Math.abs(hoursDelta))} год.`)}`
             });
 
+            // Показуємо лише те, що не пройдено — зелені рядки тільки шумлять.
             const checksContainer = document.getElementById('work-verify-checks');
             if (checksContainer) {
-                checksContainer.innerHTML = checks.map(check => `
-                    <div class="flex items-start gap-2 rounded-lg border ${check.ok ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'} px-2.5 py-2">
-                        <span class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${check.ok ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'}">
-                            <i data-lucide="${check.ok ? 'check' : 'alert-circle'}" class="h-3 w-3"></i>
+                const failedChecks = checks.filter(check => !check.ok);
+                checksContainer.innerHTML = failedChecks.map(check => `
+                    <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-2">
+                        <span class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
+                            <i data-lucide="alert-circle" class="h-3 w-3"></i>
                         </span>
                         <div class="min-w-0">
-                            <div class="text-[11px] font-semibold ${check.ok ? 'text-emerald-900' : 'text-amber-900'}">${check.title}</div>
-                            <div class="text-[11px] ${check.ok ? 'text-emerald-800' : 'text-amber-800'}">${check.detail}</div>
+                            <div class="text-[11px] font-semibold text-amber-900">${check.title}</div>
+                            <div class="text-[11px] text-amber-800">${check.detail}</div>
                         </div>
                     </div>`).join('');
                 if (window.lucide) lucide.createIcons();
@@ -6505,14 +6572,12 @@
                     const mObj = ALL_MONTHS.find(x => x.key === mKey);
                     const val = tempTabelValues[`${semKey}_${mKey}`] ?? 0;
                     const note = tempMonthNotes[semKey][mKey] || '';
-                    const decimalHours = tabelValueToHours(val);
-                    const shown = formatTabelHours(decimalHours);
-                    const decimalHint = decimalHours > 0 ? formatNum(decimalHours) + ' год.' : '';
+                    const shown = formatTabelHours(tabelValueToHours(val));
                     return `
                         <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
                             <div class="flex items-center justify-between mb-1">
                                 <label class="text-[11px] font-semibold text-slate-700">${mObj.name}</label>
-                                <input type="text" value="${note}" oninput="tempMonthNotes['${semKey}']['${mKey}'] = this.value" placeholder="прим. (з 23.02)" class="w-20 text-[10px] px-1 py-0.5 bg-white border border-slate-200 rounded text-slate-500">
+                                <input type="text" value="${note}" oninput="tempMonthNotes['${semKey}']['${mKey}'] = this.value" placeholder="прим." class="w-20 text-[10px] px-1 py-0.5 bg-white border border-slate-200 rounded text-slate-500">
                             </div>
                             <input type="text" inputmode="decimal" maxlength="8" autocomplete="off"
                                 value="${shown}"
@@ -6521,7 +6586,6 @@
                                 oninput="onTabelMonthInput('${semKey}', '${mKey}', this.value, this)"
                                 onblur="formatTabelInputElement(this)"
                                 class="tabel-month-input w-full px-2 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-center">
-                            <div class="tabel-decimal-hint mt-0.5 text-center text-[10px] text-slate-400 h-3">${decimalHint}</div>
                         </div>
                     `;
                 }).join('');
@@ -6548,14 +6612,7 @@
         function onTabelMonthInput(semKey, monthKey, val, inputEl) {
             const parsed = readTabelInputNumber(val);
             if (parsed === null) return; // введення ще не завершене — не смикаємо суму
-            const decimalHours = tabelValueToHours(parsed);
-            tempTabelValues[`${semKey}_${monthKey}`] = hoursToTabelValue(decimalHours);
-            // Показуємо десятковий еквівалент просто під полем, щоб формат
-            // «години,хвилини» не викликав плутанини.
-            if (inputEl) {
-                const hint = inputEl.parentElement?.querySelector('.tabel-decimal-hint');
-                if (hint) hint.textContent = decimalHours > 0 ? `${formatNum(decimalHours)} год.` : '';
-            }
+            tempTabelValues[`${semKey}_${monthKey}`] = hoursToTabelValue(tabelValueToHours(parsed));
             updateTabelSumsPreview();
             schedulePlanningDraftSave();
         }
@@ -6574,8 +6631,6 @@
             input.value = formatTabelHours(decimalHours);
             if (key) {
                 tempTabelValues[key] = hoursToTabelValue(decimalHours);
-                const hint = input.parentElement?.querySelector('.tabel-decimal-hint');
-                if (hint) hint.textContent = decimalHours > 0 ? `${formatNum(decimalHours)} год.` : '';
                 updateTabelSumsPreview();
                 schedulePlanningDraftSave();
             }
@@ -6584,12 +6639,10 @@
         function updateTabelSumsPreview() {
             // Місячні значення — у форматі «години,хвилини», тому сума йде через хвилини.
             const sum2 = round2(tempActiveMonthsS2.reduce((acc, mKey) => acc + tabelValueToHours(tempTabelValues[`s2_${mKey}`]), 0));
-            document.getElementById('plan-s2-tabel-sum').textContent =
-                `${formatTabelHours(sum2)} (${formatNum(sum2)} год.)`;
+            document.getElementById('plan-s2-tabel-sum').textContent = formatTabelHours(sum2);
 
             const sum1 = round2(tempActiveMonthsS1.reduce((acc, mKey) => acc + tabelValueToHours(tempTabelValues[`s1_${mKey}`]), 0));
-            document.getElementById('plan-s1-tabel-sum').textContent =
-                `${formatTabelHours(sum1)} (${formatNum(sum1)} год.)`;
+            document.getElementById('plan-s1-tabel-sum').textContent = formatTabelHours(sum1);
 
             updateLivePlanningVerification();
         }
@@ -6747,7 +6800,7 @@
             const year = appState.selectedYear;
             const periods = getSelectedReportPeriods(year);
             const plan = getOrCreatePlan(user.id, year);
-            document.getElementById('plan-user-title').textContent = `${user.fullName} · ${getReportPeriodCaption()}`;
+            document.getElementById('plan-user-title').textContent = user.shortName || user.fullName;
             document.getElementById('plan-s2-heading').textContent = periods[0].title;
             document.getElementById('plan-s1-heading').textContent = periods[1].title;
             document.getElementById('plan-s2-slot-badge').textContent = `Період 1 · ${periods[0].shortTitle}`;
@@ -6814,7 +6867,6 @@
             const baseNorm = POSITION_NORMS[posKey] || 511;
             const periods = getSelectedReportPeriods();
 
-            document.getElementById('plan-pos-norm-hint').textContent = `Базова норма: ${baseNorm} год./рік на 1,0 ст.`;
             if (updateNormFromPosition) {
                 document.getElementById('plan-total-hours').value = Math.round(1548 * rate);
             }
@@ -7026,9 +7078,54 @@
             }[ch]));
         }
 
+        // Назви способів розрахунку (єдине місце, щоб не розходилися з режимами).
+        const CATEGORY_MODE_NAMES = {
+            sheets: 'Друковані аркуші',
+            citations: 'Кількість посилань',
+            h_index: 'Приріст h-індексу',
+            direct_hours: 'Години вручну',
+            fixed_share: 'Коефіцієнт'
+        };
+
+        // Сортування довідника: за замовчуванням — за алфавітом.
+        let categoriesSort = { key: 'title', dir: 1 };
+
+        function sortCategoriesBy(key) {
+            categoriesSort = categoriesSort.key === key
+                ? { key: key, dir: categoriesSort.dir * -1 }
+                : { key: key, dir: 1 };
+            renderCategoriesTab();
+        }
+
+        function sortedCategories(categories) {
+            const dir = categoriesSort.dir;
+            const modeName = category => CATEGORY_MODE_NAMES[category.mode] || category.mode || '';
+            const items = (categories || []).slice();
+            items.sort((a, b) => {
+                let result;
+                if (categoriesSort.key === 'rate') {
+                    result = Number(a.defaultRate || 0) - Number(b.defaultRate || 0);
+                } else if (categoriesSort.key === 'mode') {
+                    result = modeName(a).localeCompare(modeName(b), 'uk');
+                } else {
+                    result = String(a.shortTitle || '').localeCompare(String(b.shortTitle || ''), 'uk') ||
+                        String(a.title || '').localeCompare(String(b.title || ''), 'uk');
+                }
+                return result * dir;
+            });
+            return items;
+        }
+
+        function categorySortButton(label, key, alignRight) {
+            const active = categoriesSort.key === key;
+            const arrow = active ? (categoriesSort.dir > 0 ? '↑' : '↓') : '↕';
+            return `<button type="button" onclick="sortCategoriesBy('${key}')" class="inline-flex items-center gap-1 ${alignRight ? 'w-full justify-end' : ''} ${active ? 'text-vnau-700' : 'text-slate-500 hover:text-slate-700'}"><span>${label}</span><span class="text-[10px] ${active ? '' : 'text-slate-300'}">${arrow}</span></button>`;
+        }
+
         function renderCategoriesTab() {
             const categories = getWorkCategories();
-            document.getElementById('cat-total-count').textContent = categories.filter(c => c.isActive !== false).length;
+            const activeCount = categories.filter(c => c.isActive !== false).length;
+            document.getElementById('cat-total-count').textContent = activeCount;
             const container = document.getElementById('categories-list-container');
             const link = document.getElementById('categories-sheet-link');
             const linkNote = document.getElementById('categories-sheet-link-note');
@@ -7045,37 +7142,45 @@
                 }
             }
 
-            const modeNames = {
-                sheets: 'За друкованими аркушами',
-                fixed_share: 'Фіксовано на автора',
-                direct_hours: 'Прямий розподіл годин',
-                citations: 'За кількістю одиниць'
-            };
-
             if (!categories.length) {
                 container.innerHTML = '<div class="p-6 text-sm text-slate-500">Довідник ще не завантажено. Підключіть Google Таблицю та виконайте синхронізацію.</div>';
                 return;
             }
 
-            container.innerHTML = categories.map(cat => {
+            const rows = sortedCategories(categories).map(cat => {
                 const inactive = cat.isActive === false;
-                const status = inactive
-                    ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-200 text-slate-600">Неактивний</span>'
-                    : '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700">Активний</span>';
+                const modeName = CATEGORY_MODE_NAMES[cat.mode] || cat.mode || '—';
+                const chips = [
+                    inactive ? '<span class="cat-chip cat-chip-inactive">неактивний</span>' : '',
+                    cat.showDoi ? '<span class="cat-chip cat-chip-doi">DOI</span>' : ''
+                ].join('');
                 return `
-                <div class="p-4 flex items-start justify-between gap-4 ${inactive ? 'bg-slate-50 opacity-70' : 'hover:bg-slate-50'}">
-                    <div class="space-y-1 flex-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-sm font-bold text-slate-900">${escapeCategoryHtml(cat.shortTitle)}</span>
-                            ${status}
-                            <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">${escapeCategoryHtml(modeNames[cat.mode] || cat.mode)}</span>
-                            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700">${escapeCategoryHtml(formatNum(cat.defaultRate))} год. / од.</span>
-                        </div>
-                        <p class="text-xs text-slate-600">${escapeCategoryHtml(cat.title)}</p>
-                        <p class="text-[11px] text-slate-400">${escapeCategoryHtml(cat.unitLabel || '')}${cat.showDoi ? ' · DOI' : ''}</p>
-                    </div>
-                </div>`;
+                    <tr class="${inactive ? 'opacity-60' : ''}">
+                        <td>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[13px] font-semibold text-slate-900">${escapeCategoryHtml(cat.shortTitle)}</span>
+                                ${chips}
+                            </div>
+                            <div class="text-[11px] text-slate-500 leading-snug line-clamp-2 mt-0.5" title="${escapeCategoryHtml(cat.title)}">${escapeCategoryHtml(cat.title)}</div>
+                        </td>
+                        <td class="text-[11px] text-slate-600 whitespace-nowrap">${escapeCategoryHtml(modeName)}</td>
+                        <td class="text-right whitespace-nowrap"><span class="text-[13px] font-bold text-slate-900">${formatNum(cat.defaultRate)}</span> <span class="text-[10px] text-slate-400">год.</span></td>
+                        <td class="hidden sm:table-cell text-[11px] text-slate-500">${escapeCategoryHtml(cat.unitLabel || '—')}</td>
+                    </tr>`;
             }).join('');
+
+            container.innerHTML = `
+                <table class="cat-table">
+                    <thead>
+                        <tr>
+                            <th style="width:46%">${categorySortButton('Вид роботи', 'title')}</th>
+                            <th style="width:22%">${categorySortButton('Розрахунок', 'mode')}</th>
+                            <th style="width:12%" class="text-right">${categorySortButton('Норма, год', 'rate', true)}</th>
+                            <th style="width:20%" class="hidden sm:table-cell">Одиниця</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
         }
 
         // The directory is intentionally read-only in the web application.
@@ -7721,6 +7826,30 @@
             }
         }
 
+        // Бібліотека docx (~800 КБ) потрібна лише для експорту в Word, тому
+        // підвантажується на вимогу — це суттєво швидший старт сторінки.
+        let docxLibraryPromise = null;
+
+        function loadDocxLibrary() {
+            if (window.docx) return Promise.resolve(window.docx);
+            if (docxLibraryPromise) return docxLibraryPromise;
+            docxLibraryPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/docx@8.5.0/build/index.umd.js';
+                script.async = true;
+                script.onload = () => {
+                    if (window.docx) resolve(window.docx);
+                    else reject(new Error('Бібліотека docx завантажилась, але недоступна'));
+                };
+                script.onerror = () => {
+                    docxLibraryPromise = null; // дозволяємо повторну спробу
+                    reject(new Error('Не вдалося завантажити бібліотеку docx'));
+                };
+                document.head.appendChild(script);
+            });
+            return docxLibraryPromise;
+        }
+
         async function exportToDocx() {
             if (!appState.users || appState.users.length === 0) {
                 showToast('Спочатку створіть профіль викладача.', 'warning');
@@ -7731,8 +7860,11 @@
                 switchTab('team');
                 return;
             }
-            if (!window.docx) {
-                showToast('Бібліотека генерації Word завантажується, спробуйте за секунду', 'error');
+            try {
+                await loadDocxLibrary();
+            } catch (loadError) {
+                console.error('docx library load failed:', loadError);
+                showToast('Не вдалося завантажити бібліотеку генерації Word. Перевірте підключення до інтернету й спробуйте ще раз.', 'error');
                 return;
             }
             const {
