@@ -840,8 +840,9 @@
                         <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-xs font-semibold text-slate-700">Місяці півріччя (табель):</span>
-                                <span class="text-xs font-bold text-blue-700">Разом: <span id="plan-s2-tabel-sum">0</span> год.</span>
+                                <span class="text-xs font-bold text-blue-700">Разом: <span id="plan-s2-tabel-sum">0</span></span>
                             </div>
+                            <p class="text-[11px] text-slate-500">Формат <strong>ГГ,ХХ</strong>: 13,21 означає 13 год 21 хв (а не 13,21 год). Під полем показується десятковий еквівалент.</p>
                             <div id="s2-month-pills" class="flex flex-wrap gap-1.5">
                                 <!-- Interactive month toggle chips -->
                             </div>
@@ -903,8 +904,9 @@
                         <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="text-xs font-semibold text-slate-700">Місяці півріччя (табель):</span>
-                                <span class="text-xs font-bold text-amber-700">Разом: <span id="plan-s1-tabel-sum">0</span> год.</span>
+                                <span class="text-xs font-bold text-amber-700">Разом: <span id="plan-s1-tabel-sum">0</span></span>
                             </div>
+                            <p class="text-[11px] text-slate-500">Формат <strong>ГГ,ХХ</strong>: 13,21 означає 13 год 21 хв (а не 13,21 год). Під полем показується десятковий еквівалент.</p>
                             <div id="s1-month-pills" class="flex flex-wrap gap-1.5">
                                 <!-- Interactive month toggle chips -->
                             </div>
@@ -3353,7 +3355,7 @@
 
             const months = stored && Array.isArray(stored.activeMonths) ? stored.activeMonths : [];
             const tabel = stored ? (stored.tabel || {}) : {};
-            const tabelHours = round2(months.reduce((sum, monthKey) => sum + Number(tabel[monthKey] || 0), 0));
+            const tabelHours = round2(months.reduce((sum, monthKey) => sum + tabelValueToHours(tabel[monthKey]), 0));
             const monthly = months.map(monthKey => ({
                 key: monthKey,
                 name: ALL_MONTHS.find(month => month.key === monthKey)?.name || monthKey,
@@ -4368,6 +4370,66 @@
             return Math.round((Number(val || 0) + Number.EPSILON) * 100) / 100;
         }
 
+        // =====================================================================
+        // ТАБЕЛЬ: ГОДИНИ Й ХВИЛИНИ (а не десяткові години)
+        //
+        // У паперовій формі табель ведеться у форматі «години,хвилини»:
+        // 13,21 означає 13 год 21 хв. Тому сумувати ці числа як десяткові
+        // НЕ МОЖНА:
+        //     13,21 + 10,51 + 66,04 + 117,54 = 207,30  (хибно)
+        //     13:21 + 10:51 + 66:04 + 117:54 = 208:10  (правильно)
+        // Для всіх розрахунків переводимо у десяткові години, а для показу
+        // повертаємо формат «години,хвилини».
+        // =====================================================================
+        function tabelValueToHours(value) {
+            const v = Number(value) || 0;
+            if (v <= 0) return 0;
+            const hours = Math.trunc(v);
+            const minutes = Math.round((v - hours) * 100);
+            // Якщо «хвилини» ≥ 60, це вже десяткові години (наприклад 13,75).
+            if (minutes > 59) return roundHours(v);
+            return roundHours(hours + minutes / 60);
+        }
+
+        // Десяткові години → число у форматі «години,хвилини»: 208,1667 → 208.1
+        // (для .docx, де дробова частина йде верхнім індексом).
+        function hoursToTabelValue(decimalHours) {
+            const total = Number(decimalHours) || 0;
+            if (total <= 0) return 0;
+            let hours = Math.trunc(total);
+            let minutes = Math.round((total - hours) * 60);
+            if (minutes >= 60) { hours += 1; minutes = 0; }
+            return hours + minutes / 100;
+        }
+
+        // Підпис для показу в звіті: 208,1667 → «208,10».
+        function formatTabelHours(decimalHours) {
+            const total = Number(decimalHours) || 0;
+            if (total <= 0) return '0,00';
+            let hours = Math.trunc(total);
+            let minutes = Math.round((total - hours) * 60);
+            if (minutes >= 60) { hours += 1; minutes = 0; }
+            return `${hours},${String(minutes).padStart(2, '0')}`;
+        }
+
+        // Розбір того, що ввели в поле табелю. Приймає і кому, і крапку.
+        // Повертає число у «сирому» вигляді (13.21) або null, якщо ввести ще не завершено.
+        function readTabelInputNumber(text) {
+            const raw = String(text === null || text === undefined ? '' : text)
+                .trim()
+                .replace(/\s+/g, '')
+                .replace(',', '.');
+            if (!raw) return 0;
+            if (!/^\d{0,5}(?:\.\d{0,4})?$/.test(raw)) return null;
+            const value = Number(raw);
+            return Number.isFinite(value) ? value : null;
+        }
+
+        // Сума табелю за активними місяцями семестру, у десяткових годинах.
+        function sumTabelMonths(tabel, months) {
+            return round2((months || []).reduce((sum, key) => sum + tabelValueToHours((tabel || {})[key]), 0));
+        }
+
         function getPositionGenitive(pos) {
             const p = (pos || 'доцент').toLowerCase().trim();
             if (p === 'професор') return 'професора';
@@ -4575,8 +4637,9 @@
             const factS2 = round2(worksS2.reduce((sum, work) => sum + getUserHoursInWork(work, user), 0));
             const factS1 = round2(worksS1.reduce((sum, work) => sum + getUserHoursInWork(work, user), 0));
             const factYear = round2(factS2 + factS1);
-            const tabelSumS2 = round2((plan.s2.activeMonths || []).reduce((sum, month) => sum + Number((plan.s2.tabel || {})[month] || 0), 0));
-            const tabelSumS1 = round2((plan.s1.activeMonths || []).reduce((sum, month) => sum + Number((plan.s1.tabel || {})[month] || 0), 0));
+            // Табель ведеться у форматі «години,хвилини», тому сума — через хвилини.
+            const tabelSumS2 = sumTabelMonths(plan.s2.tabel, plan.s2.activeMonths);
+            const tabelSumS1 = sumTabelMonths(plan.s1.tabel, plan.s1.activeMonths);
             const split2 = computeScienceSplit({
                 position: plan.s2.position || plan.position,
                 sciYear: plan.s2.sciYear,
@@ -4616,6 +4679,10 @@
             return {
                 user, year, reportMode, reportPeriodCaption, periods, plan, labels, userWorks, worksS2, worksS1,
                 factS2, factS1, factYear, tabelSumS2, tabelSumS1,
+                // Табель у форматі «години,хвилини» для показу (208,10).
+                tabelDisplayS2: formatTabelHours(tabelSumS2),
+                tabelDisplayS1: formatTabelHours(tabelSumS1),
+                tabelDisplayYear: formatTabelHours(round2(tabelSumS2 + tabelSumS1)),
                 diffPlanS2: round2(factS2 - planS2Sem), diffTabelS2: round2(factS2 - tabelSumS2),
                 diffPlanS1: round2(factS1 - planS1Sem), diffTabelS1: round2(factS1 - tabelSumS1),
                 planYearTotal, diffYearTotal: round2(factYear - planYearTotal),
@@ -4638,7 +4705,7 @@
             const elDiffS2 = document.getElementById('kpi-sem2-diff');
             elDiffS2.textContent = `${formatDiff(m.diffPlanS2)} год.`;
             elDiffS2.className = `font-semibold ${m.diffPlanS2 >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
-            document.getElementById('kpi-sem2-tabel').textContent = formatNum(m.tabelSumS2);
+            document.getElementById('kpi-sem2-tabel').textContent = m.tabelDisplayS2;
             const elTabelS2 = document.getElementById('kpi-sem2-tabel-diff');
             elTabelS2.textContent = `${formatDiff(m.diffTabelS2)} год.`;
             elTabelS2.className = `font-semibold ${m.diffTabelS2 >= 0 ? 'text-emerald-600' : 'text-amber-600'}`;
@@ -4649,7 +4716,7 @@
             const elDiffS1 = document.getElementById('kpi-sem1-diff');
             elDiffS1.textContent = `${formatDiff(m.diffPlanS1)} год.`;
             elDiffS1.className = `font-semibold ${m.diffPlanS1 >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
-            document.getElementById('kpi-sem1-tabel').textContent = formatNum(m.tabelSumS1);
+            document.getElementById('kpi-sem1-tabel').textContent = m.tabelDisplayS1;
             const elTabelS1 = document.getElementById('kpi-sem1-tabel-diff');
             elTabelS1.textContent = `${formatDiff(m.diffTabelS1)} год.`;
             elTabelS1.className = `font-semibold ${m.diffTabelS1 >= 0 ? 'text-emerald-600' : 'text-amber-600'}`;
@@ -4691,10 +4758,10 @@
             const monthsS2 = isPlanningDraft ? (tempActiveMonthsS2 || []) : (m.plan.s2.activeMonths || []);
             const monthsS1 = isPlanningDraft ? (tempActiveMonthsS1 || []) : (m.plan.s1.activeMonths || []);
             const tabelS2 = isPlanningDraft
-                ? roundMetric(monthsS2.reduce((sum, key) => sum + Number(tempTabelValues[`s2_${key}`] || 0), 0))
+                ? roundMetric(monthsS2.reduce((sum, key) => sum + tabelValueToHours(tempTabelValues[`s2_${key}`]), 0))
                 : roundMetric(m.tabelSumS2);
             const tabelS1 = isPlanningDraft
-                ? roundMetric(monthsS1.reduce((sum, key) => sum + Number(tempTabelValues[`s1_${key}`] || 0), 0))
+                ? roundMetric(monthsS1.reduce((sum, key) => sum + tabelValueToHours(tempTabelValues[`s1_${key}`]), 0))
                 : roundMetric(m.tabelSumS1);
 
             // Semester Plan vs Fact: an unachieved plan is a warning, not a data error.
@@ -6438,13 +6505,23 @@
                     const mObj = ALL_MONTHS.find(x => x.key === mKey);
                     const val = tempTabelValues[`${semKey}_${mKey}`] ?? 0;
                     const note = tempMonthNotes[semKey][mKey] || '';
+                    const decimalHours = tabelValueToHours(val);
+                    const shown = formatTabelHours(decimalHours);
+                    const decimalHint = decimalHours > 0 ? formatNum(decimalHours) + ' год.' : '';
                     return `
                         <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
                             <div class="flex items-center justify-between mb-1">
                                 <label class="text-[11px] font-semibold text-slate-700">${mObj.name}</label>
                                 <input type="text" value="${note}" oninput="tempMonthNotes['${semKey}']['${mKey}'] = this.value" placeholder="прим. (з 23.02)" class="w-20 text-[10px] px-1 py-0.5 bg-white border border-slate-200 rounded text-slate-500">
                             </div>
-                            <input type="number" step="0.01" value="${val}" oninput="onTabelMonthInput('${semKey}', '${mKey}', this.value)" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-center">
+                            <input type="text" inputmode="decimal" maxlength="8" autocomplete="off"
+                                value="${shown}"
+                                data-sem-key="${semKey}" data-month-key="${mKey}"
+                                title="Формат ГГ,ХХ: 13,21 = 13 год 21 хв"
+                                oninput="onTabelMonthInput('${semKey}', '${mKey}', this.value, this)"
+                                onblur="formatTabelInputElement(this)"
+                                class="tabel-month-input w-full px-2 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-center">
+                            <div class="tabel-decimal-hint mt-0.5 text-center text-[10px] text-slate-400 h-3">${decimalHint}</div>
                         </div>
                     `;
                 }).join('');
@@ -6468,18 +6545,51 @@
             schedulePlanningDraftSave();
         }
 
-        function onTabelMonthInput(semKey, monthKey, val) {
-            tempTabelValues[`${semKey}_${monthKey}`] = Number(val || 0);
+        function onTabelMonthInput(semKey, monthKey, val, inputEl) {
+            const parsed = readTabelInputNumber(val);
+            if (parsed === null) return; // введення ще не завершене — не смикаємо суму
+            const decimalHours = tabelValueToHours(parsed);
+            tempTabelValues[`${semKey}_${monthKey}`] = hoursToTabelValue(decimalHours);
+            // Показуємо десятковий еквівалент просто під полем, щоб формат
+            // «години,хвилини» не викликав плутанини.
+            if (inputEl) {
+                const hint = inputEl.parentElement?.querySelector('.tabel-decimal-hint');
+                if (hint) hint.textContent = decimalHours > 0 ? `${formatNum(decimalHours)} год.` : '';
+            }
             updateTabelSumsPreview();
             schedulePlanningDraftSave();
         }
 
-        function updateTabelSumsPreview() {
-            const sum2 = round2(tempActiveMonthsS2.reduce((acc, mKey) => acc + Number(tempTabelValues[`s2_${mKey}`] || 0), 0));
-            document.getElementById('plan-s2-tabel-sum').textContent = formatNum(sum2);
+        // Після втрати фокусу поле табелю завжди приводиться до формату ГГ,ХХ:
+        // 10 → 10,00; 13,5 → 13,50; 13,75 (десяткові години) → 13,45.
+        function formatTabelInputElement(input) {
+            if (!input) return;
+            const semKey = input.dataset ? input.dataset.semKey : '';
+            const monthKey = input.dataset ? input.dataset.monthKey : '';
+            const key = semKey && monthKey ? `${semKey}_${monthKey}` : '';
+            const parsed = readTabelInputNumber(input.value);
+            const fallbackHours = key ? tabelValueToHours(tempTabelValues[key]) : 0;
+            // Незрозуміле значення — повертаємо останнє коректне.
+            const decimalHours = parsed === null ? fallbackHours : tabelValueToHours(parsed);
+            input.value = formatTabelHours(decimalHours);
+            if (key) {
+                tempTabelValues[key] = hoursToTabelValue(decimalHours);
+                const hint = input.parentElement?.querySelector('.tabel-decimal-hint');
+                if (hint) hint.textContent = decimalHours > 0 ? `${formatNum(decimalHours)} год.` : '';
+                updateTabelSumsPreview();
+                schedulePlanningDraftSave();
+            }
+        }
 
-            const sum1 = round2(tempActiveMonthsS1.reduce((acc, mKey) => acc + Number(tempTabelValues[`s1_${mKey}`] || 0), 0));
-            document.getElementById('plan-s1-tabel-sum').textContent = formatNum(sum1);
+        function updateTabelSumsPreview() {
+            // Місячні значення — у форматі «години,хвилини», тому сума йде через хвилини.
+            const sum2 = round2(tempActiveMonthsS2.reduce((acc, mKey) => acc + tabelValueToHours(tempTabelValues[`s2_${mKey}`]), 0));
+            document.getElementById('plan-s2-tabel-sum').textContent =
+                `${formatTabelHours(sum2)} (${formatNum(sum2)} год.)`;
+
+            const sum1 = round2(tempActiveMonthsS1.reduce((acc, mKey) => acc + tabelValueToHours(tempTabelValues[`s1_${mKey}`]), 0));
+            document.getElementById('plan-s1-tabel-sum').textContent =
+                `${formatTabelHours(sum1)} (${formatNum(sum1)} год.)`;
 
             updateLivePlanningVerification();
         }
@@ -7463,14 +7573,14 @@
                     const mObj = ALL_MONTHS.find(x => x.key === k);
                     const note = (m.plan.s2.monthNotes || {})[k] || '';
                     const val = Number((m.plan.s2.tabel || {})[k] || 0);
-                    return `<tr><td colspan="4"></td><td>${mObj ? mObj.name : k} ${note}</td><td style="text-align:center;">${formatNum(val)}</td><td colspan="2"></td></tr>`;
+                    return `<tr><td colspan="4"></td><td>${mObj ? mObj.name : k} ${note}</td><td style="text-align:center;">${formatTabelHours(tabelValueToHours(val))}</td><td colspan="2"></td></tr>`;
                 }).join('');
 
                 const s1Months = (m.plan.s1.activeMonths || []).map(k => {
                     const mObj = ALL_MONTHS.find(x => x.key === k);
                     const note = (m.plan.s1.monthNotes || {})[k] || '';
                     const val = Number((m.plan.s1.tabel || {})[k] || 0);
-                    return `<tr><td colspan="4"></td><td>${mObj ? mObj.name : k} ${note}</td><td style="text-align:center;">${formatNum(val)}</td><td colspan="2"></td></tr>`;
+                    return `<tr><td colspan="4"></td><td>${mObj ? mObj.name : k} ${note}</td><td style="text-align:center;">${formatTabelHours(tabelValueToHours(val))}</td><td colspan="2"></td></tr>`;
                 }).join('');
 
                 const nameParts = (m.user.fullName || '').trim().split(/\s+/);
@@ -7512,7 +7622,7 @@
                             </tr>
                             <tr>
                                 <td colspan="4"></td>
-                                <td style="text-align:center;">По табелю: ${formatNum(m.tabelSumS2)}</td>
+                                <td style="text-align:center;">По табелю: ${m.tabelDisplayS2}</td>
                                 <td style="text-align:center;">${formatNum(m.factS2)}</td>
                                 <td style="text-align:center;">${formatDiff(m.diffTabelS2)}</td>
                             </tr>
@@ -7523,7 +7633,7 @@
                             <tr>
                                 <td colspan="4"></td>
                                 <td style="font-weight:bold;">Разом по табелю</td>
-                                <td style="text-align:center; font-weight:bold;">${formatNum(m.tabelSumS2)}</td>
+                                <td style="text-align:center; font-weight:bold;">${m.tabelDisplayS2}</td>
                                 <td colspan="2"></td>
                             </tr>
 
@@ -7539,7 +7649,7 @@
                             </tr>
                             <tr>
                                 <td colspan="4"></td>
-                                <td style="text-align:center;">По табелю: ${formatNum(m.tabelSumS1)}</td>
+                                <td style="text-align:center;">По табелю: ${m.tabelDisplayS1}</td>
                                 <td style="text-align:center;">${formatNum(m.factS1)}</td>
                                 <td style="text-align:center;">${formatDiff(m.diffTabelS1)}</td>
                             </tr>
@@ -7550,7 +7660,7 @@
                             <tr>
                                 <td colspan="4"></td>
                                 <td style="font-weight:bold;">Разом по табелю</td>
-                                <td style="text-align:center; font-weight:bold;">${formatNum(m.tabelSumS1)}</td>
+                                <td style="text-align:center; font-weight:bold;">${m.tabelDisplayS1}</td>
                                 <td colspan="2"></td>
                             </tr>
                         </tbody>
@@ -7742,7 +7852,7 @@
                     children: [
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: 'По табелю', bold: true, size: 20, font: 'Times New Roman' })] }),
-                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: makeRunsSup(m.tabelSumS2, { bold: true }) })
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: makeRunsSup(hoursToTabelValue(m.tabelSumS2), { bold: true }) })
                         ], { width: w1[5] }),
                         makeSupCell(m.factS2, { bold: true, width: w1[6] }),
                         makeSupCell(m.diffTabelS2, { bold: true, sign: true, width: w1[7] })
@@ -7787,7 +7897,7 @@
                 children: [
                     ...(s2Months.length === 0 ? [makeCell('Години наукової роботи по табелю', { colSpan: 3, align: AlignmentType.CENTER })] : []),
                     makeCell('Разом по табелю', { bold: true, align: AlignmentType.CENTER, width: w1[4] }),
-                    makeSupCell(m.tabelSumS2, { bold: true, width: w1[5] }),
+                    makeSupCell(hoursToTabelValue(m.tabelSumS2), { bold: true, width: w1[5] }),
                     ...(s2Months.length === 0 ? [makeCell('', { colSpan: 2 })] : [])
                 ]
             }));
@@ -7816,7 +7926,7 @@
                     children: [
                         makeCell([
                             new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: 'По табелю', bold: true, size: 20, font: 'Times New Roman' })] }),
-                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: makeRunsSup(m.tabelSumS1, { bold: true }) })
+                            new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: makeRunsSup(hoursToTabelValue(m.tabelSumS1), { bold: true }) })
                         ], { width: w1[5] }),
                         makeSupCell(m.factS1, { bold: true, width: w1[6] }),
                         makeSupCell(m.diffTabelS1, { bold: true, sign: true, width: w1[7] })
@@ -7859,7 +7969,7 @@
                 children: [
                     ...(s1Months.length === 0 ? [makeCell('Години наукової роботи по табелю', { colSpan: 3, align: AlignmentType.CENTER })] : []),
                     makeCell('Разом по табелю', { bold: true, align: AlignmentType.CENTER, width: w1[4] }),
-                    makeSupCell(m.tabelSumS1, { bold: true, width: w1[5] }),
+                    makeSupCell(hoursToTabelValue(m.tabelSumS1), { bold: true, width: w1[5] }),
                     ...(s1Months.length === 0 ? [makeCell('', { colSpan: 2 })] : [])
                 ]
             }));
