@@ -206,6 +206,14 @@
             }
             .planning-save-bar button { flex: 1; justify-content: center; }
         }
+        /* Препринт: позначка в списку робіт і стан галочки у формі */
+        .preprint-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 7px; border-radius: 999px;
+            font-size: 10px; font-weight: 700;
+            background: #fef3c7; color: #92400e;
+        }
+        #preprint-wrapper.is-checked { background: #fffbeb; border-color: #f59e0b; }
         /* Співавтори у картці роботи: власний профіль виділений */
         .coauthor-badge {
             display: inline-flex; align-items: center; gap: 4px;
@@ -275,9 +283,16 @@
         .staff-board-progress { height:5px; overflow:hidden; margin-top:14px; border-radius:999px; background:#edf1ee; }
         .staff-board-progress > span { display:block; height:100%; border-radius:999px; background:#22a05a; }
         .staff-board-semesters { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:13px; }
-        .staff-board-semester { padding-top:10px; border-top:1px solid #eef2ef; }
-        .staff-board-semester-label { display:block; color:#64748b; font-size:9px; font-weight:700; text-transform:uppercase; }
+        .staff-board-semester { padding-top:10px; border-top:1px solid #eef2ef; min-width:0; }
+        .staff-board-semester-head { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+        .staff-board-semester-label { color:#64748b; font-size:9px; font-weight:700; text-transform:uppercase; white-space:nowrap; }
+        .staff-board-semester-rate {
+            flex:none; padding:1px 6px; border-radius:999px;
+            background:#ecfdf3; color:#166534; border:1px solid #bbf7d0;
+            font-size:9px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap;
+        }
         .staff-board-semester-value { display:block; margin-top:4px; color:#475569; font-size:11px; font-weight:650; font-variant-numeric:tabular-nums; }
+        .staff-board-semester-sub { display:block; margin-top:2px; color:#64748b; font-size:9px; font-variant-numeric:tabular-nums; }
         .staff-board-card-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; padding-top:11px; border-top:1px solid #f0f3f1; color:#64748b; font-size:10px; }
         .staff-board-empty { grid-column:1/-1; padding:48px 20px; border:1px dashed #cbd5e1; border-radius:18px; background:rgba(255,255,255,.7); text-align:center; }
 
@@ -1267,6 +1282,19 @@
                         <label class="block text-xs font-medium text-slate-700 mb-1" id="label-url">Посилання (URL / Scopus / WoS / УкрІНТЕІ)</label>
                         <input type="text" id="work-url" placeholder="https://..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
                     </div>
+                </div>
+
+                <!-- Препринт: робота є, але до звіту не входить -->
+                <div id="preprint-wrapper" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox" id="work-is-preprint" onchange="updatePreprintHint()" class="mt-0.5 w-4 h-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500 cursor-pointer">
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold text-amber-950">Препринт — у звіті не зараховується</span>
+                            <span class="block text-[11px] text-amber-800 mt-0.5" id="preprint-hint">
+                                Робота зберігається, але її години не входять ні в особистий, ні в кафедральний звіт. Після рецензування зніміть галочку — години почнуть рахуватися.
+                            </span>
+                        </span>
+                    </label>
                 </div>
 
                 <!-- Row 3: Rich bibliographic description -->
@@ -3239,7 +3267,24 @@
             return state;
         }
 
+        // Препринт: робота внесена, але до звіту не входить, доки її не знято.
+        // Через це всі суми годин (особисті, кафедральні, .docx) рахуються з
+        // getUserHoursInWork, яка для препринта повертає 0.
+        function isPreprintWork(work) {
+            return Boolean(work && work.isPreprint === true);
+        }
+
         function getUserHoursInWork(work, user) {
+            if (!work || isPreprintWork(work)) return 0;
+            return round2((work.authors || []).reduce((sum, author) =>
+                sum + (isAuthorRecordForUser(author, user) ? Number(author.hours || 0) : 0), 0
+            ));
+        }
+
+        // Години автора без урахування препринта — щоб у списку показати,
+        // скільки «з'явиться» після зняття галочки.
+        function getUserPlannedHoursInWork(work, user) {
+            if (!work) return 0;
             return round2((work.authors || []).reduce((sum, author) =>
                 sum + (isAuthorRecordForUser(author, user) ? Number(author.hours || 0) : 0), 0
             ));
@@ -3502,7 +3547,8 @@
 
         function getUniqueDepartmentWorks(periods = getSelectedReportPeriods()) {
             const periodIds = new Set(periods.map(period => period.id));
-            const records = (appState.works || []).filter(work => periodIds.has(getDepartmentWorkPeriodId(work)));
+            const records = (appState.works || []).filter(work =>
+                !isPreprintWork(work) && periodIds.has(getDepartmentWorkPeriodId(work)));
             const parents = records.map((_, index) => index);
             const componentDois = records.map(work => {
                 const doi = getDepartmentWorkIdentity(work).doi;
@@ -3579,7 +3625,8 @@
             const hasPlan = Boolean(appState.yearPlans?.[user.id]?.[String(period.academicYearStart)]);
             const plan = getPeriodPlan(user.id, period);
             const periodWorks = works.filter(work => getDepartmentWorkPeriodId(work) === period.id);
-            const userWorks = periodWorks.filter(work => (work.authors || []).some(author => isAuthorRecordForUser(author, user)));
+            const userWorks = periodWorks.filter(work =>
+                !isPreprintWork(work) && (work.authors || []).some(author => isAuthorRecordForUser(author, user)));
             const fact = round2(userWorks.reduce((sum, work) => sum + (work.authors || []).reduce((authorSum, author) =>
                 authorSum + (isAuthorRecordForUser(author, user) ? Number(author.hours || 0) : 0), 0), 0));
             const workTypeSummary = buildDepartmentCategoryRows(userWorks, new Set([String(user.id)]));
@@ -4107,10 +4154,18 @@
             const tabelYear = round2(tabelByPeriod[0] + tabelByPeriod[1]);
             // Факт є, а табель не заповнений — години не підтверджені табелем.
             const hasTabelGap = factYear > 0 && tabelYear <= 0;
+            // Ставка й норма науки — семестрові (у кожного семестру свої).
+            const planFirst = getPeriodPlan(user.id, periods[0]);
+            const planSecond = getPeriodPlan(user.id, periods[1]);
             return {
                 planS2: plan1, planS1: plan2, planYear,
                 factS2: slotFacts[0], factS1: slotFacts[1], factYear, difference, completion,
                 tabelYear, hasStoredPlan, hasTabelGap,
+                rateS2: Number(planFirst.rate || plan.rate || 1),
+                rateS1: Number(planSecond.rate || plan.rate || 1),
+                normS2: Number(planFirst.sciYear || 0),
+                normS1: Number(planSecond.sciYear || 0),
+                tabelS2: tabelByPeriod[0], tabelS1: tabelByPeriod[1],
                 position: plan.position || user.position || 'НПП', rate: plan.rate || 1,
                 worksCount: works.length, periods
             };
@@ -4260,8 +4315,21 @@
                         return `<div class="staff-board-alerts">${alerts.map(alert => `<span class="staff-board-alert ${alert.tone}" title="${escapeCategoryHtml(alert.title)}"><i data-lucide="${alert.icon}" class="w-3 h-3"></i>${escapeCategoryHtml(alert.short)}</span>`).join('')}</div>`;
                     })()}
                     <div class="staff-board-semesters">
-                        <span class="staff-board-semester"><span class="staff-board-semester-label">${m.periods[0].shortTitle}</span><span class="staff-board-semester-value">${formatNum(m.factS2)} / ${formatNum(m.planS2)} год.</span></span>
-                        <span class="staff-board-semester"><span class="staff-board-semester-label">${m.periods[1].shortTitle}</span><span class="staff-board-semester-value">${formatNum(m.factS1)} / ${formatNum(m.planS1)} год.</span></span>
+                        ${[{
+                            period: m.periods[0], fact: m.factS2, plan: m.planS2,
+                            rate: m.rateS2, norm: m.normS2, tabel: m.tabelS2
+                        }, {
+                            period: m.periods[1], fact: m.factS1, plan: m.planS1,
+                            rate: m.rateS1, norm: m.normS1, tabel: m.tabelS1
+                        }].map(sem => `
+                        <span class="staff-board-semester" title="${escapeCategoryHtml(sem.period.title)}: ставка ${formatNum(sem.rate)}, норма науки ${formatNum(sem.norm)} год., табель ${formatTabelHours(sem.tabel)}">
+                            <span class="staff-board-semester-head">
+                                <span class="staff-board-semester-label">${escapeCategoryHtml(sem.period.shortTitle)}</span>
+                                <span class="staff-board-semester-rate">${formatNum(sem.rate)} ст.</span>
+                            </span>
+                            <span class="staff-board-semester-value">${formatNum(sem.fact)} / ${formatNum(sem.plan)} год.</span>
+                            <span class="staff-board-semester-sub">норма науки ${formatNum(sem.norm)} · табель ${formatTabelHours(sem.tabel)}</span>
+                        </span>`).join('')}
                     </div>
                     <span class="staff-board-card-foot"><span>${m.worksCount} наукових записів</span><span>Відкрити профіль <i data-lucide="arrow-right" class="inline-block w-3 h-3 align-middle"></i></span></span>
                 </button>`;
@@ -5171,6 +5239,11 @@
             const userWorks = getUserWorksForYear(user, year);
             const worksS2 = userWorks.filter(work => (work.periodId || legacyWorkPeriodId(work)) === periods[0].id);
             const worksS1 = userWorks.filter(work => (work.periodId || legacyWorkPeriodId(work)) === periods[1].id);
+            // Препринти у звіт не входять — лише в списку робіт, із позначкою.
+            const reportWorksS2 = worksS2.filter(work => !isPreprintWork(work));
+            const reportWorksS1 = worksS1.filter(work => !isPreprintWork(work));
+            const preprintWorksS2 = worksS2.filter(isPreprintWork);
+            const preprintWorksS1 = worksS1.filter(isPreprintWork);
             const factS2 = round2(worksS2.reduce((sum, work) => sum + getUserHoursInWork(work, user), 0));
             const factS1 = round2(worksS1.reduce((sum, work) => sum + getUserHoursInWork(work, user), 0));
             const factYear = round2(factS2 + factS1);
@@ -5225,6 +5298,9 @@
             const reportPeriodCaption = getReportPeriodCaption(year, reportMode);
             return {
                 user, year, reportMode, reportPeriodCaption, periods, plan, labels, userWorks, worksS2, worksS1,
+                // Для звіту — без препринтів; у списку робіт вони лишаються з позначкою.
+                reportWorksS2, reportWorksS1,
+                preprintCount: preprintWorksS2.length + preprintWorksS1.length,
                 factS2, factS1, factYear, tabelSumS2, tabelSumS1,
                 // Табель у форматі «години,хвилини» для показу (208,10).
                 tabelDisplayS2: formatTabelHours(tabelSumS2),
@@ -5542,7 +5618,12 @@
                     const categories = getWorkCategories();
                     rowsHtml = `<div class="divide-y divide-slate-100">` + filtered.map(work => {
                         const cat = categories.find(item => item.id === work.categoryId) || categories[0];
-                        const myHours = getUserHoursInWork(work, m.user);
+                        const isPreprint = isPreprintWork(work);
+                        // Для препринта показуємо заплановані години (вони з'являться
+                        // після зняття галочки), але в суми вони не входять.
+                        const myHours = isPreprint
+                            ? getUserPlannedHoursInWork(work, m.user)
+                            : getUserHoursInWork(work, m.user);
                         const myAuthorObj = (work.authors || []).find(author => isAuthorRecordForUser(author, m.user));
                         // Власний профіль серед співавторів виділяємо, щоб одразу було
                         // видно свою частку серед чужих.
@@ -5551,7 +5632,7 @@
                             return `<span class="coauthor-badge${isCurrent ? ' is-current' : ''}"${isCurrent ? ' title="Це ваш профіль"' : ''}>${escapeCategoryHtml(author.name)} · ${formatNum(author.hours)} год.</span>`;
                         }).join('');
                         const descriptionMarkup = work.descriptionHtml ? sanitizeRichDescriptionHtml(work.descriptionHtml) : escapeCategoryHtml(work.description || '').replace(/\n/g, '<br>');
-                        return `<div class="px-4 sm:px-5 py-4 hover:bg-slate-50/70 transition"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4"><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${slot.badgeColor}">${escapeCategoryHtml(cat.shortTitle)}</span><span class="text-[11px] text-slate-500">${escapeCategoryHtml(work.repoId || '')}</span></div><div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>${work.doi || work.url ? `<div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline">DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Посилання</a>` : ''}</div>` : ''}<div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div></div><div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100"><div class="text-left lg:text-right"><span class="block text-[11px] uppercase tracking-wider text-slate-500">Ваші години</span><span class="text-xl font-bold text-vnau-700">${formatNum(myHours)} <span class="text-xs font-normal text-slate-500">год.</span></span>${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}</div><div class="flex items-center gap-1"><button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div></div></div>`;
+                        return `<div class="px-4 sm:px-5 py-4 hover:bg-slate-50/70 transition"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4"><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${slot.badgeColor}">${escapeCategoryHtml(cat.shortTitle)}</span><span class="text-[11px] text-slate-500">${escapeCategoryHtml(work.repoId || '')}</span>${isPreprint ? '<span class="preprint-badge" title="Робота внесена, але до звіту не входить">препринт · не зараховано</span>' : ''}</div><div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>${work.doi || work.url ? `<div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline">DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Посилання</a>` : ''}</div>` : ''}<div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div></div><div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100"><div class="text-left lg:text-right"><span class="block text-[11px] uppercase tracking-wider text-slate-500">Ваші години</span><span class="text-xl font-bold ${isPreprint ? 'text-slate-400' : 'text-vnau-700'}">${formatNum(isPreprint ? 0 : myHours)} <span class="text-xs font-normal text-slate-500">год.</span></span>${isPreprint ? `<span class="block text-[11px] font-semibold text-amber-700">не зараховано · буде ${formatNum(myHours)} год.</span>` : ''}${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}</div><div class="flex items-center gap-1"><button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div></div></div>`;
                     }).join('') + `</div>`;
                 }
                 sectionEl.innerHTML = `<div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2.5"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${slot.badgeColor}">${slot.period.shortTitle}</span><h3 class="text-sm sm:text-base font-bold text-slate-800">${escapeCategoryHtml(slot.period.title)}</h3>${slot.outOfReport ? '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold uppercase tracking-wide text-slate-500">поза звітним періодом</span>' : ''}</div><div class="text-sm font-semibold text-slate-700">Факт: <span class="text-vnau-700 font-bold">${formatNum(slot.totalHours)} год.</span> · План: ${formatNum(slot.plan.sciSem)} год.</div></div>${rowsHtml}<div class="flex justify-center border-t border-slate-100 bg-white px-4 py-4"><button type="button" onclick="openWorkModal('${slot.period.id}')" class="inline-flex items-center justify-center gap-2 rounded-xl border border-vnau-200 bg-vnau-50 px-4 py-2.5 text-sm font-semibold text-vnau-800 transition hover:bg-vnau-100"><i data-lucide="plus-circle" class="h-4 w-4"></i>Додати роботу до ${slot.period.shortTitle}</button></div>`;
@@ -5962,6 +6043,8 @@
             document.getElementById('work-url').value = '';
             document.getElementById('work-total-sheets').value = '';
             document.getElementById('work-extra-note').value = '';
+            document.getElementById('work-is-preprint').checked = false;
+            updatePreprintHint();
             resetHIndexFields();
             setDescriptionEditor('', '');
             document.getElementById('citation-items-container').innerHTML = '';
@@ -6025,6 +6108,8 @@
             document.getElementById('work-repo-id').value = work.repoId || '';
             document.getElementById('work-url').value = work.url || '';
             document.getElementById('work-extra-note').value = work.extraNote || '';
+            document.getElementById('work-is-preprint').checked = work.isPreprint === true;
+            updatePreprintHint();
             setDescriptionEditor(work.descriptionHtml || '', workPlainDescription(work));
             document.getElementById('citation-items-container').innerHTML = '';
             workFormCategoryMode = null;
@@ -6110,6 +6195,13 @@
             const isHourAllocationMode = hourModes.includes(cat.mode);
 
             document.getElementById('doi-fetch-box').style.display = cat.showDoi ? 'flex' : 'none';
+            // «Препринт» має сенс лише для статей: у звіті вони з'являються після рецензування.
+            const preprintWrapper = document.getElementById('preprint-wrapper');
+            if (preprintWrapper) {
+                const allowsPreprint = isArticlePublicationCategory(cat);
+                preprintWrapper.classList.toggle('hidden', !allowsPreprint);
+                if (!allowsPreprint) document.getElementById('work-is-preprint').checked = false;
+            }
             document.getElementById('label-repo').textContent = cat.repoLabel;
             // Для цитувань і h-індексу опис формується автоматично з назви виду роботи.
             document.getElementById('description-editor-wrapper').classList.toggle('hidden', isCitations || isHIndex);
@@ -6502,6 +6594,20 @@
                 `${hIndexPeriodText(m.fromMonth, m.fromYear)} - ${formatNum(m.fromValue)}`,
                 `${hIndexPeriodText(m.toMonth, m.toYear)} - ${formatNum(m.toValue)}`
             ];
+        }
+
+        // Підказка під галочкою «препринт» + миттєвий перерахунок годин форми.
+        function updatePreprintHint() {
+            const checked = document.getElementById('work-is-preprint')?.checked === true;
+            const hint = document.getElementById('preprint-hint');
+            const wrapper = document.getElementById('preprint-wrapper');
+            if (wrapper) wrapper.classList.toggle('is-checked', checked);
+            if (hint) {
+                hint.textContent = checked
+                    ? 'Зараз години не зараховуються: робота не потрапить до особистого та кафедрального звітів. Зніміть галочку після рецензування.'
+                    : 'Робота зберігається, але її години не входять ні в особистий, ні в кафедральний звіт. Після рецензування зніміть галочку — години почнуть рахуватися.';
+            }
+            if (typeof recalculateWorkHours === 'function') recalculateWorkHours();
         }
 
         function resetHIndexFields() {
@@ -7040,6 +7146,7 @@
                 hourRate,
                 measurement,
                 extraNote: extraNote || undefined,
+                isPreprint: document.getElementById('work-is-preprint')?.checked === true || undefined,
                 createdByUserId: (appState.works || []).find(work => work.id === editId)?.createdByUserId || contextProfileId,
                 enteredUnderUserId: contextProfileId,
                 createdAt: (appState.works || []).find(work => work.id === editId)?.createdAt || new Date().toISOString(),
@@ -8351,7 +8458,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            ${buildSemesterWorksRowsHtml(m.worksS2, m.user)}
+                            ${buildSemesterWorksRowsHtml(m.reportWorksS2, m.user)}
                             <tr>
                                 <td colspan="3" style="font-weight:bold;">Всього за ${m.periods[0].shortTitle} (${m.labels.s2Label}), год.</td>
                                 <td style="text-align:center; font-weight:bold;">${formatNum(m.factS2)}</td>
@@ -8363,7 +8470,7 @@
                                 <th>Друковані аркуші</th>
                                 <th>Списано годин</th>
                             </tr>
-                            ${buildSemesterWorksRowsHtml(m.worksS1, m.user)}
+                            ${buildSemesterWorksRowsHtml(m.reportWorksS1, m.user)}
                             <tr>
                                 <td colspan="3" style="font-weight:bold;">Всього за ${m.periods[1].shortTitle} (${m.labels.s1Label}), год.</td>
                                 <td style="text-align:center; font-weight:bold;">${formatNum(m.factS1)}</td>
@@ -8794,7 +8901,7 @@
                         makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
-                ...buildWorkDocxRows(m.worksS2),
+                ...buildWorkDocxRows(m.reportWorksS2),
                 new TableRow({
                     children: [
                         makeCell(`Всього за ${m.periods[0].shortTitle} (${m.labels.s2Label}), год.`, { colSpan: 3, bold: true }),
@@ -8814,7 +8921,7 @@
                         makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
-                ...buildWorkDocxRows(m.worksS1),
+                ...buildWorkDocxRows(m.reportWorksS1),
                 new TableRow({
                     children: [
                         makeCell(`Всього за ${m.periods[1].shortTitle} (${m.labels.s1Label}), год.`, { colSpan: 3, bold: true }),
