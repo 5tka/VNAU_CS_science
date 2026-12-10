@@ -1996,6 +1996,27 @@
             safeStorageRemove(SYNC_CONFLICT_KEY);
         }
 
+        // Одночасний запис двох викладачів повертає status: 'busy'. Раніше це
+        // лише показувало тост, і редагування «зависало» в стані pending.
+        // Тепер повторюємо з наростаючою затримкою (1,5 / 3 / 6 / 12 с).
+        let busyRetryAttempt = 0;
+        const BUSY_RETRY_DELAYS_MS = [1500, 3000, 6000, 12000];
+
+        function scheduleBusyRetry() {
+            if (busyRetryAttempt >= BUSY_RETRY_DELAYS_MS.length) {
+                busyRetryAttempt = 0;
+                markLocalChangesPending();
+                showToast('Спільна база постійно зайнята іншим записом. Зміни збережено локально — натисніть «Синхронізувати», коли колега завершить.', 'warning');
+                return;
+            }
+            const delay = BUSY_RETRY_DELAYS_MS[busyRetryAttempt];
+            busyRetryAttempt += 1;
+            markLocalChangesPending();
+            setTimeout(() => {
+                if (!hasSyncConflict) pushToGoogleSheets(false);
+            }, delay);
+        }
+
         function fetchGoogleWithTimeout(url, options = {}) {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), SYNC_TIMEOUT_MS);
@@ -2087,7 +2108,8 @@
 
                 if (res && res.status === 'busy') {
                     updateDbStatusBadge('pending');
-                    if (notify) showToast('Google Таблиця зараз оновлюється іншим запитом. Спробуйте синхронізацію ще раз.', 'warning');
+                    if (notify) showToast('Google Таблиця зараз оновлюється іншим запитом. Повторюю автоматично…', 'warning');
+                    scheduleBusyRetry();
                     return false;
                 }
 
@@ -2095,6 +2117,7 @@
                     throw new Error((res && res.message) || 'Google Apps Script повернув неочікувану відповідь.');
                 }
 
+                busyRetryAttempt = 0;
                 setGoogleRevision(res.revision);
                 const syncedSnapshotData = JSON.parse(snapshot);
                 if (Array.isArray(res.categories)) {
@@ -2267,6 +2290,7 @@
                         }
 
                         setGoogleRevision(res.revision || 0);
+                        busyRetryAttempt = 0;
                         if (activeTab === 'categories') renderCategoriesTab();
                         rememberLastSyncedData(remoteData);
                         clearLocalChangesPending();
@@ -2283,7 +2307,14 @@
 
                     if (res && res.status === 'busy') {
                         updateDbStatusBadge('pending');
-                        if (notify) showToast('Google Таблиця зараз виконує запис. Повторіть оновлення трохи пізніше.', 'warning');
+                        if (notify) showToast('Google Таблиця зараз виконує запис. Повторюю автоматично…', 'warning');
+                        if (busyRetryAttempt < BUSY_RETRY_DELAYS_MS.length) {
+                            const delay = BUSY_RETRY_DELAYS_MS[busyRetryAttempt];
+                            busyRetryAttempt += 1;
+                            setTimeout(() => { pullFromGoogleSheets(false); }, delay);
+                        } else {
+                            busyRetryAttempt = 0;
+                        }
                         return false;
                     }
 
@@ -4041,13 +4072,35 @@
             return Number(semesterNo) === 1 ? split.p1Text : split.p2Text;
         }
 
-        // Друковані аркуші конкретного автора. У базі author.share — це ГОДИНИ,
-        // а не аркуші: д.а. = години / норма за 1 д.а. (hourRate).
+        // Друковані аркуші конкретного автора.
+        //
+        // Історично в `author.share` зберігалися то ГОДИНИ (старі записи), то
+        // ДРУКОВАНІ АРКУШІ (поточна форма: share × норма = години). Розрізняємо
+        // за узгодженістю із загальним обсягом роботи, щоб звіт був правильний
+        // і для старих, і для нових записів.
         function authorSheetsShare(author, work) {
             const share = Number(author && author.share) || 0;
+            const metric = Number(work && work.totalMetric) || 0;
             const rate = Number(work && work.hourRate) || 0;
-            if (rate > 0) return roundHours(share / rate);
+            const sumShare = (work && Array.isArray(work.authors) ? work.authors : [])
+                .reduce((sum, item) => sum + (Number(item && item.share) || 0), 0);
+            const close = (a, b) => Math.abs(a - b) <= Math.max(0.02, Math.abs(b) * 0.02);
+            if (metric > 0) {
+                // Частки вже в друкованих аркушах.
+                if (close(sumShare, metric)) return roundHours(share);
+                // Частки в годинах: д.а. = години / норма.
+                if (rate > 0) return roundHours(share / rate);
+                return roundHours(share);
+            }
+            if (rate > 0 && share > metric) return roundHours(share / rate);
             return roundHours(share);
+        }
+
+        // Розподіл годин між авторами для видів робіт, де обсяг задається годинами.
+        function authorHoursDistribution(work) {
+            return (work && Array.isArray(work.authors) ? work.authors : [])
+                .map(author => `${author.name} – ${formatNum(author.hours)}`)
+                .join(', ');
         }
 
         // Родовий відмінок П.І.Б. для шапки звіту
@@ -4762,13 +4815,19 @@
                 : enteredCount;
         }
 
-        function htmlDescriptionToDocxParagraphs(html, Paragraph, TextRun, AlignmentType) {
+        function htmlDescriptionToDocxParagraphs(html, Paragraph, TextRun, AlignmentType, leadingText) {
             const safe = sanitizeRichDescriptionHtml(html || '');
             if (!safe) return [];
             const parsed = new DOMParser().parseFromString(safe, 'text/html');
             const defaultStyle = { font: 'Times New Roman', size: 24, bold: false, italics: false, underline: undefined, strike: false, color: undefined, superScript: false, subScript: false };
             const blocks = [];
             const blockTags = new Set(['P','DIV','LI']);
+            // Номер у репозиторії має стояти в тому ж абзаці, що й опис
+            // («43203. Lebid O., ...»), як у формі, а не окремим рядком.
+            const withLeading = runs => {
+                if (blocks.length || !leadingText) return runs;
+                return [new TextRun({ text: leadingText, bold: true, size: 20, font: 'Times New Roman' })].concat(runs);
+            };
             function styleFor(node, inherited) {
                 const style = {...inherited};
                 if (node.nodeType !== Node.ELEMENT_NODE) return style;
@@ -4806,7 +4865,7 @@
                 if (!runs.length) runs.push(new TextRun({text: '', font: paragraphStyle.font, size: paragraphStyle.size}));
                 const align = (node.style?.textAlign || inheritedStyle.textAlign || '').toLowerCase();
                 const alignment = align === 'center' ? AlignmentType.CENTER : align === 'right' ? AlignmentType.RIGHT : align === 'justify' ? (AlignmentType.JUSTIFIED || AlignmentType.BOTH || AlignmentType.LEFT) : AlignmentType.LEFT;
-                blocks.push(new Paragraph({alignment, bullet: isListItem ? {indent: 360} : undefined, spacing: {before: 0, after: 0, line: 240}, children: runs}));
+                blocks.push(new Paragraph({alignment, bullet: isListItem ? {indent: 360} : undefined, spacing: {before: 0, after: 0, line: 240}, children: withLeading(runs)}));
             }
             function walkContainer(container, inheritedStyle = defaultStyle) {
                 let inlineNodes = [];
@@ -4814,7 +4873,7 @@
                     if (!inlineNodes.length) return;
                     const runs = [];
                     inlineNodes.forEach(node => collectRuns(node, inheritedStyle, runs));
-                    if (runs.length) blocks.push(new Paragraph({alignment: AlignmentType.LEFT, spacing: {before: 0, after: 0, line: 240}, children: runs}));
+                    if (runs.length) blocks.push(new Paragraph({alignment: AlignmentType.LEFT, spacing: {before: 0, after: 0, line: 240}, children: withLeading(runs)}));
                     inlineNodes = [];
                 };
                 Array.from(container.childNodes).forEach(node => {
@@ -6587,7 +6646,6 @@
 
                     let sheetsText = '';
                     if (cat.mode === 'sheets') {
-                        // author.share зберігається в ГОДИНАХ; друковані аркуші = години / норма.
                         const dist = (w.authors || []).map(a => `${a.name} – ${formatNum(authorSheetsShare(a, w))} д.а.`).join(', ');
                         sheetsText = `${formatNum(w.totalMetric)} / (${dist})`;
                     } else if (cat.mode === 'citations') {
@@ -6595,6 +6653,9 @@
                         const total = round2(count * Number(w.hourRate || 20));
                         const dist = (w.authors || []).map(a => `${escapeCategoryHtml(a.name)} – ${formatNum(a.hours)} год.`).join(', ');
                         sheetsText = `${formatNum(count)} × ${formatNum(w.hourRate || 20)} = ${formatNum(total)} год. (${dist})`;
+                    } else if ((w.authors || []).length > 1) {
+                        // Види робіт з обсягом у годинах: показуємо розподіл, як у формі.
+                        sheetsText = authorHoursDistribution(w) + ' год.';
                     } else {
                         sheetsText = w.extraNote || w.repoId || '—';
                     }
@@ -6738,7 +6799,7 @@
                             <tr>
                                 <th style="width:48%;">Репозиторій, стаття</th>
                                 <th style="width:18%;">Співавтори</th>
-                                <th style="width:22%;">Обсяг / розподіл</th>
+                                <th style="width:22%;">Друковані аркуші</th>
                                 <th style="width:12%;">Списано годин</th>
                             </tr>
                         </thead>
@@ -6752,7 +6813,7 @@
                             <tr>
                                 <th>Репозиторій, стаття</th>
                                 <th>Співавтори</th>
-                                <th>Обсяг / розподіл</th>
+                                <th>Друковані аркуші</th>
                                 <th>Списано годин</th>
                             </tr>
                             ${buildSemesterWorksRowsHtml(m.worksS1, m.user)}
@@ -7118,12 +7179,7 @@
                                 children: [new TextRun({ text: `${idx + 1}. `, bold: true, size: 20, font: 'Times New Roman' }), new TextRun({ text: typeof item === 'string' ? item : (item.description || ''), size: 20, font: 'Times New Roman' })]
                             }));
                         } else if (w.descriptionHtml) {
-                            descParas = htmlDescriptionToDocxParagraphs(w.descriptionHtml, Paragraph, TextRun, AlignmentType);
-                            if (repoPrefix) descParas.unshift(new Paragraph({
-                                alignment: AlignmentType.LEFT,
-                                spacing: { before: 0, after: 0 },
-                                children: [new TextRun({ text: repoPrefix, bold: true, size: 20, font: 'Times New Roman' })]
-                            }));
+                            descParas = htmlDescriptionToDocxParagraphs(w.descriptionHtml, Paragraph, TextRun, AlignmentType, repoPrefix);
                         } else {
                             descParas = [new Paragraph({
                                 alignment: AlignmentType.LEFT,
@@ -7175,7 +7231,7 @@
                     children: [
                         makeCell('Репозиторій, стаття', { align: AlignmentType.CENTER, width: w2[0] }),
                         makeCell('Співавтори', { align: AlignmentType.CENTER, width: w2[1] }),
-                        makeCell('Обсяг / розподіл', { align: AlignmentType.CENTER, width: w2[2] }),
+                        makeCell('Друковані аркуші', { align: AlignmentType.CENTER, width: w2[2] }),
                         makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
@@ -7195,7 +7251,7 @@
                     children: [
                         makeCell('Репозиторій, стаття', { align: AlignmentType.CENTER, width: w2[0] }),
                         makeCell('Співавтори', { align: AlignmentType.CENTER, width: w2[1] }),
-                        makeCell('Обсяг / розподіл', { align: AlignmentType.CENTER, width: w2[2] }),
+                        makeCell('Друковані аркуші', { align: AlignmentType.CENTER, width: w2[2] }),
                         makeCell('Списано годин', { align: AlignmentType.CENTER, width: w2[3] })
                     ]
                 }),
