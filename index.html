@@ -1441,6 +1441,18 @@
             'асистент': 464
         };
 
+        // =========================================================================
+        // СТРУКТУРА ДАНИХ (схема v3)
+        // Ці константи читаються вже під час стартової міграції, тому вони
+        // мусять бути оголошені ДО `let appState = migratePeriodModel(...)`.
+        // Якщо перенести їх нижче, скрипт упаде з ReferenceError (temporal dead zone).
+        // =========================================================================
+        const YEAR_PLAN_FIELDS = ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'];
+        const PERIOD_PLAN_LEGACY_FIELDS = ['acadYearLabel', 'periodId', 'semesterNo'];
+        const WORK_DERIVED_FIELDS = ['year', 'semester', 'academicYearStart', 'semesterNo'];
+        const WORK_OPTIONAL_STRING_FIELDS = ['doi', 'url', 'repoId', 'extraNote'];
+        const plainDescriptionCache = new Map();
+
         const ALL_MONTHS = [
             { key: 'jan', name: 'Січень' },
             { key: 'feb', name: 'Лютий' },
@@ -2774,10 +2786,8 @@
         // Завдяки цьому обидва семестри одного навчального року автоматично
         // бачать однакові річні показники — незалежно від режиму звіту.
         // =====================================================================
-        const YEAR_PLAN_FIELDS = ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'];
-        // Службові поля, які стара версія писала всередині семестрового плану:
-        // вони виводяться з ключа periodId, тому при міграції їх прибираємо.
-        const PERIOD_PLAN_LEGACY_FIELDS = ['acadYearLabel', 'periodId', 'semesterNo'];
+        // YEAR_PLAN_FIELDS / PERIOD_PLAN_LEGACY_FIELDS оголошені на початку файлу
+        // (вони потрібні вже під час стартової міграції).
 
         function defaultYearPlan(userPosition) {
             const raw = String(userPosition || 'доцент').toLowerCase().trim();
@@ -3021,10 +3031,9 @@
                 .trim();
         }
 
-        const plainDescriptionCache = new Map();
-
         // Простий текст опису роботи. Якщо він не збережений (нова схема) —
         // виводиться з HTML і кешується на час сесії.
+        // plainDescriptionCache / WORK_DERIVED_FIELDS оголошені на початку файлу.
         function workPlainDescription(work) {
             if (!work) return '';
             if (work.description) return String(work.description);
@@ -3035,9 +3044,6 @@
             return plain;
         }
 
-        // Поля, які виводяться з periodId і не потребують зберігання.
-        const WORK_DERIVED_FIELDS = ['year', 'semester', 'academicYearStart', 'semesterNo'];
-
         // Прибирає з роботи надлишкові поля. Ідемпотентна.
         function trimWorkRecord(work) {
             if (!work || !work.periodId) return work;
@@ -3047,7 +3053,7 @@
                 delete work.description;
             }
             if (Array.isArray(work.citationItems) && !work.citationItems.length) delete work.citationItems;
-            ['doi', 'url', 'repoId', 'extraNote'].forEach(field => {
+            WORK_OPTIONAL_STRING_FIELDS.forEach(field => {
                 if (work[field] === '' || work[field] === null || work[field] === undefined) delete work[field];
             });
             return work;
@@ -8186,29 +8192,65 @@
             if (activeTab === 'planning' && planningFormReady) flushPlanningDraft();
         });
 
+        // Запобіжник: якщо запуск упаде, користувач побачить справжню причину,
+        // а не порожню сторінку.
+        function showFatalError(title, details) {
+            try {
+                let banner = document.getElementById('fatal-error-banner');
+                if (!banner) {
+                    banner = document.createElement('div');
+                    banner.id = 'fatal-error-banner';
+                    banner.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;background:#7f1d1d;color:#fff;padding:14px 18px;font:13px/1.45 Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)';
+                    document.body.appendChild(banner);
+                }
+                banner.innerHTML =
+                    '<div style="font-weight:700;margin-bottom:4px">' + escapeCategoryHtml(title) + '</div>' +
+                    '<div style="opacity:.92;white-space:pre-wrap">' + escapeCategoryHtml(details || '') + '</div>' +
+                    '<div style="margin-top:8px;opacity:.8">Оновіть сторінку (Ctrl+F5). Якщо помилка повторюється — передайте цей текст розробнику.</div>';
+            } catch (renderError) {
+                console.error('Fatal error banner failed:', renderError);
+            }
+        }
+
+        window.addEventListener('error', function(event) {
+            if (!event || !event.message) return;
+            showFatalError('Помилка застосунку', event.message +
+                (event.filename ? '\n' + event.filename + ':' + (event.lineno || 0) : ''));
+        });
+
         // Initialize on window load
         window.onload = async function() {
-            // Великі дані живуть в IndexedDB — читаємо їх до першого рендеру,
-            // інакше інтерфейс спершу показав би стару/порожню копію.
-            await bootstrapLocalStorage();
-            refreshAllViews();
-            switchTab('team');
-            const title = TAB_TITLES[activeTab] || ['Команда НПП', ''];
-            const pageTitleEl = document.getElementById('page-title');
-            const pageSubEl = document.getElementById('page-subtitle');
-            if (pageTitleEl) pageTitleEl.textContent = title[0];
-            if (pageSubEl) pageSubEl.textContent = `${title[1]} · ${getReportPeriodCaption()}`;
-            const isUnlocked = checkAuthSession();
-            updateDbStatusBadge(getGoogleSheetsUrl() ? (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')) : 'local');
-            if (isUnlocked && getGoogleSheetsUrl()) {
-                const verification = await verifyDepartmentPassword(getDeptAccessPassword());
-                if (!verification.ok) {
-                    lockSystemSession();
-                    showToast('Сесію завершено: пароль більше не підтверджується сервером. Увійдіть повторно.', 'warning');
-                    return;
+            try {
+                // Великі дані живуть в IndexedDB — читаємо їх до першого рендеру.
+                // Обмежуємо очікування 3 секундами, щоб проблеми з IndexedDB
+                // ніколи не залишали сторінку порожньою.
+                await Promise.race([
+                    bootstrapLocalStorage(),
+                    new Promise(resolve => setTimeout(resolve, 3000))
+                ]);
+                refreshAllViews();
+                switchTab('team');
+                const title = TAB_TITLES[activeTab] || ['Команда НПП', ''];
+                const pageTitleEl = document.getElementById('page-title');
+                const pageSubEl = document.getElementById('page-subtitle');
+                if (pageTitleEl) pageTitleEl.textContent = title[0];
+                if (pageSubEl) pageSubEl.textContent = `${title[1]} · ${getReportPeriodCaption()}`;
+                const isUnlocked = checkAuthSession();
+                updateDbStatusBadge(getGoogleSheetsUrl() ? (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')) : 'local');
+                if (isUnlocked && getGoogleSheetsUrl()) {
+                    const verification = await verifyDepartmentPassword(getDeptAccessPassword());
+                    if (!verification.ok) {
+                        lockSystemSession();
+                        showToast('Сесію завершено: пароль більше не підтверджується сервером. Увійдіть повторно.', 'warning');
+                        return;
+                    }
+                    await pullFromGoogleSheets(false, true);
+                    if (hasLocalPendingChanges && !hasSyncConflict) scheduleGoogleSheetsPush();
                 }
-                await pullFromGoogleSheets(false, true);
-                if (hasLocalPendingChanges && !hasSyncConflict) scheduleGoogleSheetsPush();
+            } catch (bootError) {
+                console.error('Boot error:', bootError);
+                showFatalError('Не вдалося запустити застосунок',
+                    bootError && bootError.message ? bootError.message : String(bootError));
             }
         };
     </script>
