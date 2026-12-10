@@ -1536,8 +1536,9 @@
             reportMode: 'calendar',
             availableYears: [new Date().getFullYear()],
             yearMeta: {},
-            periodModelVersion: 2,
+            periodModelVersion: 3,
             periods: {},
+            yearPlans: {},
             periodPlans: {},
             categories: JSON.parse(JSON.stringify(DEFAULT_WORK_CATEGORIES)),
             signatories: {
@@ -2527,10 +2528,13 @@
                 ensurePeriodRecord(state, year, 2);
             });
 
-            state.periodModelVersion = 2;
-            // Legacy year-level plans are already migrated into periodPlans above.
-            // reportPlanCache was never read anywhere and bloated the shared DB
-            // (≈40% of DB_JSON). Both are cleared so they stop being uploaded.
+            // v2 → v3: річні величини переїжджають із семестрових планів у yearPlans.
+            normalizeYearPlans(state);
+
+            state.periodModelVersion = 3;
+            // Legacy year-level plans are already migrated above, and reportPlanCache
+            // was never read anywhere (it bloated the shared DB by ≈40%). Both are
+            // cleared so they stop being uploaded.
             state.plans = {};
             if (state.reportPlanCache) delete state.reportPlanCache;
             return state;
@@ -2551,26 +2555,99 @@
             return mode === 'academic' ? `навчальний рік ${y}–${y + 1}` : `календарний ${y} рік`;
         }
 
+        // =====================================================================
+        // МОДЕЛЬ ПЛАНІВ v3
+        //
+        // Річні величини (посада, ставка, загальне навантаження, навчальне
+        // навантаження рік/1 сем/2 сем, річна норма науки) належать навчальному
+        // року, а не семестру. Тому вони зберігаються ОДИН раз:
+        //     yearPlans[userId]["2026"] = { position, rate, totalHours,
+        //                                   teachYear, teachS1, teachS2, sciYear }
+        // а семестровий план містить лише те, що справді семестрове:
+        //     periodPlans[AY2026_S1][userId] = { activeMonths, monthNotes, tabel,
+        //                                        sciSem?, sciSemManual? }
+        //
+        // Завдяки цьому обидва семестри одного навчального року автоматично
+        // бачать однакові річні показники — незалежно від режиму звіту.
+        // =====================================================================
+        const YEAR_PLAN_FIELDS = ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'];
+
+        function defaultYearPlan(userPosition) {
+            const raw = String(userPosition || 'доцент').toLowerCase().trim();
+            const position = Object.prototype.hasOwnProperty.call(POSITION_NORMS, raw) ? raw : 'доцент';
+            return {
+                position: position,
+                rate: 1,
+                totalHours: 1548,
+                teachYear: 600,
+                teachS1: 300,
+                teachS2: 300,
+                sciYear: POSITION_NORMS[position] || 511
+            };
+        }
+
+        function getYearPlan(userId, academicYearStart) {
+            const user = (appState.users || []).find(item => item.id === userId) || getActiveUser();
+            const defaults = defaultYearPlan(user.position);
+            const stored = appState.yearPlans?.[userId]?.[String(academicYearStart)];
+            return { ...defaults, ...(stored ? JSON.parse(JSON.stringify(stored)) : {}) };
+        }
+
+        function storeYearPlan(userId, academicYearStart, values) {
+            if (!appState.yearPlans) appState.yearPlans = {};
+            if (!appState.yearPlans[userId]) appState.yearPlans[userId] = {};
+            const key = String(academicYearStart);
+            const target = appState.yearPlans[userId][key] || {};
+            YEAR_PLAN_FIELDS.forEach(field => {
+                const value = values ? values[field] : undefined;
+                if (value !== undefined && value !== null && value !== '') target[field] = value;
+            });
+            appState.yearPlans[userId][key] = target;
+        }
+
+        // Переносить річні величини з periodPlans (схема v2) у yearPlans.
+        // Ідемпотентна: повторний виклик нічого не змінює.
+        function normalizeYearPlans(state) {
+            if (!state.yearPlans || typeof state.yearPlans !== 'object') state.yearPlans = {};
+            if (!state.periodPlans || typeof state.periodPlans !== 'object') return state;
+            // Сортування AY2025_S1 < AY2025_S2 гарантує, що перший семестр
+            // навчального року має пріоритет при розбіжності річних значень.
+            Object.keys(state.periodPlans).sort().forEach(periodId => {
+                const match = String(periodId).match(/^AY(\d{4})_S([12])$/);
+                if (!match) return;
+                const academicYearStart = String(Number(match[1]));
+                const semesterPlans = state.periodPlans[periodId] || {};
+                Object.keys(semesterPlans).forEach(userId => {
+                    const entry = semesterPlans[userId];
+                    if (!entry || typeof entry !== 'object') return;
+                    if (!state.yearPlans[userId]) state.yearPlans[userId] = {};
+                    const target = state.yearPlans[userId][academicYearStart] || (state.yearPlans[userId][academicYearStart] = {});
+                    YEAR_PLAN_FIELDS.forEach(field => {
+                        const hasValue = entry[field] !== undefined && entry[field] !== null && entry[field] !== '';
+                        if (!hasValue) return;
+                        const targetMissing = target[field] === undefined || target[field] === null || target[field] === '';
+                        if (targetMissing) target[field] = entry[field];
+                        delete entry[field];
+                    });
+                    // sciSem є похідним від річної норми; зберігаємо лише ручне перевизначення.
+                    if (entry.sciSemManual !== true) delete entry.sciSem;
+                });
+            });
+            return state;
+        }
+
         function getPeriodPlan(userId, period) {
             const stored = appState.periodPlans?.[period.id]?.[userId];
             const user = (appState.users || []).find(item => item.id === userId) || getActiveUser();
+            const yearPlan = getYearPlan(userId, period.academicYearStart);
             const defaults = defaultPeriodPlan(userId, period, user.position);
-            const plan = { ...defaults, ...(stored ? JSON.parse(JSON.stringify(stored)) : {}) };
-
-            // Annual fields are shared by the two semesters of one academic year.
-            // Fill only missing annual values from the sibling; never overwrite a
-            // deliberately stored value or copy the sibling's own timesheet/months.
-            const siblingSemester = Number(period.semesterNo) === 1 ? 2 : 1;
-            const siblingId = makePeriodId(period.academicYearStart, siblingSemester);
-            const sibling = appState.periodPlans?.[siblingId]?.[userId];
-            if (sibling) {
-                ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'].forEach(field => {
-                    const missing = !stored || plan[field] === undefined || plan[field] === null || plan[field] === '';
-                    if (missing && sibling[field] !== undefined && sibling[field] !== null && sibling[field] !== '') {
-                        plan[field] = sibling[field];
-                    }
-                });
-            }
+            const plan = {
+                ...defaults,
+                ...yearPlan,
+                ...(stored ? JSON.parse(JSON.stringify(stored)) : {})
+            };
+            // Річні величини беруться лише з річного плану.
+            YEAR_PLAN_FIELDS.forEach(field => { plan[field] = yearPlan[field]; });
 
             // Наукове навантаження семестру завжди виводиться з річної норми посади
             // та частки семестру в навчальному році (див. computeScienceSplit).
@@ -2596,32 +2673,25 @@
             return plan;
         }
 
-        function storePeriodPlan(userId, period, plan) {
+        function storeSemesterPlan(userId, period, plan) {
             if (!appState.periodPlans) appState.periodPlans = {};
             if (!appState.periodPlans[period.id]) appState.periodPlans[period.id] = {};
-            appState.periodPlans[period.id][userId] = JSON.parse(JSON.stringify(plan));
+            const semesterOnly = {
+                activeMonths: Array.isArray(plan.activeMonths) ? plan.activeMonths.slice() : [],
+                monthNotes: plan.monthNotes ? { ...plan.monthNotes } : {},
+                tabel: plan.tabel ? { ...plan.tabel } : {}
+            };
+            if (plan.sciSemManual === true) {
+                semesterOnly.sciSem = round2(plan.sciSem);
+                semesterOnly.sciSemManual = true;
+            }
+            appState.periodPlans[period.id][userId] = JSON.parse(JSON.stringify(semesterOnly));
         }
 
-        function syncAcademicYearPlanToSibling(userId, period, sourcePlan) {
-            if (!period || !sourcePlan || !appState.periodPlans) return;
-            const siblingSemester = Number(period.semesterNo) === 1 ? 2 : 1;
-            const siblingId = makePeriodId(period.academicYearStart, siblingSemester);
-            const sibling = appState.periodPlans[siblingId]?.[userId];
-            // Do not create an unused plan. If it exists, keep its own months/timesheet,
-            // but synchronize the annual academic-year fields.
-            if (!sibling) return;
-            const updated = JSON.parse(JSON.stringify(sibling));
-            ['position', 'rate', 'totalHours', 'teachYear', 'teachS1', 'teachS2', 'sciYear'].forEach(field => {
-                if (sourcePlan[field] !== undefined) updated[field] = sourcePlan[field];
-            });
-            const annualTeaching = Number(updated.teachYear || 0);
-            const semesterTeaching = Number(siblingSemester) === 1
-                ? Number(updated.teachS1 || 0)
-                : Number(updated.teachS2 || 0);
-            updated.sciSem = annualTeaching > 0
-                ? Math.round(Number(updated.sciYear || 0) * semesterTeaching / annualTeaching)
-                : 0;
-            appState.periodPlans[siblingId][userId] = updated;
+        // Записує план у схему v3: річні поля → yearPlans, семестрові → periodPlans.
+        function storePeriodPlan(userId, period, plan) {
+            storeYearPlan(userId, period.academicYearStart, plan);
+            storeSemesterPlan(userId, period, plan);
         }
 
         function getSelectedActiveUser() {
@@ -2996,10 +3066,8 @@
 
         function getDepartmentPeriodMetrics(user, period, works) {
             const stored = appState.periodPlans?.[period.id]?.[user.id] || null;
-            const siblingSemester = Number(period.semesterNo) === 1 ? 2 : 1;
-            const siblingId = makePeriodId(period.academicYearStart, siblingSemester);
-            const siblingStored = appState.periodPlans?.[siblingId]?.[user.id] || null;
-            const hasPlan = Boolean(stored || siblingStored);
+            // План існує, якщо є річний план навчального року (схема v3).
+            const hasPlan = Boolean(appState.yearPlans?.[user.id]?.[String(period.academicYearStart)]);
             const plan = getPeriodPlan(user.id, period);
             const periodWorks = works.filter(work => getDepartmentWorkPeriodId(work) === period.id);
             const userWorks = periodWorks.filter(work => (work.authors || []).some(author => isAuthorRecordForUser(author, user)));
@@ -3787,17 +3855,21 @@
             if (shouldCopy && appState.users && appState.users.length) {
                 const user = getActiveUser();
                 const sourceDescriptors = [
-                    { id: makePeriodId(previousCalendarYear - 1, 2), target: targetS2 },
-                    { id: makePeriodId(previousCalendarYear, 1), target: targetS1 }
+                    { source: ensurePeriodRecord(appState, previousCalendarYear - 1, 2), target: targetS2 },
+                    { source: ensurePeriodRecord(appState, previousCalendarYear, 1), target: targetS1 }
                 ];
                 let copied = 0;
-                sourceDescriptors.forEach(({ id, target }) => {
-                    const sourcePlan = appState.periodPlans?.[id]?.[user.id];
-                    const targetMap = appState.periodPlans[target.id] || (appState.periodPlans[target.id] = {});
-                    if (!sourcePlan || targetMap[user.id]) return;
-                    const clone = JSON.parse(JSON.stringify(sourcePlan));
-                    clone.tabel = Object.fromEntries((clone.activeMonths || []).map(month => [month, 0]));
-                    targetMap[user.id] = clone;
+                sourceDescriptors.forEach(({ source, target }) => {
+                    const hasTargetPlan = Boolean(appState.periodPlans?.[target.id]?.[user.id])
+                        || Boolean(appState.yearPlans?.[user.id]?.[String(target.academicYearStart)]);
+                    if (hasTargetPlan) return;
+                    // Копіюємо план у схемі v3: річні величини → yearPlans, місяці → periodPlans.
+                    const clone = JSON.parse(JSON.stringify(getPeriodPlan(user.id, source)));
+                    clone.activeMonths = clone.activeMonths || [];
+                    clone.tabel = Object.fromEntries(clone.activeMonths.map(month => [month, 0]));
+                    clone.sciSemManual = false;
+                    storeYearPlan(user.id, target.academicYearStart, clone);
+                    storeSemesterPlan(user.id, target, clone);
                     copied++;
                 });
                 if (copied) showToast(`Скопійовано ${copied} наявні плани; години табелю обнулено.`, 'info');
@@ -3841,14 +3913,19 @@
             let copied = 0;
 
             targetPeriods.forEach((targetPeriod, slot) => {
-                const targetMap = appState.periodPlans[targetPeriod.id] || (appState.periodPlans[targetPeriod.id] = {});
-                if (targetMap[user.id]) return;
+                const targetFilled = Boolean(appState.periodPlans?.[targetPeriod.id]?.[user.id])
+                    || Boolean(appState.yearPlans?.[user.id]?.[String(targetPeriod.academicYearStart)]);
+                if (targetFilled) return;
                 const sourcePeriod = sourcePeriods[slot];
-                const sourcePlan = appState.periodPlans?.[sourcePeriod.id]?.[user.id];
-                if (!sourcePlan) return;
-                const clone = JSON.parse(JSON.stringify(sourcePlan));
-                clone.tabel = Object.fromEntries((clone.activeMonths || []).map(month => [month, 0]));
-                targetMap[user.id] = clone;
+                const sourceHasPlan = Boolean(appState.periodPlans?.[sourcePeriod.id]?.[user.id])
+                    || Boolean(appState.yearPlans?.[user.id]?.[String(sourcePeriod.academicYearStart)]);
+                if (!sourceHasPlan) return;
+                const clone = JSON.parse(JSON.stringify(getPeriodPlan(user.id, sourcePeriod)));
+                clone.activeMonths = clone.activeMonths || [];
+                clone.tabel = Object.fromEntries(clone.activeMonths.map(month => [month, 0]));
+                clone.sciSemManual = false;
+                storeYearPlan(user.id, targetPeriod.academicYearStart, clone);
+                storeSemesterPlan(user.id, targetPeriod, clone);
                 copied++;
             });
 
@@ -5999,6 +6076,14 @@
             user.position = plan.position;
             plan.rate = Number(document.getElementById('plan-rate').value || 1);
             plan.totalHours = Number(document.getElementById('plan-total-hours').value || 0);
+            // Посада/ставка/загальне навантаження — річні величини: переносимо їх
+            // у плани обох семестрів, інакше запис у yearPlans отримав би старе
+            // значення з уже збереженого річного плану.
+            ['s2', 's1'].forEach(slot => {
+                plan[slot].position = plan.position;
+                plan[slot].rate = plan.rate;
+                plan[slot].totalHours = plan.totalHours;
+            });
 
             plan.s2.teachYear = Number(document.getElementById('plan-s2-teach-year').value || 0);
             plan.s2.teachS1 = Number(document.getElementById('plan-s2-teach-s1').value || 0);
@@ -6037,24 +6122,17 @@
 
             const firstPeriodPlan = { position: plan.position, rate: plan.rate, totalHours: plan.totalHours, ...plan.s2 };
             const secondPeriodPlan = { position: plan.position, rate: plan.rate, totalHours: plan.totalHours, ...plan.s1 };
-            storePeriodPlan(user.id, periods[0], firstPeriodPlan);
-            storePeriodPlan(user.id, periods[1], secondPeriodPlan);
+            // Річні величини пишуться один раз на навчальний рік. Якщо обидва
+            // семестри належать одному н.р. (навчально-річний звіт), річний план
+            // береться з першої панелі, щоб друга не перезаписала його старим
+            // значенням під час чернеткового автозбереження.
             const sameAcademicYear = periods[0].academicYearStart === periods[1].academicYearStart;
-            const sharedAnnualFields = ['teachYear', 'teachS1', 'teachS2', 'sciYear'];
-            const sharedFieldsMatch = sharedAnnualFields.every(field =>
-                Math.abs(Number(plan.s2[field] || 0) - Number(plan.s1[field] || 0)) <= 0.01
-            );
-            // In a calendar report the two visible periods belong to different
-            // academic years, so each plan updates its off-screen sibling. In an
-            // academic report both siblings are visible; don't overwrite a mismatch
-            // before validation has a chance to report it.
+            storeYearPlan(user.id, periods[0].academicYearStart, firstPeriodPlan);
             if (!sameAcademicYear) {
-                syncAcademicYearPlanToSibling(user.id, periods[0], firstPeriodPlan);
-                syncAcademicYearPlanToSibling(user.id, periods[1], secondPeriodPlan);
-            } else if (sharedFieldsMatch) {
-                syncAcademicYearPlanToSibling(user.id, periods[0], firstPeriodPlan);
-                syncAcademicYearPlanToSibling(user.id, periods[1], secondPeriodPlan);
+                storeYearPlan(user.id, periods[1].academicYearStart, secondPeriodPlan);
             }
+            storeSemesterPlan(user.id, periods[0], firstPeriodPlan);
+            storeSemesterPlan(user.id, periods[1], secondPeriodPlan);
             return { user, year, plan, periods, reportMode: appState.reportMode || 'calendar' };
         }
 
@@ -6460,7 +6538,11 @@
                     dept
                 };
 
-                // Sync position in plans for this user if present
+                // Синхронізуємо посаду в річних планах профілю (схема v3).
+                const yearPlansForUser = appState.yearPlans?.[editId] || {};
+                Object.keys(yearPlansForUser).forEach(ayStart => {
+                    if (yearPlansForUser[ayStart]) yearPlansForUser[ayStart].position = position;
+                });
                 Object.keys(appState.plans || {}).forEach(planKey => {
                     if (planKey.startsWith(`${editId}_`)) appState.plans[planKey].position = position;
                 });
@@ -6517,6 +6599,7 @@
             Object.keys(appState.plans || {}).forEach(planKey => {
                 if (planKey.startsWith(`${userId}_`)) delete appState.plans[planKey];
             });
+            if (appState.yearPlans) delete appState.yearPlans[userId];
             if (appState.activeUserId === userId) {
                 if (appState.users.length === 1) {
                     appState.activeUserId = appState.users[0].id;
@@ -6655,7 +6738,7 @@
                         sheetsText = `${formatNum(count)} × ${formatNum(w.hourRate || 20)} = ${formatNum(total)} год. (${dist})`;
                     } else if ((w.authors || []).length > 1) {
                         // Види робіт з обсягом у годинах: показуємо розподіл, як у формі.
-                        sheetsText = authorHoursDistribution(w) + ' год.';
+                        sheetsText = `(${authorHoursDistribution(w)})`;
                     } else {
                         sheetsText = w.extraNote || w.repoId || '—';
                     }
@@ -7162,6 +7245,13 @@
                                     children: [new TextRun({ text: `${prefix}${a.name} – ${formatNum(a.hours)} год.${shareText}${suffix}`, bold: isMe, size: 18, font: 'Times New Roman' })]
                                 }));
                             });
+                        } else if ((w.authors || []).length > 1) {
+                            // Види робіт з обсягом у годинах: розподіл між авторами, як у формі.
+                            sheetsParas.push(new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 0, after: 0 },
+                                children: [new TextRun({ text: `(${authorHoursDistribution(w)})`, size: 18, font: 'Times New Roman' })]
+                            }));
                         } else {
                             sheetsParas.push(new Paragraph({
                                 alignment: AlignmentType.CENTER,
