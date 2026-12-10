@@ -66,6 +66,21 @@
         #work-description-editor ul { list-style:disc; }
         #work-description-editor ol { list-style:decimal; }
         .citation-item-card textarea { min-height:76px; }
+        /* Порядок авторів: ручка перетягування, стрілки, підсвітка цілі */
+        .co-drag-handle {
+            display:inline-flex; align-items:center; justify-content:center;
+            width:18px; height:26px; border-radius:6px; color:#94a3b8;
+            cursor:grab; user-select:none; touch-action:none; font-size:14px; line-height:1;
+        }
+        .co-drag-handle:hover { background:#e2e8f0; color:#475569; }
+        .co-drag-handle:active { cursor:grabbing; }
+        .co-move-btn {
+            display:inline-flex; align-items:center; justify-content:center;
+            width:24px; height:24px; border-radius:7px; color:#94a3b8; transition:background .15s,color .15s;
+        }
+        .co-move-btn:hover { background:#e2e8f0; color:#334155; }
+        .coauthor-row.coauthor-dragging { opacity:.45; }
+        .coauthor-row.coauthor-drop-target { outline:2px dashed #16a34a; outline-offset:2px; background:#f0fdf4; }
         /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -1152,6 +1167,39 @@
                     <p class="text-[11px] text-slate-500">Форматування збережеться у записі та переноситиметься до Word.</p>
                 </div>
 
+                <!-- Приріст h-індексу: дві точки вимірювання «з» і «до» -->
+                <div id="h-index-wrapper" class="hidden rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-semibold text-slate-900">Приріст h-індексу за звітний період</h4>
+                            <p class="text-xs text-slate-600">Вкажіть значення h-індексу на початку та в кінці періоду — приріст і години обчисляться автоматично. Години зараховуються лише поточному профілю.</p>
+                        </div>
+                        <span id="h-index-delta-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-800">Приріст: —</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Період «з»</div>
+                            <div class="grid grid-cols-[1fr_1fr] gap-2">
+                                <select id="h-index-from-month" onchange="recalculateWorkHours()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                                <input type="number" step="1" min="2000" max="2100" id="h-index-from-year" oninput="recalculateWorkHours()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center" placeholder="Рік">
+                            </div>
+                            <input type="number" step="1" min="0" id="h-index-from-value" oninput="recalculateWorkHours()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-sm text-center" placeholder="Значення h-індексу">
+                        </div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Період «до»</div>
+                            <div class="grid grid-cols-[1fr_1fr] gap-2">
+                                <select id="h-index-to-month" onchange="recalculateWorkHours()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                                <input type="number" step="1" min="2000" max="2100" id="h-index-to-year" oninput="recalculateWorkHours()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center" placeholder="Рік">
+                            </div>
+                            <input type="number" step="1" min="0" id="h-index-to-value" oninput="recalculateWorkHours()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-sm text-center" placeholder="Значення h-індексу">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
+                        <span id="h-index-formula" class="font-medium text-slate-700">—</span>
+                        <span class="text-[11px] text-slate-500">Норма задається у полі «Норма часу» нижче</span>
+                    </div>
+                </div>
+
                 <!-- Multiple cited sources (only for citation category) -->
                 <div id="citation-items-wrapper" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1185,26 +1233,27 @@
                 </div>
 
                 <!-- Co-Authors & Hours Distribution Builder -->
-                <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+                <div id="coauthors-block" class="border border-slate-200 rounded-xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Автори, співавтори (з будь-яких кафедр) та розподіл годин</h4>
-                            <p class="text-[11px] text-slate-500">Розподіл авторів має точно відповідати загальному обсягу та розрахованим годинам.</p>
+                            <h4 id="coauthors-title" class="text-xs font-bold uppercase tracking-wider text-slate-700">Автори, співавтори (з будь-яких кафедр) та розподіл годин</h4>
+                            <p id="coauthors-hint" class="text-[11px] text-slate-500">Розподіл авторів має точно відповідати загальному обсягу та розрахованим годинам. Порядок рядків = порядок авторів у звіті: перетягніть за ⠿ або скористайтеся стрілками.</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <span id="work-authors-balance-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Разом: 0 д.а. / 0 год.</span>
-                            <button type="button" onclick="addCoauthorRow()" class="inline-flex items-center gap-1 text-xs font-semibold text-vnau-700 hover:text-vnau-800 bg-vnau-50 hover:bg-vnau-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            <button type="button" id="coauthors-add-btn" onclick="addCoauthorRow()" class="inline-flex items-center gap-1 text-xs font-semibold text-vnau-700 hover:text-vnau-800 bg-vnau-50 hover:bg-vnau-100 px-3 py-1.5 rounded-lg transition cursor-pointer">
                                 <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                                 <span>+ Додати співавтора</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        <div class="col-span-6" id="coauthors-name-heading">Автор</div>
+                    <div id="coauthors-headings" class="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                        <div class="col-span-1" title="Порядок авторів">№</div>
+                        <div class="col-span-4" id="coauthors-name-heading">Автор</div>
                         <div class="col-span-3" id="coauthors-share-heading">Розподіл / д.а.</div>
                         <div class="col-span-2" id="coauthors-hours-heading">Години</div>
-                        <div class="col-span-1"></div>
+                        <div class="col-span-2 text-right">Дії</div>
                     </div>
                     <!-- Datalist for quick autocomplete of known authors across departments -->
                     <datalist id="known-authors-datalist">
@@ -3336,7 +3385,7 @@
                 id: category.id,
                 title: category.shortTitle || category.title || category.id,
                 mode: category.mode || 'direct_hours',
-                unitLabel: category.mode === 'sheets' ? 'д.а.' : (category.mode === 'citations' ? 'посилань' : '—'),
+                unitLabel: category.mode === 'sheets' ? 'д.а.' : (category.mode === 'citations' ? 'посилань' : (category.mode === 'h_index' ? 'пунктів' : '—')),
                 records: 0,
                 units: 0,
                 authorHours: 0,
@@ -3354,6 +3403,7 @@
                 // One shared publication therefore increments records only once.
                 stat.records += 1;
                 if (stat.mode === 'sheets') stat.units += Number(work.totalMetric || 0);
+                if (stat.mode === 'h_index') stat.units += Number(work.totalMetric || 0);
                 if (stat.mode === 'citations') {
                     const citationCount = Array.isArray(work.citationItems) && work.citationItems.length
                         ? work.citationItems.length
@@ -4261,7 +4311,28 @@
             if (filterCat) filterCat.innerHTML = `<option value="all">Усі види наукових робіт</option>` +
                 activeCategories.map(c => `<option value="${escapeCategoryHtml(c.id)}">${escapeCategoryHtml(c.shortTitle)}</option>`).join('');
             const modalCat = document.getElementById('work-category');
-            if (modalCat) modalCat.innerHTML = activeCategories.map(c => `<option value="${escapeCategoryHtml(c.id)}">${escapeCategoryHtml(c.shortTitle)} — ${escapeCategoryHtml(c.title)}</option>`).join('');
+            if (modalCat) {
+                // Групуємо 18+ видів робіт за способом розрахунку, щоб список було
+                // легше читати.
+                const groups = [
+                    { label: 'Публікації (друковані аркуші)', modes: ['sheets'] },
+                    { label: 'Цитування', modes: ['citations'] },
+                    { label: 'Приріст h-індексу', modes: ['h_index'] },
+                    { label: 'Інші види (години / коефіцієнт)', modes: ['direct_hours', 'fixed_share'] }
+                ];
+                const optionHtml = category => `<option value="${escapeCategoryHtml(category.id)}">${escapeCategoryHtml(category.shortTitle)} — ${escapeCategoryHtml(category.title)}</option>`;
+                const used = new Set();
+                let html = '';
+                groups.forEach(group => {
+                    const items = activeCategories.filter(category => group.modes.includes(category.mode) && !used.has(category.id));
+                    if (!items.length) return;
+                    items.forEach(item => used.add(item.id));
+                    html += `<optgroup label="${escapeCategoryHtml(group.label)}">${items.map(optionHtml).join('')}</optgroup>`;
+                });
+                const rest = activeCategories.filter(category => !used.has(category.id));
+                if (rest.length) html += `<optgroup label="Інші">${rest.map(optionHtml).join('')}</optgroup>`;
+                modalCat.innerHTML = html;
+            }
 
             const allNames = new Set();
             (appState.users || []).forEach(user => {
@@ -5235,6 +5306,7 @@
             document.getElementById('work-url').value = '';
             document.getElementById('work-total-sheets').value = '';
             document.getElementById('work-extra-note').value = '';
+            resetHIndexFields();
             setDescriptionEditor('', '');
             document.getElementById('citation-items-container').innerHTML = '';
             legacyCitationCountOverride = 0;
@@ -5246,10 +5318,10 @@
             const container = document.getElementById('coauthors-rows-container');
             container.innerHTML = '';
             const initialCategory = activeCategories.find(c => c.id === preferredCategory.id) || preferredCategory;
-            const initialAuthorHours = ['citations', 'direct_hours'].includes(initialCategory.mode)
+            const initialAuthorHours = ['citations', 'direct_hours', 'h_index'].includes(initialCategory.mode)
                 ? (initialCategory.mode === 'citations'
                     ? round2(getCitationCount() * Number(document.getElementById('work-hour-rate').value || initialCategory.defaultRate || 20))
-                    : Number(document.getElementById('work-hour-rate').value || initialCategory.defaultRate || 0))
+                    : (initialCategory.mode === 'h_index' ? 0 : Number(document.getElementById('work-hour-rate').value || initialCategory.defaultRate || 0)))
                 : '';
             addCoauthorRow(user.shortName, initialAuthorHours, initialAuthorHours, user.id);
             refreshWorkProfileContext();
@@ -5302,7 +5374,9 @@
             workFormCategoryMode = null;
             onWorkCategoryChange(work.hourRate);
 
-            if (getWorkCategories().find(c => c.id === work.categoryId)?.mode === 'citations') {
+            const editedCategory = getWorkCategories().find(c => c.id === work.categoryId);
+
+            if (editedCategory?.mode === 'citations') {
                 let items = Array.isArray(work.citationItems) ? work.citationItems : [];
                 const plainDescription = workPlainDescription(work);
                 if (!items.length && plainDescription) {
@@ -5336,7 +5410,6 @@
                 container.innerHTML = '';
                 (work.authors || []).forEach(a => addCoauthorRow(a.name, a.share, a.hours, a.userId || '', a.profileLinkMode || ''));
             }
-            const editedCategory = getWorkCategories().find(c => c.id === work.categoryId);
             if (editedCategory?.mode === 'citations') {
                 recalculateWorkHours();
             } else {
@@ -5345,6 +5418,12 @@
                     const savedAllocatedHours = round2((work.authors || []).reduce((sum, author) => sum + Number(author.hours || 0), 0));
                     if (savedAllocatedHours > 0) document.getElementById('work-hour-rate').value = savedAllocatedHours;
                 }
+            }
+            // h-індекс: відновлюємо збережені точки вимірювання.
+            if (editedCategory?.mode === 'h_index') {
+                const measurement = work.measurement || guessHIndexMeasurementFromWork(work);
+                fillHIndexFields(measurement);
+                document.getElementById('work-hour-rate').value = deriveHIndexRate(work, measurement, editedCategory);
             }
             recalculateWorkHours();
             refreshWorkProfileContext();
@@ -5370,35 +5449,47 @@
             if (!cat) return;
             const previousMode = workFormCategoryMode;
             const isCitations = cat.mode === 'citations';
+            const isHIndex = cat.mode === 'h_index';
+            const hourModes = ['citations', 'direct_hours', 'h_index'];
+            const isHourAllocationMode = hourModes.includes(cat.mode);
+
             document.getElementById('doi-fetch-box').style.display = cat.showDoi ? 'flex' : 'none';
             document.getElementById('label-repo').textContent = cat.repoLabel;
-            document.getElementById('description-editor-wrapper').classList.toggle('hidden', isCitations);
+            // Для цитувань і h-індексу опис формується автоматично з назви виду роботи.
+            document.getElementById('description-editor-wrapper').classList.toggle('hidden', isCitations || isHIndex);
             document.getElementById('citation-items-wrapper').classList.toggle('hidden', !isCitations);
+            document.getElementById('h-index-wrapper').classList.toggle('hidden', !isHIndex);
 
             const totalWrapper = document.getElementById('metric-total-wrapper');
-            const nameHeading = document.getElementById('coauthors-name-heading');
             const shareHeading = document.getElementById('coauthors-share-heading');
-            const hoursHeading = document.getElementById('coauthors-hours-heading');
-            const isHourAllocationMode = ['citations', 'direct_hours'].includes(cat.mode);
-            if (nameHeading) nameHeading.className = isHourAllocationMode ? 'col-span-7' : 'col-span-6';
-            if (shareHeading) {
-                shareHeading.textContent = isHourAllocationMode ? 'Розподіл, год.' : (cat.mode === 'sheets' ? 'Розподіл, д.а.' : 'Коефіцієнт');
-                shareHeading.className = isHourAllocationMode ? 'col-span-4' : 'col-span-3';
-            }
-            if (hoursHeading) hoursHeading.classList.toggle('hidden', isHourAllocationMode);
+            if (shareHeading) shareHeading.textContent = isHourAllocationMode ? 'Розподіл, год.' : (cat.mode === 'sheets' ? 'Розподіл, д.а.' : 'Коефіцієнт');
+            document.getElementById('coauthors-hours-heading')?.classList.toggle('hidden', isHourAllocationMode);
+
+            // h-індекс належить одній людині — розподіл між авторами не потрібен.
+            document.getElementById('coauthors-headings').classList.toggle('hidden', isHIndex);
+            document.getElementById('coauthors-rows-container').classList.toggle('hidden', isHIndex);
+            document.getElementById('coauthors-add-btn').classList.toggle('hidden', isHIndex);
+            document.getElementById('coauthors-title').textContent = isHIndex
+                ? 'Зарахування годин'
+                : 'Автори, співавтори (з будь-яких кафедр) та розподіл годин';
+            document.getElementById('coauthors-hint').textContent = isHIndex
+                ? 'h-індекс належить одному НПП: години автоматично зараховуються поточному профілю.'
+                : 'Розподіл авторів має точно відповідати загальному обсягу та розрахованим годинам. Порядок рядків = порядок авторів у звіті: перетягніть за ⠿ або скористайтеся стрілками.';
+
             const totalInput = document.getElementById('work-total-sheets');
             const rateInput = document.getElementById('work-hour-rate');
             rateInput.value = overrideRate !== null ? overrideRate : cat.defaultRate;
-            totalInput.readOnly = isCitations;
+            const metricIsDerived = isCitations || isHIndex;
+            totalInput.readOnly = metricIsDerived;
             rateInput.readOnly = isCitations;
-            totalInput.classList.toggle('bg-slate-100', isCitations);
+            totalInput.classList.toggle('bg-slate-100', metricIsDerived);
             rateInput.classList.toggle('bg-slate-100', isCitations);
 
             if (cat.mode === 'sheets') {
                 totalWrapper.style.display = 'block';
                 document.getElementById('label-metric-total').textContent = 'Загальні друковані аркуші (д.а.)';
                 document.getElementById('label-metric-rate').textContent = 'Норма часу (год за 1 д.а.)';
-            } else if (cat.mode === 'citations') {
+            } else if (isCitations) {
                 totalWrapper.style.display = 'block';
                 document.getElementById('label-metric-total').textContent = 'Кількість джерел';
                 document.getElementById('label-metric-rate').textContent = 'Годин за одне посилання';
@@ -5411,6 +5502,20 @@
                         if (input) input.value = idx === 0 ? initialTotalHours : 0;
                     });
                 }
+            } else if (isHIndex) {
+                totalWrapper.style.display = 'none';
+                document.getElementById('label-metric-rate').textContent = 'Годин за 1 пункт приросту h-індексу';
+                initHIndexMonthSelects();
+                const selectedYear = Number(appState.selectedYear) || new Date().getFullYear();
+                const fromYearInput = document.getElementById('h-index-from-year');
+                const toYearInput = document.getElementById('h-index-to-year');
+                if (fromYearInput && !fromYearInput.value) fromYearInput.value = selectedYear;
+                if (toYearInput && !toYearInput.value) toYearInput.value = selectedYear;
+                const fromMonthInput = document.getElementById('h-index-from-month');
+                const toMonthInput = document.getElementById('h-index-to-month');
+                if (fromMonthInput && !fromMonthInput.dataset.touched) fromMonthInput.value = 1;
+                if (toMonthInput && !toMonthInput.dataset.touched) toMonthInput.value = 12;
+                syncHIndexAuthorRow(0);
             } else {
                 totalWrapper.style.display = 'none';
                 document.getElementById('label-metric-rate').textContent = cat.mode === 'direct_hours' ? 'Загальна кількість годин для розподілу' : 'Базова кількість годин';
@@ -5424,8 +5529,8 @@
                 });
             }
             // Rebuild author rows when switching between percentage/metric-based
-            // categories and the hour-allocation layout used for citations.
-            if (previousMode !== null && ((['citations', 'direct_hours'].includes(previousMode)) !== (['citations', 'direct_hours'].includes(cat.mode)))) {
+            // categories and the hour-allocation layout.
+            if (previousMode !== null && ((hourModes.includes(previousMode)) !== isHourAllocationMode)) {
                 const container = document.getElementById('coauthors-rows-container');
                 const authorDrafts = Array.from(container.querySelectorAll('.coauthor-row')).map(row => ({
                     name: row.querySelector('.co-name')?.value || '',
@@ -5512,10 +5617,21 @@
         }
 
         function addCoauthorRow(name = '', share = '', hours = '', linkedUserId = '', savedLinkMode = '') {
+            const row = buildCoauthorRow(name, share, hours, linkedUserId, savedLinkMode);
+            document.getElementById('coauthors-rows-container').appendChild(row);
+            if (window.lucide) lucide.createIcons();
+            updateCoauthorOrder();
+            recalculateWorkHours();
+            refreshWorkProfileContext();
+            return row;
+        }
+
+        // Створює елемент рядка автора без побічних ефектів (без перерахунку).
+        function buildCoauthorRow(name, share, hours, linkedUserId, savedLinkMode) {
             const categories = getWorkCategories();
             const catId = document.getElementById('work-category').value;
             const cat = categories.find(c => c.id === catId) || categories[0];
-            const isHourAllocationMode = ['citations', 'direct_hours'].includes(cat.mode);
+            const isHourAllocationMode = ['citations', 'direct_hours', 'h_index'].includes(cat.mode);
             const sharePlaceholder = isHourAllocationMode ? 'Години' : (cat.mode === 'sheets' ? 'Частка д.а.' : 'Коефіцієнт');
             const initialValue = isHourAllocationMode ? (share === '' ? Number(hours || 0) : Number(share || 0)) : share;
             const initialHours = isHourAllocationMode ? initialValue : hours;
@@ -5534,19 +5650,27 @@
                         : (resolvedUser && linkedUserId ? 'manual' : (resolvedUser ? 'auto' : 'unresolved'))));
             const row = document.createElement('div');
             row.className = 'coauthor-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
+            row.dataset.linkMode = initialLinkMode;
+            const safeName = escapeCategoryHtml(name);
             row.innerHTML = `
                 <input type="hidden" class="co-user-id" value="${escapeCategoryHtml(resolvedUser ? resolvedUser.id : '')}">
                 <input type="hidden" class="co-profile-link-mode" value="${initialLinkMode}">
-                <div class="${isHourAllocationMode ? 'col-span-7' : 'col-span-6 sm:col-span-6'}">
-                    <input type="text" list="known-authors-datalist" value="${escapeCategoryHtml(name)}" oninput="syncCoauthorProfileLink(this)" onchange="syncCoauthorProfileLink(this)" placeholder="П.І.Б. автора" class="co-name w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
+                <div class="col-span-1 flex items-center gap-1">
+                    <span class="co-drag-handle" title="Перетягніть, щоб змінити порядок авторів" aria-hidden="true">⠿</span>
+                    <span class="co-order text-[10px] font-bold text-slate-400">1</span>
                 </div>
-                <div class="${isHourAllocationMode ? 'col-span-4' : 'col-span-3 sm:col-span-3'}">
+                <div class="col-span-4">
+                    <input type="text" list="known-authors-datalist" value="${safeName}" oninput="syncCoauthorProfileLink(this)" onchange="syncCoauthorProfileLink(this)" onkeydown="handleCoauthorNameKeydown(event, this)" placeholder="П.І.Б. автора" class="co-name w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium">
+                </div>
+                <div class="col-span-3">
                     <input type="number" min="0" step="${isHourAllocationMode ? '0.01' : '0.001'}" value="${initialValue === '' ? '' : initialValue}" oninput="recalculateWorkHours()" placeholder="${sharePlaceholder}" class="co-share w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-center">
                 </div>
-                ${isHourAllocationMode
-                    ? `<input type="hidden" value="${initialHours || 0}" class="co-hours">`
-                    : `<div class="col-span-2 sm:col-span-2"><input type="number" step="0.1" value="${hours}" placeholder="Год." readonly class="co-hours w-full px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center"></div>`}
-                <div class="col-span-1 flex justify-end">
+                <div class="col-span-2">
+                    <input type="number" step="0.1" value="${initialHours || 0}" placeholder="Год." readonly class="co-hours w-full px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-900 text-center">
+                </div>
+                <div class="col-span-2 flex items-center justify-end gap-0.5">
+                    <button type="button" onclick="moveCoauthorRow(this, -1)" class="co-move-btn" title="Вище"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="moveCoauthorRow(this, 1)" class="co-move-btn" title="Нижче"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
                     <button type="button" onclick="removeCoauthorRow(this)" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg" title="Прибрати автора"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
                 </div>
                 ${isHourAllocationMode ? `<div class="col-span-11 -mt-1 px-1 text-[10px] text-slate-400">Кількість годин, яку отримує цей автор</div>` : `<div class="col-span-12 -mt-1 px-1 text-[10px] text-slate-400">${cat.mode === 'sheets' ? 'Частка у друкованих аркушах · години розраховуються автоматично' : 'Коефіцієнт · години розраховуються автоматично'}</div>`}
@@ -5558,10 +5682,97 @@
                     </select>
                 </div>
                 <div class="co-profile-hint col-span-12 -mt-1 px-1 text-[10px] ${resolvedUser ? 'text-emerald-700' : (isExplicitExternal ? 'text-slate-500' : 'text-amber-700')}">${resolvedUser ? `Зарахування: ${escapeCategoryHtml(resolvedUser.shortName || resolvedUser.fullName)}` : (isExplicitExternal ? 'Зовнішній автор — не зараховується до профілів НПП.' : (name ? 'Профіль не визначено — за потреби виберіть НПП у списку.' : ''))}</div>`;
-            document.getElementById('coauthors-rows-container').appendChild(row);
-            if (window.lucide) lucide.createIcons();
+            initCoauthorDrag(row);
+            return row;
+        }
+
+        // ── Порядок авторів ────────────────────────────────────────────────────
+        // Порядок рядків = порядок авторів у звіті. Підтримується перетягуванням
+        // за ручку ⠿ (мишка й тач) та стрілками (клавіатура, планшет).
+        let draggedCoauthorRow = null;
+
+        function initCoauthorDrag(row) {
+            const handle = row.querySelector('.co-drag-handle');
+            if (!handle) return;
+            // Рядок стає draggable лише коли тягнуть за ручку, інакше
+            // не працювало б виділення тексту в полях вводу.
+            const enable = () => { row.draggable = true; };
+            const disable = () => { row.draggable = false; };
+            handle.addEventListener('mousedown', enable);
+            handle.addEventListener('touchstart', enable, { passive: true });
+            handle.addEventListener('mouseup', disable);
+            handle.addEventListener('mouseleave', () => { if (!draggedCoauthorRow) disable(); });
+
+            row.addEventListener('dragstart', event => {
+                if (!row.draggable) { event.preventDefault(); return; }
+                draggedCoauthorRow = row;
+                row.classList.add('coauthor-dragging');
+                event.dataTransfer.effectAllowed = 'move';
+                try { event.dataTransfer.setData('text/plain', 'coauthor'); } catch (e) {}
+            });
+            row.addEventListener('dragend', () => {
+                row.draggable = false;
+                row.classList.remove('coauthor-dragging');
+                draggedCoauthorRow = null;
+                document.querySelectorAll('.coauthor-drop-target').forEach(r => r.classList.remove('coauthor-drop-target'));
+                updateCoauthorOrder();
+                recalculateWorkHours();
+                refreshWorkProfileContext();
+            });
+            row.addEventListener('dragover', event => {
+                if (!draggedCoauthorRow || draggedCoauthorRow === row) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                row.classList.add('coauthor-drop-target');
+            });
+            row.addEventListener('dragleave', () => row.classList.remove('coauthor-drop-target'));
+            row.addEventListener('drop', event => {
+                event.preventDefault();
+                row.classList.remove('coauthor-drop-target');
+                if (!draggedCoauthorRow || draggedCoauthorRow === row) return;
+                const rows = Array.from(row.parentElement.querySelectorAll('.coauthor-row'));
+                const fromIndex = rows.indexOf(draggedCoauthorRow);
+                const toIndex = rows.indexOf(row);
+                if (fromIndex < 0 || toIndex < 0) return;
+                if (fromIndex < toIndex) row.after(draggedCoauthorRow);
+                else row.before(draggedCoauthorRow);
+                updateCoauthorOrder();
+                recalculateWorkHours();
+                refreshWorkProfileContext();
+            });
+        }
+
+        function moveCoauthorRow(button, direction) {
+            const row = button?.closest('.coauthor-row');
+            if (!row) return;
+            const sibling = direction < 0 ? row.previousElementSibling : row.nextElementSibling;
+            if (!sibling || !sibling.classList.contains('coauthor-row')) return;
+            if (direction < 0) sibling.before(row);
+            else sibling.after(row);
+            updateCoauthorOrder();
             recalculateWorkHours();
             refreshWorkProfileContext();
+            row.querySelector('.co-name')?.focus();
+        }
+
+        function updateCoauthorOrder() {
+            document.querySelectorAll('#coauthors-rows-container .coauthor-row').forEach((row, index) => {
+                const badge = row.querySelector('.co-order');
+                if (badge) badge.textContent = index + 1;
+            });
+        }
+
+        // Enter у полі П.І.Б. останнього автора додає новий рядок.
+        function handleCoauthorNameKeydown(event, input) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            const row = input.closest('.coauthor-row');
+            const isLast = row && row.nextElementSibling === null;
+            if (!isLast) return;
+            const options = Array.from(document.querySelectorAll('#known-authors-datalist option')).map(o => o.value);
+            if (input.value.trim() && options.includes(input.value.trim())) return;
+            const newRow = addCoauthorRow();
+            newRow.querySelector('.co-name')?.focus();
         }
 
         function removeCoauthorRow(button) {
@@ -5571,6 +5782,193 @@
             // redistributed automatically: the user controls the exact hour split.
             recalculateWorkHours();
             refreshWorkProfileContext();
+        }
+
+        // ── Приріст h-індексу ──────────────────────────────────────────────────
+        // Користувач вводить дві точки: значення на початок періоду («з») і на
+        // кінець («до»). Приріст = «до» − «з», години = приріст × норма.
+        // Розподілу між авторами немає: h-індекс належить одній людині.
+        const H_INDEX_MONTHS = [
+            { value: 1, name: 'Січень' }, { value: 2, name: 'Лютий' }, { value: 3, name: 'Березень' },
+            { value: 4, name: 'Квітень' }, { value: 5, name: 'Травень' }, { value: 6, name: 'Червень' },
+            { value: 7, name: 'Липень' }, { value: 8, name: 'Серпень' }, { value: 9, name: 'Вересень' },
+            { value: 10, name: 'Жовтень' }, { value: 11, name: 'Листопад' }, { value: 12, name: 'Грудень' }
+        ];
+
+        function initHIndexMonthSelects() {
+            ['h-index-from-month', 'h-index-to-month'].forEach(id => {
+                const select = document.getElementById(id);
+                if (!select || select.options.length) return;
+                select.innerHTML = H_INDEX_MONTHS
+                    .map(month => `<option value="${month.value}">${month.name}</option>`)
+                    .join('');
+            });
+        }
+
+        function getHIndexMeasurement() {
+            const read = id => document.getElementById(id);
+            const fromMonth = Number(read('h-index-from-month')?.value || 1);
+            const fromYear = Number(read('h-index-from-year')?.value || 0);
+            const fromValue = Number(read('h-index-from-value')?.value || 0);
+            const toMonth = Number(read('h-index-to-month')?.value || 1);
+            const toYear = Number(read('h-index-to-year')?.value || 0);
+            const toValue = Number(read('h-index-to-value')?.value || 0);
+            return {
+                fromMonth, fromYear, fromValue,
+                toMonth, toYear, toValue,
+                filled: Boolean(fromYear || toYear || fromValue || toValue)
+            };
+        }
+
+        function computeHIndexDelta(measurement) {
+            if (!measurement || !measurement.filled) return 0;
+            // Приріст не може бути від'ємним: якщо h-індекс не змінився — 0.
+            return Math.max(0, Number(measurement.toValue || 0) - Number(measurement.fromValue || 0));
+        }
+
+        function hIndexPeriodText(month, year) {
+            if (!year) return '—';
+            return `${String(month).padStart(2, '0')}.${year}`;
+        }
+
+        function hIndexSourceText(measurement) {
+            if (!measurement || !measurement.filled) return 'Заповніть значення «з» і «до»';
+            return `${hIndexPeriodText(measurement.fromMonth, measurement.fromYear)} – ${formatNum(measurement.fromValue)} → ` +
+                `${hIndexPeriodText(measurement.toMonth, measurement.toYear)} – ${formatNum(measurement.toValue)}`;
+        }
+
+        // Рядки з точками вимірювання для звіту. Для старих записів точки
+        // лежали в описі — повертаємо null, і тоді використовується опис.
+        function hIndexWorkpointLines(work) {
+            const m = work && work.measurement;
+            if (!m || !m.fromYear || !m.toYear) return null;
+            return [
+                `${hIndexPeriodText(m.fromMonth, m.fromYear)} - ${formatNum(m.fromValue)}`,
+                `${hIndexPeriodText(m.toMonth, m.toYear)} - ${formatNum(m.toValue)}`
+            ];
+        }
+
+        function resetHIndexFields() {
+            initHIndexMonthSelects();
+            const year = Number(appState.selectedYear) || new Date().getFullYear();
+            ['h-index-from-year', 'h-index-to-year'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = year;
+            });
+            ['h-index-from-value', 'h-index-to-value'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const fromMonth = document.getElementById('h-index-from-month');
+            const toMonth = document.getElementById('h-index-to-month');
+            if (fromMonth) { fromMonth.value = 1; delete fromMonth.dataset.touched; }
+            if (toMonth) { toMonth.value = 12; delete toMonth.dataset.touched; }
+        }
+
+        function fillHIndexFields(measurement) {
+            initHIndexMonthSelects();
+            if (!measurement) {
+                resetHIndexFields();
+                return;
+            }
+            const set = (id, value) => { const el = document.getElementById(id); if (el) el.value = value; };
+            set('h-index-from-month', Number(measurement.fromMonth) || 1);
+            set('h-index-from-year', Number(measurement.fromYear) || Number(appState.selectedYear));
+            set('h-index-from-value', measurement.fromValue === undefined ? '' : Number(measurement.fromValue));
+            set('h-index-to-month', Number(measurement.toMonth) || 12);
+            set('h-index-to-year', Number(measurement.toYear) || Number(appState.selectedYear));
+            set('h-index-to-value', measurement.toValue === undefined ? '' : Number(measurement.toValue));
+        }
+
+        // Для записів, зроблених до появи структурованих точок, намагаємось
+        // витягнути значення з опису вигляду «01.2026 - 3  11.2026 - 5».        // Норма «годин за 1 пункт приросту». Для старих записів у полі hourRate
+        // лежали ЗАГАЛЬНІ години, тому виводимо норму з фактично нарахованих
+        // годин — так сума при перевідкритті не змінюється.
+        function deriveHIndexRate(work, measurement, category) {
+            if (work && work.measurement) return Number(work.hourRate || category.defaultRate || 0);
+            const delta = measurement
+                ? Math.max(0, Number(measurement.toValue || 0) - Number(measurement.fromValue || 0))
+                : 0;
+            const totalHours = round2(((work && work.authors) || []).reduce((sum, author) => sum + Number(author.hours || 0), 0));
+            if (delta > 0 && totalHours > 0) return round2(totalHours / delta);
+            return Number((work && work.hourRate) || category.defaultRate || 0);
+        }
+
+        function guessHIndexMeasurementFromWork(work) {            const text = workPlainDescription(work) || '';
+            const points = [];
+            const regex = /(\d{1,2})\.(\d{4})\s*[-–—]\s*(\d+)/g;
+            let match;
+            while ((match = regex.exec(text)) !== null && points.length < 2) {
+                points.push({ month: Number(match[1]), year: Number(match[2]), value: Number(match[3]) });
+            }
+            if (points.length >= 2) {
+                return {
+                    fromMonth: points[0].month, fromYear: points[0].year, fromValue: points[0].value,
+                    toMonth: points[1].month, toYear: points[1].year, toValue: points[1].value
+                };
+            }
+            if (points.length === 1) {
+                // Одне значення — вважаємо його кінцевим, а початкове виводимо з годин.
+                const rate = Number(work.hourRate || 0);
+                const totalHours = round2((work.authors || []).reduce((sum, author) => sum + Number(author.hours || 0), 0));
+                const delta = rate > 0 ? Math.round(totalHours / rate) : 0;
+                return {
+                    fromMonth: points[0].month, fromYear: points[0].year, fromValue: Math.max(0, points[0].value - delta),
+                    toMonth: points[0].month, toYear: points[0].year, toValue: points[0].value
+                };
+            }
+            return null;
+        }
+
+        function updateHIndexPreview(measurement, delta, rate, hours) {            const badge = document.getElementById('h-index-delta-badge');
+            const formula = document.getElementById('h-index-formula');
+            const complete = measurement && measurement.fromYear && measurement.toYear &&
+                Number(measurement.fromValue) >= 0 && Number(measurement.toValue) >= 0;
+            if (badge) {
+                badge.textContent = complete ? `Приріст: ${formatDiff(delta)}` : 'Приріст: —';
+                badge.className = complete && delta > 0
+                    ? 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800'
+                    : 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-800';
+            }
+            if (formula) {
+                if (!complete) {
+                    formula.textContent = 'Заповніть обидві точки вимірювання';
+                } else if (delta <= 0) {
+                    formula.textContent = `h-індекс не зріс (${formatNum(measurement.fromValue)} → ${formatNum(measurement.toValue)}) — години не нараховуються`;
+                } else {
+                    formula.textContent = `${formatNum(measurement.toValue)} − ${formatNum(measurement.fromValue)} = ${formatNum(delta)} пункт(ів) × ${formatNum(rate)} год. = ${formatNum(hours)} год.`;
+                }
+            }
+        }
+
+        // У режимі h-індексу автор завжди один — поточний профіль.
+        function syncHIndexAuthorRow(totalHours) {
+            const container = document.getElementById('coauthors-rows-container');
+            if (!container) return;
+            const contextUserId = document.getElementById('work-context-user-id')?.value || '';
+            const profile = (appState.users || []).find(user => String(user.id) === String(contextUserId)) || null;
+            let row = container.querySelector('.coauthor-row');
+            if (!row) {
+                row = buildCoauthorRow(profile ? (profile.shortName || profile.fullName) : '', totalHours, totalHours,
+                    profile ? profile.id : '', profile ? 'manual' : 'unresolved');
+                container.appendChild(row);
+                if (window.lucide) lucide.createIcons();
+            }
+            // Зайві рядки від іншого режиму прибираємо.
+            Array.from(container.querySelectorAll('.coauthor-row')).slice(1).forEach(extra => extra.remove());
+            const nameInput = row.querySelector('.co-name');
+            const shareInput = row.querySelector('.co-share');
+            const hoursInput = row.querySelector('.co-hours');
+            const userIdInput = row.querySelector('.co-user-id');
+            const linkModeInput = row.querySelector('.co-profile-link-mode');
+            if (profile) {
+                if (nameInput) nameInput.value = profile.shortName || profile.fullName;
+                if (userIdInput) userIdInput.value = profile.id;
+                if (linkModeInput) linkModeInput.value = 'manual';
+            }
+            if (shareInput) shareInput.value = totalHours;
+            if (hoursInput) hoursInput.value = totalHours;
+            updateCoauthorOrder();
         }
 
         function recalculateWorkHours() {
@@ -5618,6 +6016,22 @@
                 validBase = totalMetric > 0 && rate > 0;
                 const summary = document.getElementById('citation-total-summary');
                 if (summary) summary.textContent = `${totalMetric} ${metricUnit} × ${formatNum(rate)} год = ${formatNum(expectedHours)} год.`;
+            } else if (cat.mode === 'h_index') {
+                // Приріст h-індексу: різниця між кінцевим і початковим значенням.
+                const measurement = getHIndexMeasurement();
+                const delta = computeHIndexDelta(measurement);
+                totalMetric = delta;
+                document.getElementById('work-total-sheets').value = delta;
+                metricUnit = 'пункт(ів)';
+                expectedHours = round2(delta * rate);
+                metricLabel = 'Приріст h-індексу';
+                metricDetail = hIndexSourceText(measurement);
+                rateLabel = 'Норма на 1 пункт приросту';
+                rateDetail = 'годин за один пункт h-індексу';
+                formula = `${formatNum(delta)} пункт(ів) × ${formatNum(rate)} год. = ${formatNum(expectedHours)} год.`;
+                validBase = delta > 0 && rate > 0;
+                updateHIndexPreview(measurement, delta, rate, expectedHours);
+                syncHIndexAuthorRow(expectedHours);
             } else if (cat.mode === 'direct_hours') {
                 expectedHours = round2(rate);
                 metricUnit = 'год.';
@@ -5639,8 +6053,8 @@
                     const allocated = round2(shareVal * rate);
                     if (hoursInput) hoursInput.value = allocated;
                     sumHours += allocated;
-                } else if (cat.mode === 'citations' || cat.mode === 'direct_hours') {
-                    // For citations and direct-hour categories, author inputs are absolute hours.
+                } else if (cat.mode === 'citations' || cat.mode === 'direct_hours' || cat.mode === 'h_index') {
+                    // Here author inputs are absolute hours.
                     sumShares += shareVal;
                     if (hoursInput) hoursInput.value = round2(shareVal);
                     sumHours += round2(shareVal);
@@ -5683,7 +6097,8 @@
             setText('work-verify-metric-value', cat.mode === 'sheets'
                 ? `${formatNum(totalMetric)} у.д.а.`
                 : (cat.mode === 'citations' ? `${formatNum(totalMetric)} ${metricUnit}`
-                    : (cat.mode === 'fixed_share' ? `${formatNum(roundedShares)} коеф.` : `${formatNum(expectedHours)} год.`)));
+                    : (cat.mode === 'h_index' ? `${formatNum(totalMetric)} пункт(ів)`
+                        : (cat.mode === 'fixed_share' ? `${formatNum(roundedShares)} коеф.` : `${formatNum(expectedHours)} год.`))));
             setText('work-verify-metric-detail', metricDetail);
             setText('work-verify-rate-label', rateLabel);
             setText('work-verify-rate-value', rateValue);
@@ -5761,7 +6176,9 @@
                     badge.textContent = 'Потрібна перевірка';
                     badge.className = 'rounded-full px-2.5 py-1 text-[11px] font-semibold bg-amber-100 text-amber-800';
                     let reason = '';
-                    if (!validBase) reason = cat.mode === 'sheets' ? 'Вкажіть загальний обсяг у у.д.а. та норму годин за один у.д.а.' : 'Вкажіть додатну кількість джерел / загальну кількість годин і норму.';
+                    if (!validBase) reason = cat.mode === 'h_index'
+                        ? 'Вкажіть обидві точки h-індексу так, щоб кінцеве значення було більшим, і додатну норму годин за пункт.'
+                        : (cat.mode === 'sheets' ? 'Вкажіть загальний обсяг у у.д.а. та норму годин за один у.д.а.' : 'Вкажіть додатну кількість джерел / загальну кількість годин і норму.');
                     else if (!hasNamedAuthors) reason = 'Заповніть ПІБ кожного автора або приберіть порожній рядок.';
                     else if (!hasPositiveAllocations) reason = 'Кожен автор має отримати додатний розподіл у.д.а. або годин.';
                     else if (!metricMatches) reason = `Сума обсягу, розподіленого між авторами (${formatNum(roundedShares)} у.д.а.), має дорівнювати загальному обсягу (${formatNum(totalMetric)} у.д.а.).`;
@@ -5866,12 +6283,27 @@
             const repoId = document.getElementById('work-repo-id').value.trim();
             const url = document.getElementById('work-url').value.trim();
             syncDescriptionEditor();
+            const isHIndexWork = category.mode === 'h_index';
+            // h-індекс: зберігаємо обидві точки вимірювання та обчислений приріст.
+            let measurement;
+            if (isHIndexWork) {
+                const raw = getHIndexMeasurement();
+                measurement = {
+                    fromMonth: raw.fromMonth, fromYear: raw.fromYear, fromValue: raw.fromValue,
+                    toMonth: raw.toMonth, toYear: raw.toYear, toValue: raw.toValue,
+                    delta: computeHIndexDelta(raw)
+                };
+            }
             const citationItems = category.mode === 'citations' ? getCitationItems() : [];
-            const descriptionHtml = category.mode === 'citations' ? '' : getDescriptionEditorHtml();
-            const description = category.mode === 'citations'
-                ? citationItems.map((item, idx) => `${idx + 1}. ${item}`).join('\n')
-                : document.getElementById('work-description').value.trim();
-            const totalMetric = category.mode === 'citations' ? getCitationCount() : (category.mode === 'sheets' ? Number(document.getElementById('work-total-sheets').value || 0) : 0);
+            const descriptionHtml = (category.mode === 'citations' || isHIndexWork) ? '' : getDescriptionEditorHtml();
+            const description = isHIndexWork
+                ? `${category.title} у звітному році порівняно з минулорічним`
+                : (category.mode === 'citations'
+                    ? citationItems.map((item, idx) => `${idx + 1}. ${item}`).join('\n')
+                    : document.getElementById('work-description').value.trim());
+            const totalMetric = isHIndexWork
+                ? measurement.delta
+                : (category.mode === 'citations' ? getCitationCount() : (category.mode === 'sheets' ? Number(document.getElementById('work-total-sheets').value || 0) : 0));
             const hourRate = Number(document.getElementById('work-hour-rate').value || 0);
             const extraNote = document.getElementById('work-extra-note').value.trim();
 
@@ -5883,6 +6315,15 @@
                 }
                 if (allRows.some(el => !el.value.trim())) {
                     showToast('Заповніть або приберіть порожні поля джерел.', 'error');
+                    return;
+                }
+            } else if (isHIndexWork) {
+                if (!measurement.fromYear || !measurement.toYear) {
+                    showToast('Вкажіть рік для обох точок вимірювання h-індексу.', 'error');
+                    return;
+                }
+                if (measurement.delta <= 0) {
+                    showToast('Приріст h-індексу має бути додатним: кінцеве значення має перевищувати початкове.', 'error');
                     return;
                 }
             } else if (!description) {
@@ -5905,7 +6346,7 @@
                 const profileLinkMode = row.querySelector('.co-profile-link-mode')?.value || (linkedUserId ? 'manual' : 'unresolved');
                 const authorRecord = { name, userId: linkedUserId || '', profileLinkMode, share: enteredValue, hours };
                 if (name) {
-                    if (category.mode === 'citations' || category.mode === 'direct_hours') {
+                    if (category.mode === 'citations' || category.mode === 'direct_hours' || category.mode === 'h_index') {
                         authorRecord.share = round2(enteredValue);
                         authorRecord.hours = round2(enteredValue);
                     }
@@ -5939,6 +6380,7 @@
                 url: url || undefined,
                 totalMetric,
                 hourRate,
+                measurement,
                 extraNote: extraNote || undefined,
                 createdByUserId: (appState.works || []).find(work => work.id === editId)?.createdByUserId || contextProfileId,
                 enteredUnderUserId: contextProfileId,
@@ -6944,10 +7386,18 @@
                 html += `<tr><td colspan="4" style="font-weight:bold; background:#f3f4f6;">${cat.title}</td></tr>`;
                 items.forEach(w => {
                     const myHours = getUserHoursInWork(w, user);
-                    const coauthors = (w.authors || [])
-                        .filter(a => !isAuthorRecordForUser(a, user))
-                        .map(a => a.name)
-                        .join(', ') || '—';
+                    const isHIndex = cat.mode === 'h_index';
+                    // Для h-індексу колонка «Співавтори» містить точки вимірювання,
+                    // як у формі-еталоні («01.2026 - 12 ⏎ 11.2026 - 15»).
+                    const hIndexLines = isHIndex ? hIndexWorkpointLines(w) : null;
+                    const coauthors = isHIndex
+                        ? (hIndexLines
+                            ? hIndexLines.map(escapeCategoryHtml).join('<br/>')
+                            : escapeCategoryHtml(workPlainDescription(w)).replace(/\n+/g, '<br/>'))
+                        : ((w.authors || [])
+                            .filter(a => !isAuthorRecordForUser(a, user))
+                            .map(a => a.name)
+                            .join(', ') || '—');
 
                     let sheetsText = '';
                     if (cat.mode === 'sheets') {
@@ -6958,6 +7408,8 @@
                         const total = round2(count * Number(w.hourRate || 20));
                         const dist = (w.authors || []).map(a => `${escapeCategoryHtml(a.name)} – ${formatNum(a.hours)} год.`).join(', ');
                         sheetsText = `${formatNum(count)} × ${formatNum(w.hourRate || 20)} = ${formatNum(total)} год. (${dist})`;
+                    } else if (isHIndex) {
+                        sheetsText = w.repoId || '—';
                     } else if ((w.authors || []).length > 1) {
                         // Види робіт з обсягом у годинах: показуємо розподіл, як у формі.
                         sheetsText = `(${authorHoursDistribution(w)})`;
@@ -6970,7 +7422,7 @@
                     const urlPart = w.url ? `<br/>URL: ${escapeCategoryHtml(w.url)}` : '';
                     const descriptionMarkup = cat.mode === 'citations' && Array.isArray(w.citationItems) && w.citationItems.length
                         ? `<ol>${w.citationItems.map(item => `<li>${escapeCategoryHtml(typeof item === 'string' ? item : item.description || '')}</li>`).join('')}</ol>`
-                        : (w.descriptionHtml ? sanitizeRichDescriptionHtml(w.descriptionHtml) : escapeCategoryHtml(w.description || '').replace(/\n/g, '<br>'));
+                        : (w.descriptionHtml ? sanitizeRichDescriptionHtml(w.descriptionHtml) : escapeCategoryHtml(workPlainDescription(w)).replace(/\n/g, '<br>'));
 
                     html += `
                         <tr>
@@ -7419,17 +7871,21 @@
                     }));
                     items.forEach(w => {
                         const myHours = getUserHoursInWork(w, m.user);
+                        const hIndexLines = cat.mode === 'h_index' ? hIndexWorkpointLines(w) : null;
                         const coauthorsList = (w.authors || [])
                             .filter(a => !isAuthorRecordForUser(a, m.user))
                             .map(a => a.name);
 
-                        const coauthorsParas = coauthorsList.length > 0
-                            ? coauthorsList.map((name, idx) => new Paragraph({
-                                alignment: AlignmentType.CENTER,
-                                spacing: { before: 0, after: 0 },
-                                children: [new TextRun({ text: name + (idx < coauthorsList.length - 1 ? ',' : ''), size: 20, font: 'Times New Roman' })]
-                            }))
-                            : [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: '-', size: 20, font: 'Times New Roman' })] })];
+                        const coauthorsLines = hIndexLines
+                            ? hIndexLines
+                            : (coauthorsList.length > 0
+                                ? coauthorsList.map((name, idx) => name + (idx < coauthorsList.length - 1 ? ',' : ''))
+                                : ['-']);
+                        const coauthorsParas = coauthorsLines.map(line => new Paragraph({
+                            alignment: AlignmentType.CENTER,
+                            spacing: { before: 0, after: 0 },
+                            children: [new TextRun({ text: line, size: 20, font: 'Times New Roman' })]
+                        }));
 
                         let sheetsParas = [];
                         if (cat.mode === 'sheets') {
@@ -7467,6 +7923,13 @@
                                     children: [new TextRun({ text: `${prefix}${a.name} – ${formatNum(a.hours)} год.${shareText}${suffix}`, bold: isMe, size: 18, font: 'Times New Roman' })]
                                 }));
                             });
+                        } else if (cat.mode === 'h_index') {
+                            // Як у формі: у колонці обсягу — підстава (напр. «Довідка з бібліотеки»).
+                            sheetsParas.push(new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { before: 0, after: 0 },
+                                children: [new TextRun({ text: w.repoId || w.extraNote || '—', size: 20, font: 'Times New Roman' })]
+                            }));
                         } else if ((w.authors || []).length > 1) {
                             // Види робіт з обсягом у годинах: розподіл між авторами, як у формі.
                             sheetsParas.push(new Paragraph({
@@ -7703,6 +8166,22 @@
         document.addEventListener('change', function(event) {
             if (event.target && event.target.closest && event.target.closest('#tab-planning')) schedulePlanningDraftSave();
         });
+
+        // Гарячі клавіші у формі наукової роботи.
+        document.addEventListener('keydown', function(event) {
+            const modal = document.getElementById('work-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                event.preventDefault();
+                saveWorkEntry();
+                return;
+            }
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeWorkModal();
+            }
+        });
+
         window.addEventListener('beforeunload', function() {
             if (activeTab === 'planning' && planningFormReady) flushPlanningDraft();
         });
