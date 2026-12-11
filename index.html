@@ -214,6 +214,15 @@
             background: #fef3c7; color: #92400e;
         }
         #preprint-wrapper.is-checked { background: #fffbeb; border-color: #f59e0b; }
+        /* Опис роботи у списку: шрифт із редактора (Times/Arial/Georgia) у
+           веб-інтерфейсі не показуємо — там завжди Inter одного розміру.
+           Жирний, курсив, підкреслення лишаються. */
+        .work-desc, .work-desc * { font-family: 'Inter', sans-serif !important; }
+        .work-desc * { font-size: inherit !important; }
+        .work-desc sup, .work-desc sub { font-size: .75em !important; }
+        /* Сторінка-прев'ю імітує документ, тому там завжди Times New Roman,
+           навіть якщо в описі збережено інший шрифт. */
+        .doc-preview-page, .doc-preview-page * { font-family: "Times New Roman", Times, serif !important; }
         /* Співавтори у картці роботи: власний профіль виділений */
         .coauthor-badge {
             display: inline-flex; align-items: center; gap: 4px;
@@ -5612,7 +5621,7 @@
                             return `<span class="coauthor-badge${isCurrent ? ' is-current' : ''}"${isCurrent ? ' title="Це ваш профіль"' : ''}>${escapeCategoryHtml(author.name)} · ${formatNum(author.hours)} год.</span>`;
                         }).join('');
                         const descriptionMarkup = work.descriptionHtml ? sanitizeRichDescriptionHtml(work.descriptionHtml) : escapeCategoryHtml(work.description || '').replace(/\n/g, '<br>');
-                        return `<div class="px-4 sm:px-5 py-4 hover:bg-slate-50/70 transition"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4"><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${slot.badgeColor}">${escapeCategoryHtml(cat.shortTitle)}</span><span class="text-[11px] text-slate-500">${escapeCategoryHtml(work.repoId || '')}</span>${isPreprint ? '<span class="preprint-badge" title="Робота внесена, але до звіту не входить">препринт · не зараховано</span>' : ''}</div><div class="text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>${work.doi || work.url ? `<div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline">DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Посилання</a>` : ''}</div>` : ''}<div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div></div><div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100"><div class="text-left lg:text-right"><span class="block text-[11px] uppercase tracking-wider text-slate-500">Ваші години</span><span class="text-xl font-bold ${isPreprint ? 'text-slate-400' : 'text-vnau-700'}">${formatNum(isPreprint ? 0 : myHours)} <span class="text-xs font-normal text-slate-500">год.</span></span>${isPreprint ? `<span class="block text-[11px] font-semibold text-amber-700">не зараховано · буде ${formatNum(myHours)} год.</span>` : ''}${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}</div><div class="flex items-center gap-1"><button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div></div></div>`;
+                        return `<div class="px-4 sm:px-5 py-4 hover:bg-slate-50/70 transition"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4"><div class="min-w-0 flex-1 space-y-2"><div class="flex flex-wrap items-center gap-2"><span class="px-2.5 py-1 rounded-md text-[11px] font-bold ${slot.badgeColor}">${escapeCategoryHtml(cat.shortTitle)}</span><span class="text-[11px] text-slate-500">${escapeCategoryHtml(work.repoId || '')}</span>${isPreprint ? '<span class="preprint-badge" title="Робота внесена, але до звіту не входить">препринт · не зараховано</span>' : ''}</div><div class="work-desc text-sm text-slate-800 leading-relaxed">${descriptionMarkup}</div>${work.doi || work.url ? `<div class="flex flex-wrap items-center gap-3 text-xs text-blue-600">${work.doi ? `<a href="https://doi.org/${encodeURIComponent(work.doi)}" target="_blank" rel="noopener noreferrer" class="hover:underline">DOI: ${escapeCategoryHtml(work.doi)}</a>` : ''}${work.url ? `<a href="${escapeCategoryHtml(work.url)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Посилання</a>` : ''}</div>` : ''}<div class="flex flex-wrap items-center gap-1.5 pt-1">${coauthorsBadges}</div></div><div class="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100"><div class="text-left lg:text-right"><span class="block text-[11px] uppercase tracking-wider text-slate-500">Ваші години</span><span class="text-xl font-bold ${isPreprint ? 'text-slate-400' : 'text-vnau-700'}">${formatNum(isPreprint ? 0 : myHours)} <span class="text-xs font-normal text-slate-500">год.</span></span>${isPreprint ? `<span class="block text-[11px] font-semibold text-amber-700">не зараховано · буде ${formatNum(myHours)} год.</span>` : ''}${cat.mode === 'sheets' && myAuthorObj ? `<span class="block text-[11px] text-slate-500">${formatNum(myAuthorObj.share)} із ${formatNum(work.totalMetric)} д.а.</span>` : ''}</div><div class="flex items-center gap-1"><button onclick="editWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Редагувати запис" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition"><i data-lucide="pencil" class="w-4 h-4"></i></button><button onclick="deleteWork('${String(work.id).replace(/'/g, '&#39;')}')" title="Видалити запис" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div></div></div>`;
                     }).join('') + `</div>`;
                 }
                 sectionEl.innerHTML = `<div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2.5"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${slot.badgeColor}">${slot.period.shortTitle}</span><h3 class="text-sm sm:text-base font-bold text-slate-800">${escapeCategoryHtml(slot.period.title)}</h3>${slot.outOfReport ? '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold uppercase tracking-wide text-slate-500">поза звітним періодом</span>' : ''}</div><div class="text-sm font-semibold text-slate-700">Факт: <span class="text-vnau-700 font-bold">${formatNum(slot.totalHours)} год.</span> · План: ${formatNum(slot.plan.sciSem)} год.</div></div>${rowsHtml}<div class="flex justify-center border-t border-slate-100 bg-white px-4 py-4"><button type="button" onclick="openWorkModal('${slot.period.id}')" class="inline-flex items-center justify-center gap-2 rounded-xl border border-vnau-200 bg-vnau-50 px-4 py-2.5 text-sm font-semibold text-vnau-800 transition hover:bg-vnau-100"><i data-lucide="plus-circle" class="h-4 w-4"></i>Додати роботу до ${slot.period.shortTitle}</button></div>`;
@@ -5895,7 +5904,7 @@
             const safe = sanitizeRichDescriptionHtml(html || '');
             if (!safe) return [];
             const parsed = new DOMParser().parseFromString(safe, 'text/html');
-            const defaultStyle = { font: 'Times New Roman', size: 24, bold: false, italics: false, underline: undefined, strike: false, color: undefined, superScript: false, subScript: false };
+            const defaultStyle = { font: 'Times New Roman', size: 20, bold: false, italics: false, underline: undefined, strike: false, color: undefined, superScript: false, subScript: false };
             const blocks = [];
             const blockTags = new Set(['P','DIV','LI']);
             // Номер у репозиторії має стояти в тому ж абзаці, що й опис
@@ -5916,10 +5925,8 @@
                 if (tag === 'S' || tag === 'STRIKE') style.strike = true;
                 if (tag === 'SUP') style.superScript = true;
                 if (tag === 'SUB') style.subScript = true;
-                const font = (node.style.fontFamily || '').replace(/["']/g, '').split(',')[0].trim();
-                if (font) style.font = font;
-                const size = (node.style.fontSize || '').match(/^(\d+(?:\.\d+)?)pt$/i);
-                if (size) style.size = Math.round(Number(size[1]) * 2);
+                // Шрифт і кегль із редактора ігноруємо: офіційна форма завжди
+                // Times New Roman 10 pt, як у зразку.
                 const color = (node.style.color || '').trim();
                 if (/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(color)) { const hex = color.slice(1); style.color = (hex.length === 3 ? hex.split('').map(ch => ch + ch).join('') : hex).toUpperCase(); }
                 return style;
@@ -5950,7 +5957,8 @@
                 Array.from(node.childNodes).forEach(child => collectRuns(child, paragraphStyle, runs));
                 if (!runs.length) runs.push(new TextRun({text: '', font: paragraphStyle.font, size: paragraphStyle.size}));
                 const align = (node.style?.textAlign || inheritedStyle.textAlign || '').toLowerCase();
-                const alignment = align === 'center' ? AlignmentType.CENTER : align === 'right' ? AlignmentType.RIGHT : align === 'justify' ? (AlignmentType.JUSTIFIED || AlignmentType.BOTH || AlignmentType.LEFT) : AlignmentType.LEFT;
+                // Опис статті — по ширині (як у зразку форми).
+                const alignment = align === 'center' ? AlignmentType.CENTER : align === 'right' ? AlignmentType.RIGHT : align === 'left' ? AlignmentType.LEFT : (AlignmentType.JUSTIFIED || AlignmentType.BOTH);
                 blocks.push(new Paragraph({alignment, bullet: isListItem ? {indent: 360} : undefined, spacing: {before: 0, after: 0, line: 240}, children: withLeading(runs)}));
             }
             function walkContainer(container, inheritedStyle = defaultStyle) {
@@ -5959,7 +5967,7 @@
                     if (!inlineNodes.length) return;
                     const runs = [];
                     inlineNodes.forEach(node => collectRuns(node, inheritedStyle, runs));
-                    if (runs.length) blocks.push(new Paragraph({alignment: AlignmentType.LEFT, spacing: {before: 0, after: 0, line: 240}, children: withLeading(runs)}));
+                    if (runs.length) blocks.push(new Paragraph({alignment: AlignmentType.JUSTIFIED || AlignmentType.BOTH, spacing: {before: 0, after: 0, line: 240}, children: withLeading(runs)}));
                     inlineNodes = [];
                 };
                 Array.from(container.childNodes).forEach(node => {
@@ -8546,7 +8554,9 @@
                 ];
             };
 
-            const cellMargins = { top: 60, bottom: 60, left: 90, right: 90 };
+            // Поля комірок як у простій сітці Word: без вертикальних відступів,
+            // по 0,14 см збоку. Саме через них таблиця виглядала «роздутою».
+            const cellMargins = { top: 20, bottom: 20, left: 80, right: 80 };
 
             const makeCell = (content, opts = {}) => {
                 let children;
@@ -8805,7 +8815,7 @@
                                 .map(segment => new TextRun({
                                     text: segment.text,
                                     bold: Boolean(line.bold) || segment.match,
-                                    size: line.size || 20,
+                                    size: 20,
                                     font: 'Times New Roman'
                                 }))
                         }));
@@ -8933,15 +8943,15 @@
             ].flatMap(([role, person], idx, arr) => {
                 const r = new TableRow({
                     children: [
-                        makeCell(role, { noBorder: true, size: 22, width: cm(12.5), margins: { top: 40, bottom: 40, left: 0, right: 80 } }),
-                        makeCell(person, { noBorder: true, size: 22, width: cm(4.5), align: AlignmentType.RIGHT, margins: { top: 40, bottom: 40, left: 80, right: 0 } })
+                        makeCell(role, { noBorder: true, size: 24, width: cm(12.5), margins: { top: 40, bottom: 40, left: 0, right: 80 } }),
+                        makeCell(person, { noBorder: true, size: 24, width: cm(4.5), align: AlignmentType.RIGHT, margins: { top: 40, bottom: 40, left: 80, right: 0 } })
                     ]
                 });
                 if (idx < arr.length - 1) {
                     return [r, new TableRow({
                         children: [
-                            makeCell('', { noBorder: true, size: 12, width: cm(12.5), margins: { top: 40, bottom: 40, left: 0, right: 0 } }),
-                            makeCell('', { noBorder: true, size: 12, width: cm(4.5), margins: { top: 40, bottom: 40, left: 0, right: 0 } })
+                            makeCell('', { noBorder: true, size: 24, width: cm(12.5), margins: { top: 40, bottom: 40, left: 0, right: 0 } }),
+                            makeCell('', { noBorder: true, size: 24, width: cm(4.5), margins: { top: 40, bottom: 40, left: 0, right: 0 } })
                         ]
                     })];
                 }
@@ -8949,6 +8959,17 @@
             });
 
             const doc = new Document({
+                // Базовий стиль документа: 10 pt Times New Roman без відступів між
+                // абзацами. Без нього Word додає власний інтервал після абзацу,
+                // і таблиця виглядає «роздутою».
+                styles: {
+                    default: {
+                        document: {
+                            run: { font: 'Times New Roman', size: 20 },
+                            paragraph: { spacing: { before: 0, after: 0, line: 240 } }
+                        }
+                    }
+                },
                 sections: [{
                     properties: {
                         page: {
@@ -8965,17 +8986,17 @@
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
                             spacing: { before: 0, after: 40 },
-                            children: [new TextRun({ text: `про виконання наукового навантаження ${getPositionGenitive(m.plan.position || m.user.position)} кафедри`, bold: true, size: 26, font: 'Times New Roman' })]
+                            children: [new TextRun({ text: `про виконання наукового навантаження ${getPositionGenitive(m.plan.position || m.user.position)} кафедри`, bold: true, size: 24, font: 'Times New Roman' })]
                         }),
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
                             spacing: { before: 0, after: 40 },
-                            children: [new TextRun({ text: `${s.deptGenitive || m.user.dept}`, bold: true, size: 26, font: 'Times New Roman' })]
+                            children: [new TextRun({ text: `${s.deptGenitive || m.user.dept}`, bold: true, size: 24, font: 'Times New Roman' })]
                         }),
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
                             spacing: { before: 0, after: 40 },
-                            children: [new TextRun({ text: `${getFullNameGenitive(m.user)}`, bold: true, size: 26, font: 'Times New Roman' })]
+                            children: [new TextRun({ text: `${getFullNameGenitive(m.user)}`, bold: true, size: 24, font: 'Times New Roman' })]
                         }),
                         new Paragraph({
                             alignment: AlignmentType.CENTER,
@@ -8984,24 +9005,28 @@
                         }),
                         new Table({
                             width: { size: cm(17.0), type: WidthType.DXA },
+                            columnWidths: w1,
                             layout: TableLayoutType.FIXED,
                             rows: summaryRows
                         }),
                         new Paragraph({ text: '', spacing: { before: 120, after: 120 } }),
                         new Table({
                             width: { size: cm(17.0), type: WidthType.DXA },
+                            columnWidths: w2,
                             layout: TableLayoutType.FIXED,
                             rows: tableS2Rows
                         }),
                         new Paragraph({ text: '', spacing: { before: 120, after: 120 } }),
                         new Table({
                             width: { size: cm(17.0), type: WidthType.DXA },
+                            columnWidths: w2,
                             layout: TableLayoutType.FIXED,
                             rows: tableS1Rows
                         }),
                         new Paragraph({ text: '', spacing: { before: 180, after: 120 } }),
                         new Table({
                             width: { size: cm(17.0), type: WidthType.DXA },
+                            columnWidths: [cm(12.5), cm(4.5)],
                             layout: TableLayoutType.FIXED,
                             borders: {
                                 top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
