@@ -564,7 +564,7 @@
                 <button onclick="exportToDocx()" class="w-full inline-flex items-center justify-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
                     <i data-lucide="file-down" class="w-4 h-4"></i><span>Завантажити DOCX</span>
                 </button>
-                <a id="db-mode-badge" href="admin.html" title="Відкрити адміністративну панель" class="inline-flex items-center gap-2 px-2.5 py-2 rounded-lg text-[10px] font-medium bg-slate-50 text-slate-500 border border-slate-100 hover:bg-slate-100 transition">
+                <a id="db-mode-badge" href="admin.html" onclick="openAdminPanel(event)" title="Відкрити адміністративну панель" class="inline-flex items-center gap-2 px-2.5 py-2 rounded-lg text-[10px] font-medium bg-slate-50 text-slate-500 border border-slate-100 hover:bg-slate-100 transition">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Стан бази даних</span>
                 </a>
             </div>
@@ -1197,11 +1197,11 @@
                             <p class="text-xs text-slate-500">Керування довідником видів робіт і підключенням до спільної бази винесено в окрему сторінку.</p>
                         </div>
                     </div>
-                    <a href="admin.html" class="inline-flex items-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                    <button type="button" onclick="openAdminPanel(event)" class="inline-flex items-center gap-2 bg-vnau-700 hover:bg-vnau-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer">
                         <i data-lucide="shield-check" class="w-4 h-4"></i>
                         Відкрити адмінпанель
                         <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                    </a>
+                    </button>
                     <p class="text-xs text-slate-500">Доступ до адміністративних операцій перевіряється сервером за адресою CATEGORY_ADMIN_EMAIL.</p>
                 </div>
             </div>
@@ -2112,6 +2112,27 @@
         // Останній pull завершився відмовою доступу (невірний пароль/токен).
         // Потрібно, щоб старт міг обійтися ОДНИМ запитом до Apps Script.
         let lastSyncUnauthorized = false;
+
+        // Адмінпанель обслуговує ТЕ САМЕ розгортання Apps Script: doGet з ?admin=1
+        // віддає AdminCode.html. Тому окреме «друге URL» не потрібне.
+        function buildAdminPanelUrl() {
+            const base = getGoogleSheetsUrl();
+            if (!base) return '';
+            const separator = base.indexOf('?') === -1 ? '?' : '&';
+            return base + separator + 'admin=1';
+        }
+
+        function openAdminPanel(event) {
+            if (event) event.preventDefault();
+            const target = buildAdminPanelUrl();
+            if (!target) {
+                showToast('Спочатку підключіть спільну базу: вставте URL розгортання Apps Script у налаштуваннях.', 'warning');
+                return;
+            }
+            // Дублюємо у сховище, щоб резервна сторінка admin.html теж знала адресу.
+            try { localStorage.setItem('vnau_admin_webapp_url_v2', getGoogleSheetsUrl()); } catch (e) {}
+            window.open(target, '_blank', 'noopener');
+        }
 
         function getGoogleSheetsUrl() {
             try {
