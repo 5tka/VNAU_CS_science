@@ -1709,7 +1709,7 @@
                 id: 'h_index_gs',
                 title: 'Зростання h-індекс за даними наукометричної бази Google Scholar',
                 shortTitle: 'Приріст h-індексу (Google Scholar)',
-                mode: 'direct_hours',
+                mode: 'h_index',
                 defaultRate: 60,
                 unitLabel: 'Години за приріст',
                 repoLabel: 'Підстава (Довідка з бібліотеки)',
@@ -1719,7 +1719,7 @@
                 id: 'h_index_scopus',
                 title: 'Зростання h-індекс за даними наукометричної бази Scopus',
                 shortTitle: 'Приріст h-індексу (Scopus)',
-                mode: 'direct_hours',
+                mode: 'h_index',
                 defaultRate: 200,
                 unitLabel: 'Години за приріст',
                 repoLabel: 'Підстава (Довідка з бібліотеки)',
@@ -1729,7 +1729,7 @@
                 id: 'h_index_wos',
                 title: 'Зростання h-індекс за даними наукометричної бази Web of Science',
                 shortTitle: 'Приріст h-індексу (Web of Science)',
-                mode: 'direct_hours',
+                mode: 'h_index',
                 defaultRate: 400,
                 unitLabel: 'Години за приріст',
                 repoLabel: 'Підстава (Довідка з бібліотеки)',
@@ -2059,27 +2059,8 @@
             return false;
         }
 
-        async function verifyDepartmentPassword(password) {
-            const url = getGoogleSheetsUrl();
-            if (!url) return { ok: false, message: 'Не налаштовано адресу Google Apps Script.' };
-            try {
-                const resp = await fetchGoogleWithTimeout(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'auth', token: String(password || '').trim() })
-                });
-                if (!resp.ok) return { ok: false, message: `HTTP ${resp.status}` };
-                const result = await resp.json();
-                if (result && result.status === 'authorized') return { ok: true };
-                if (result && result.status === 'not_configured') {
-                    return { ok: false, message: 'Адміністратор ще не задав SECRET_TOKEN у властивостях Google Apps Script.' };
-                }
-                return { ok: false, message: 'Неправильний пароль або немає дозволу на доступ.' };
-            } catch (err) {
-                console.error('Department password verification failed:', err);
-                return { ok: false, message: 'Не вдалося зв’язатися з Google Apps Script. Перевірте підключення до інтернету.' };
-            }
-        }
+        // Окремої перевірки пароля більше немає: токен перевіряється сервером
+        // у тому ж запиті, що й віддає базу (див. pullFromGoogleSheets).
 
         async function submitAuthPassword(event) {
             if (event) event.preventDefault();
@@ -2094,28 +2075,34 @@
                 return;
             }
 
-            const verification = await verifyDepartmentPassword(entered);
-            if (verification.ok) {
-                safeStorageSet(ACCESS_PASS_KEY, entered);
-                safeStorageSet(AUTH_SESSION_KEY, entered);
-                errEl.classList.add('hidden');
-                input.value = '';
-                document.getElementById('auth-lock-overlay').classList.add('hidden');
-                showToast('Доступ дозволено!', 'success');
-                await pullFromGoogleSheets(false, true);
-                if (hasLocalPendingChanges && !hasSyncConflict) scheduleGoogleSheetsPush();
-            } else {
-                errEl.textContent = verification.message || 'Невірний пароль доступу. Спробуйте ще раз.';
+            // Один запит: зберігаємо пароль і одразу тягнемо базу — сервер
+            // перевірить токен у тому ж виклику й поверне 'unauthorized'.
+            safeStorageSet(ACCESS_PASS_KEY, entered);
+            safeStorageSet(AUTH_SESSION_KEY, entered);
+            const pulled = await pullFromGoogleSheets(false, true);
+            if (lastSyncUnauthorized) {
+                safeStorageRemove(AUTH_SESSION_KEY);
+                errEl.textContent = 'Невірний пароль доступу. Спробуйте ще раз.';
                 errEl.classList.remove('hidden');
                 input.focus();
                 input.select();
+                return;
             }
+            errEl.classList.add('hidden');
+            input.value = '';
+            document.getElementById('auth-lock-overlay').classList.add('hidden');
+            showToast('Доступ дозволено!', 'success');
+            if (pulled && hasLocalPendingChanges && !hasSyncConflict) scheduleGoogleSheetsPush();
         }
 
         function lockSystemSession() {
             safeStorageRemove(AUTH_SESSION_KEY);
             checkAuthSession();
         }
+
+        // Останній pull завершився відмовою доступу (невірний пароль/токен).
+        // Потрібно, щоб старт міг обійтися ОДНИМ запитом до Apps Script.
+        let lastSyncUnauthorized = false;
 
         function getGoogleSheetsUrl() {
             try {
@@ -2627,11 +2614,13 @@
                     if (res && res.categoriesSheetUrl) categoriesSheetUrl = res.categoriesSheetUrl;
 
                     if (res && res.status === 'unauthorized') {
+                        lastSyncUnauthorized = true;
                         updateDbStatusBadge('error');
                         if (notify) showToast('Невірний пароль доступу до Google Таблиці. Перевірте SECRET_TOKEN у скрипті.', 'error');
                         return false;
                     }
 
+                    lastSyncUnauthorized = false;
                     if (res && res.status === 'ok' && res.data &&
                         Array.isArray(res.data.users) && Array.isArray(res.data.works)) {
 
@@ -5207,15 +5196,6 @@
             const surname = declineToGenitive(parts[0], 'surname', feminine);
             const name = declineToGenitive(parts[1], 'name', feminine);
             const patronymic = parts[2] ? declineToGenitive(parts[2], 'patronymic', feminine) : '';
-            return [surname, name, patronymic].filter(Boolean).join(' ');
-        }
-
-        function guessFullNameGenitive(fullName) {
-            const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
-            if (parts.length < 2) return String(fullName || '');
-            const surname = declineToGenitive(parts[0], 'surname');
-            const name = declineToGenitive(parts[1], 'name');
-            const patronymic = parts[2] ? declineToGenitive(parts[2], 'patronymic') : '';
             return [surname, name, patronymic].filter(Boolean).join(' ');
         }
 
@@ -9123,13 +9103,14 @@
                 const isUnlocked = checkAuthSession();
                 updateDbStatusBadge(getGoogleSheetsUrl() ? (hasSyncConflict ? 'conflict' : (hasLocalPendingChanges ? 'pending' : 'ok')) : 'local');
                 if (isUnlocked && getGoogleSheetsUrl()) {
-                    const verification = await verifyDepartmentPassword(getDeptAccessPassword());
-                    if (!verification.ok) {
+                    // Один запит замість двох: сервер перевіряє токен у тому ж
+                    // виклику, що й віддає базу, і повертає 'unauthorized'.
+                    await pullFromGoogleSheets(false, true);
+                    if (lastSyncUnauthorized) {
                         lockSystemSession();
                         showToast('Сесію завершено: пароль більше не підтверджується сервером. Увійдіть повторно.', 'warning');
                         return;
                     }
-                    await pullFromGoogleSheets(false, true);
                     if (hasLocalPendingChanges && !hasSyncConflict) scheduleGoogleSheetsPush();
                 }
             } catch (bootError) {
